@@ -1,39 +1,89 @@
 import { createEditor } from './editor.js';
 import { attachInput } from './input.js';
+import { files } from './files.js';
 const $ = id => document.getElementById(id);
-const stage = $('stage'), live = $('live'), size = $('size');
-const editor = createEditor($('base'), live);
+const stage = $('stage'), base = $('base'), live = $('live'), size = $('size'), main = document.querySelector('main');
 const names = { pen: 'Pencil', touch: 'Finger', mouse: 'Trackpad/mouse' };
-let hadPen = false;
+const say = text => $('status').textContent = text;
+let name = 'drawing.png', dirty = false, hadPen = false, timer;
+
+const buttons = () => { $('undo').disabled = !editor.canUndo; $('redo').disabled = !editor.canRedo; };
+function keep() {
+  clearTimeout(timer); timer = null;
+  const info = { name, dirty };
+  base.toBlob(blob => files.remember({ ...info, blob }).catch(() => say('Recovery copy failed. Save your work.')));
+}
+const later = () => { clearTimeout(timer); timer = setTimeout(keep, 1000); };
+const editor = createEditor(base, live, () => { dirty = true; buttons(); later(); });
+
+// Largest size of the picture that fits the space.
+function fit() {
+  const s = Math.min((main.clientWidth - 16) / base.width, (main.clientHeight - 16) / base.height);
+  stage.style.width = base.width * s + 'px';
+  stage.style.height = base.height * s + 'px';
+}
+function start(w, h, image, newName) {
+  editor.reset(w, h, image); name = newName; dirty = false; fit(); buttons();
+}
+const okToReplace = () => !dirty || confirm('This picture has unsaved changes. Replace it?');
+
+const actions = {
+  new() { if (okToReplace()) { start(1600, 1200, null, 'drawing.png'); later(); say('New picture'); } },
+  async open() {
+    const file = await files.pick();
+    if (!file || !okToReplace()) return;
+    try {
+      const img = await files.decode(file);
+      const s = Math.min(1, Math.sqrt(16e6 / (img.naturalWidth * img.naturalHeight)));
+      const w = Math.floor(img.naturalWidth * s), h = Math.floor(img.naturalHeight * s);
+      start(w, h, img, file.name.replace(/\.[^.]*$/, '') + '.png'); later();
+      say('Opened ' + w + ' × ' + h + (s < 1 ? ' (made smaller to fit in memory)' : ''));
+    } catch { say('Could not open that file'); }
+  },
+  async save() {
+    try {
+      if (await files.save(base, name)) { dirty = false; keep(); say('Saved'); }
+      else say('Save cancelled');
+    } catch { say('Save failed'); }
+  },
+  undo: () => editor.undo(),
+  redo: () => editor.redo(),
+  clear: () => editor.clear()
+};
+for (const id in actions) $(id).onclick = actions[id];
 
 attachInput(live, {
   fingerDraws: () => $('finger').checked,
   penSeen: () => { if (!hadPen) { hadPen = true; $('finger').checked = false; } },
-  point: p => {
-    editor.add(p, $('color').value, +size.value);
-    $('status').textContent = names[p.type] + ' · pressure ' + Math.round(p.pressure * 100) + '%';
-  },
+  point: p => { editor.add(p, $('color').value, +size.value); say(names[p.type]); },
   end: () => editor.end(),
   cancel: () => editor.cancel()
 });
 
 const showSize = () => $('sizeOut').textContent = size.value;
 size.oninput = showSize;
-$('clear').onclick = () => editor.clear();
 addEventListener('keydown', e => {
-  if (e.key !== '[' && e.key !== ']') return;
-  size.value = +size.value + (e.key === ']' ? 2 : -2);
-  showSize();
-  $('status').textContent = 'Keyboard · size ' + size.value;
+  const key = e.key.toLowerCase();
+  if (e.ctrlKey || e.metaKey) {
+    const action = { z: e.shiftKey ? 'redo' : 'undo', y: 'redo', o: 'open', s: 'save', n: 'new' }[key];
+    if (action) { e.preventDefault(); actions[action](); }
+  } else if (key === '[' || key === ']') {
+    size.value = +size.value + (key === ']' ? 2 : -2); showSize();
+  }
 });
+addEventListener('visibilitychange', () => { if (document.hidden && timer) keep(); });
+new ResizeObserver(fit).observe(main);
 
-// Largest 4:3 page that fits the space.
-new ResizeObserver(([entry]) => {
-  const { width, height } = entry.contentRect;
-  const s = Math.min((width - 16) / 1600, (height - 16) / 1200);
-  stage.style.width = 1600 * s + 'px';
-  stage.style.height = 1200 * s + 'px';
-}).observe(document.querySelector('main'));
+start(1600, 1200, null, 'drawing.png');
+// Bring back the picture from last time.
+try {
+  const saved = await files.recall();
+  if (saved?.blob && !dirty) {
+    const img = await files.decode(saved.blob);
+    start(img.naturalWidth, img.naturalHeight, img, saved.name); dirty = saved.dirty;
+    say('Restored your last picture');
+  }
+} catch { say('Could not restore the last picture'); }
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js');
