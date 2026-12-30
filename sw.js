@@ -1,0 +1,12 @@
+// Network first, saved copy when offline. Only touches this app's own files.
+const CACHE = 'paint-v1';
+const FILES = ['./', 'index.html', 'app.js', 'editor.js', 'input.js', 'files.js', 'manifest.webmanifest', 'icon.png'];
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(res => {
+    if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy))); }
+    return res;
+  }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+});
