@@ -24,7 +24,8 @@
 
 ## Tools
 - [~] Paintbrush (size and colour only; no hardness, opacity or fill style)
-- [ ] Eraser, pencil, paint bucket, gradient
+- [x] Eraser, pencil
+- [ ] Paint bucket, gradient
 - [ ] Color picker, recolor, clone stamp
 - [ ] Rectangle, ellipse, lasso select, magic wand
 - [ ] Move selected pixels, move selection

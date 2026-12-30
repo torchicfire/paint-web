@@ -5,9 +5,9 @@ import { createView } from './view.js';
 import { files } from './files.js';
 const $ = id => document.getElementById(id);
 const stage = $('stage'), hit = $('live'), size = $('size'), main = document.querySelector('main');
-const names = { pen: 'Pencil', touch: 'Finger', mouse: 'Trackpad/mouse' };
+const names = { pen: 'Stylus', touch: 'Finger', mouse: 'Trackpad/mouse' };
 const say = text => $('status').textContent = text;
-let input, refresh, name = 'drawing.png', dirty = false, hadPen = false, timer;
+let tool = 'brush', input, refresh, name = 'drawing.png', dirty = false, hadPen = false, timer;
 
 const buttons = () => {
   $('undo').setAttribute('aria-disabled', !editor.canUndo);
@@ -67,7 +67,6 @@ const actions = {
   clear: () => editor.clear()
 };
 for (const id in actions) $(id).onclick = actions[id];
-$('layersToggle').onclick = () => $('panel').hidden = !$('panel').hidden;
 $('zoomIn').onclick = () => view.zoom(1.5);
 $('zoomOut').onclick = () => view.zoom(1 / 1.5);
 $('zoomFit').onclick = () => view.reset();
@@ -76,11 +75,18 @@ input = attachInput(hit, {
   busy: view.busy,
   fingerDraws: () => $('finger').checked,
   penSeen: () => { view.release(); if (!hadPen) { hadPen = true; $('finger').checked = false; } },
-  point: p => say(editor.add(p, $('color').value, +size.value) ? names[p.type] : 'This layer is hidden'),
+  point: p => say(editor.add(p, $('color').value, +size.value, tool) ? names[p.type] : 'This layer is hidden'),
   end: () => editor.end(),
   cancel: () => editor.cancel()
 });
 
+const toolButtons = document.querySelectorAll('[data-tool]');
+function pickTool(next) {
+  tool = next;
+  toolButtons.forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool));
+  size.parentElement.style.opacity = tool === 'pencil' ? 0.35 : 1; // the pencil is always 1 pixel
+}
+toolButtons.forEach(b => b.onclick = () => pickTool(b.dataset.tool));
 const showSize = () => $('sizeOut').textContent = size.value;
 size.oninput = showSize;
 addEventListener('keydown', e => {
@@ -94,6 +100,8 @@ addEventListener('keydown', e => {
     const action = { z: e.shiftKey ? 'redo' : 'undo', y: 'redo', o: 'open', s: 'save', n: 'new' }[key];
     if (layer) { e.preventDefault(); $(layer).click(); }
     else if (action) { e.preventDefault(); actions[action](); }
+  } else if ({ b: 'brush', e: 'eraser', p: 'pencil' }[key]) {
+    pickTool({ b: 'brush', e: 'eraser', p: 'pencil' }[key]);
   } else if (key === '[' || key === ']') {
     size.value = +size.value + (key === ']' ? 2 : -2); showSize();
   }

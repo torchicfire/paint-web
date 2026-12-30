@@ -9,7 +9,10 @@
 - Fix (waiting for device test): zoom when double-tapping a dimmed Undo/Redo.
 - Fix (confirmed on device): view too zoomed in after rotating or returning.
 - Stage 5: feature checklist written (FEATURES.md).
-- Keep zoom option and layers (waiting for device test).
+- Keep zoom option and layers (confirmed on device).
+- Update 2 (waiting for device test): Duplicate label, drag to reorder layers,
+  resizable and collapsible panel, rename in place, page scroll fix, new icon.
+- Tool picker, eraser, 1-pixel pencil (waiting for device test).
 ## Broken or limited
 - Saved PNGs are flat. Layers survive only in the recovery copy.
 - Blend modes missing: Reflect, Glow, Negation, Xor.

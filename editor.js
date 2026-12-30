@@ -3,7 +3,23 @@ export function createEditor(holder, hit, changed) {
   const LIMIT = 200e6; // bytes of undo memory
   const stroke = document.createElement('canvas'), pen = stroke.getContext('2d');
   let layers = [], active = 0, last = null, box = null, past = [], future = [], before = null;
-  let width = 0, height = 0;
+  let width = 0, height = 0, tool = 'brush';
+  // Copy of the layer taken when an eraser stroke starts, for undo and cancel.
+  const backup = document.createElement('canvas'), saved = backup.getContext('2d', { willReadFrequently: true });
+  // One-pixel, hard-edged line.
+  function dots(a, b, color) {
+    let x = Math.floor(a.x), y = Math.floor(a.y);
+    const x1 = Math.floor(b.x), y1 = Math.floor(b.y), dx = Math.abs(x1 - x), dy = -Math.abs(y1 - y);
+    const sx = x < x1 ? 1 : -1, sy = y < y1 ? 1 : -1;
+    pen.fillStyle = color;
+    for (let err = dx + dy; ;) {
+      pen.fillRect(x, y, 1, 1);
+      if (x === x1 && y === y1) return;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x += sx; }
+      if (e2 <= dx) { err += dx; y += sy; }
+    }
+  }
   function make(name, image, props = {}) {
     const el = document.createElement('div'), canvas = document.createElement('canvas');
     canvas.width = width; canvas.height = height; el.append(canvas);
@@ -59,11 +75,21 @@ export function createEditor(holder, hit, changed) {
       else { layers = [make('Background')]; layers[0].ctx.fillStyle = '#fff'; layers[0].ctx.fillRect(0, 0, w, h); }
       active = Math.min(index, layers.length - 1); past = []; future = []; before = null; stop(); show();
     },
-    add(p, color, size) {
+    add(p, color, size, kind) {
       if (!layers[active].visible) return false;
       const from = last || p, wide = Math.max(1, size * p.pressure), pad = wide / 2 + 2;
-      pen.strokeStyle = color; pen.lineCap = 'round'; pen.lineWidth = wide;
-      pen.beginPath(); pen.moveTo(from.x, from.y); pen.lineTo(p.x + 0.01, p.y); pen.stroke();
+      if (!last) {
+        tool = kind;
+        if (tool === 'eraser') { backup.width = width; backup.height = height; saved.drawImage(layers[active].canvas, 0, 0); }
+      }
+      if (tool === 'pencil') dots(from, p, color);
+      else {
+        const ctx = tool === 'eraser' ? layers[active].ctx : pen;
+        ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
+        ctx.strokeStyle = tool === 'eraser' ? '#000' : color; ctx.lineCap = 'round'; ctx.lineWidth = wide;
+        ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(p.x + 0.01, p.y); ctx.stroke();
+        ctx.globalCompositeOperation = 'source-over';
+      }
       box = box || [p.x, p.y, p.x, p.y];
       box = [Math.min(box[0], p.x - pad), Math.min(box[1], p.y - pad), Math.max(box[2], p.x + pad), Math.max(box[3], p.y + pad)];
       last = p; return true;
@@ -72,11 +98,26 @@ export function createEditor(holder, hit, changed) {
       if (box) {
         const x = Math.max(0, Math.floor(box[0])), y = Math.max(0, Math.floor(box[1]));
         const w = Math.min(width, Math.ceil(box[2])) - x, h = Math.min(height, Math.ceil(box[3])) - y;
-        if (w > 0 && h > 0) pixels(layers[active], x, y, w, h, ctx => ctx.drawImage(stroke, 0, 0));
+        if (w > 0 && h > 0) {
+          const layer = layers[active];
+          if (tool !== 'eraser') pixels(layer, x, y, w, h, ctx => ctx.drawImage(stroke, 0, 0));
+          else {
+            const a = saved.getImageData(x, y, w, h), b = layer.ctx.getImageData(x, y, w, h);
+            push({ bytes: a.data.length * 2, undo: () => layer.ctx.putImageData(a, x, y), redo: () => layer.ctx.putImageData(b, x, y) });
+            changed();
+          }
+        }
       }
       stop();
     },
-    cancel: stop,
+    cancel() {
+      if (last && tool === 'eraser') {
+        const ctx = layers[active].ctx;
+        ctx.globalCompositeOperation = 'copy'; ctx.drawImage(backup, 0, 0);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      stop();
+    },
     clear() {
       if (last) return;
       pixels(layers[active], 0, 0, width, height, ctx => {
@@ -96,10 +137,10 @@ export function createEditor(holder, hit, changed) {
     remove() {
       if (!last && layers.length > 1) arrange(layers.filter((_, i) => i !== active), Math.max(0, active - 1));
     },
-    move(step) {
-      const to = active + step;
-      if (last || to < 0 || to >= layers.length) return;
-      const list = [...layers]; [list[active], list[to]] = [list[to], list[active]]; arrange(list, to);
+    moveTo(from, to) {
+      if (last || from === to) return;
+      const list = [...layers], [layer] = list.splice(from, 1);
+      list.splice(to, 0, layer); arrange(list, to);
     },
     merge() {
       if (last || !active) return;
