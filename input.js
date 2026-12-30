@@ -1,5 +1,5 @@
 // Turns finger, Pencil and mouse/trackpad events into strokes.
-export function attachInput(el, { fingerDraws, penSeen, point, end, cancel }) {
+export function attachInput(el, { fingerDraws, penSeen, busy, point, end, cancel }) {
   let active = null; // the one pointer that is drawing
   const toPoint = e => {
     const r = el.getBoundingClientRect();
@@ -11,18 +11,16 @@ export function attachInput(el, { fingerDraws, penSeen, point, end, cancel }) {
     };
   };
   const drop = () => { active = null; cancel(); };
+  const dropTouch = () => { if (active?.type === 'touch') drop(); };
 
   el.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (e.pointerType === 'pen') {
-      penSeen();
-      if (active && active.type === 'touch') drop(); // palm landed before the Pencil
-    } else if (e.pointerType === 'touch') {
-      // A second finger cancels, ready for two-finger gestures later.
-      if (active && active.type === 'touch') return drop();
+    if (e.pointerType === 'pen') { dropTouch(); penSeen(); }
+    else if (e.pointerType === 'touch') {
+      if (active?.type === 'touch') return drop(); // second finger: a gesture
       if (!fingerDraws()) return;
     }
-    if (active) return; // palm rejection while drawing
+    if (active || (e.pointerType !== 'pen' && busy())) return;
     active = { id: e.pointerId, type: e.pointerType };
     el.setPointerCapture(e.pointerId);
     point(toPoint(e));
@@ -41,4 +39,5 @@ export function attachInput(el, { fingerDraws, penSeen, point, end, cancel }) {
   // Stops Scribble, scrolling and the magnifier on the drawing area.
   for (const t of ['touchstart', 'touchmove', 'contextmenu'])
     el.addEventListener(t, e => e.preventDefault(), { passive: false });
+  return { dropTouch, penDown: () => active?.type === 'pen' };
 }

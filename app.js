@@ -1,11 +1,12 @@
 import { createEditor } from './editor.js';
 import { attachInput } from './input.js';
+import { createView } from './view.js';
 import { files } from './files.js';
 const $ = id => document.getElementById(id);
 const stage = $('stage'), base = $('base'), live = $('live'), size = $('size'), main = document.querySelector('main');
 const names = { pen: 'Pencil', touch: 'Finger', mouse: 'Trackpad/mouse' };
 const say = text => $('status').textContent = text;
-let name = 'drawing.png', dirty = false, hadPen = false, timer;
+let input, name = 'drawing.png', dirty = false, hadPen = false, timer;
 
 const buttons = () => { $('undo').disabled = !editor.canUndo; $('redo').disabled = !editor.canRedo; };
 function keep() {
@@ -16,14 +17,16 @@ function keep() {
 const later = () => { clearTimeout(timer); timer = setTimeout(keep, 1000); };
 const editor = createEditor(base, live, () => { dirty = true; buttons(); later(); });
 
-// Largest size of the picture that fits the space.
-function fit() {
-  const s = Math.min((main.clientWidth - 16) / base.width, (main.clientHeight - 16) / base.height);
-  stage.style.width = base.width * s + 'px';
-  stage.style.height = base.height * s + 'px';
-}
+const view = createView(main, stage, base, {
+  onStart: () => input.dropTouch(),
+  penDown: () => input?.penDown(),
+  label: text => $('zoom').textContent = text
+});
+$('zoomIn').onclick = () => view.zoom(1.5);
+$('zoomOut').onclick = () => view.zoom(1 / 1.5);
+$('zoomFit').onclick = view.fit;
 function start(w, h, image, newName) {
-  editor.reset(w, h, image); name = newName; dirty = false; fit(); buttons();
+  editor.reset(w, h, image); name = newName; dirty = false; view.fit(); buttons();
 }
 const okToReplace = () => !dirty || confirm('This picture has unsaved changes. Replace it?');
 
@@ -52,9 +55,10 @@ const actions = {
 };
 for (const id in actions) $(id).onclick = actions[id];
 
-attachInput(live, {
+input = attachInput(live, {
+  busy: view.busy,
   fingerDraws: () => $('finger').checked,
-  penSeen: () => { if (!hadPen) { hadPen = true; $('finger').checked = false; } },
+  penSeen: () => { view.release(); if (!hadPen) { hadPen = true; $('finger').checked = false; } },
   point: p => { editor.add(p, $('color').value, +size.value); say(names[p.type]); },
   end: () => editor.end(),
   cancel: () => editor.cancel()
@@ -65,6 +69,10 @@ size.oninput = showSize;
 addEventListener('keydown', e => {
   const key = e.key.toLowerCase();
   if (e.ctrlKey || e.metaKey) {
+    if (['=', '+', '-', '0'].includes(key)) {
+      e.preventDefault();
+      return key === '0' ? view.fit() : view.zoom(key === '-' ? 1 / 1.5 : 1.5);
+    }
     const action = { z: e.shiftKey ? 'redo' : 'undo', y: 'redo', o: 'open', s: 'save', n: 'new' }[key];
     if (action) { e.preventDefault(); actions[action](); }
   } else if (key === '[' || key === ']') {
@@ -72,7 +80,6 @@ addEventListener('keydown', e => {
   }
 });
 addEventListener('visibilitychange', () => { if (document.hidden && timer) keep(); });
-new ResizeObserver(fit).observe(main);
 
 start(1600, 1200, null, 'drawing.png');
 // Bring back the picture from last time.
