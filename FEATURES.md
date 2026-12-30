@@ -25,12 +25,14 @@
 ## Tools
 - [~] Paintbrush (size and colour only; no hardness, opacity or fill style)
 - [x] Eraser, pencil
-- [ ] Paint bucket, gradient
-- [ ] Color picker, recolor, clone stamp
+- [x] Paint bucket (connected areas)
+- [ ] Gradient
+- [x] Color picker
+- [ ] Recolor, clone stamp
 - [ ] Rectangle, ellipse, lasso select, magic wand
 - [ ] Move selected pixels, move selection
 - [ ] Text, line/curve, shapes
-- [ ] Colour window (palette, primary/secondary, transparency)
+- [x] Colour window (palette, two colours, hex, opacity)
 
 ## Adjustments
 - [ ] Auto-level, black and white, sepia, posterize

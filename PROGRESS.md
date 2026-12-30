@@ -12,7 +12,9 @@
 - Keep zoom option and layers (confirmed on device).
 - Update 2 (waiting for device test): Duplicate label, drag to reorder layers,
   resizable and collapsible panel, rename in place, page scroll fix, new icon.
-- Tool picker, eraser, 1-pixel pencil (waiting for device test).
+- Tool picker, eraser, 1-pixel pencil (confirmed on device).
+- Long-press layer drag, smoother panel resize, smaller arrow, clearer thumbnails,
+  paint bucket, color picker, colour window (waiting for device test).
 ## Broken or limited
 - Saved PNGs are flat. Layers survive only in the recovery copy.
 - Blend modes missing: Reflect, Glow, Negation, Xor.

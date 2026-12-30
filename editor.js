@@ -3,7 +3,7 @@ export function createEditor(holder, hit, changed) {
   const LIMIT = 200e6; // bytes of undo memory
   const stroke = document.createElement('canvas'), pen = stroke.getContext('2d');
   let layers = [], active = 0, last = null, box = null, past = [], future = [], before = null;
-  let width = 0, height = 0, tool = 'brush';
+  let width = 0, height = 0, tool = 'brush', strength = 1;
   // Copy of the layer taken when an eraser stroke starts, for undo and cancel.
   const backup = document.createElement('canvas'), saved = backup.getContext('2d', { willReadFrequently: true });
   // One-pixel, hard-edged line.
@@ -75,11 +75,11 @@ export function createEditor(holder, hit, changed) {
       else { layers = [make('Background')]; layers[0].ctx.fillStyle = '#fff'; layers[0].ctx.fillRect(0, 0, w, h); }
       active = Math.min(index, layers.length - 1); past = []; future = []; before = null; stop(); show();
     },
-    add(p, color, size, kind) {
+    add(p, color, size, kind, alpha) {
       if (!layers[active].visible) return false;
       const from = last || p, wide = Math.max(1, size * p.pressure), pad = wide / 2 + 2;
       if (!last) {
-        tool = kind;
+        tool = kind; strength = alpha; stroke.style.opacity = alpha;
         if (tool === 'eraser') { backup.width = width; backup.height = height; saved.drawImage(layers[active].canvas, 0, 0); }
       }
       if (tool === 'pencil') dots(from, p, color);
@@ -100,7 +100,7 @@ export function createEditor(holder, hit, changed) {
         const w = Math.min(width, Math.ceil(box[2])) - x, h = Math.min(height, Math.ceil(box[3])) - y;
         if (w > 0 && h > 0) {
           const layer = layers[active];
-          if (tool !== 'eraser') pixels(layer, x, y, w, h, ctx => ctx.drawImage(stroke, 0, 0));
+          if (tool !== 'eraser') pixels(layer, x, y, w, h, ctx => { ctx.globalAlpha = strength; ctx.drawImage(stroke, 0, 0); ctx.globalAlpha = 1; });
           else {
             const a = saved.getImageData(x, y, w, h), b = layer.ctx.getImageData(x, y, w, h);
             push({ bytes: a.data.length * 2, undo: () => layer.ctx.putImageData(a, x, y), redo: () => layer.ctx.putImageData(b, x, y) });
@@ -160,6 +160,41 @@ export function createEditor(holder, hit, changed) {
       const a = before, b = { ...a, ...changes }; before = null;
       push({ bytes: 0, undo: () => Object.assign(l, a), redo: () => Object.assign(l, b) });
       update();
+    },
+    // Paint bucket: fills the connected area of similar colour.
+    fill(x, y, color, alpha, tolerance) {
+      x = Math.floor(x); y = Math.floor(y);
+      const layer = layers[active];
+      if (last || !layer.visible || x < 0 || y < 0 || x >= width || y >= height) return;
+      const src = layer.ctx.getImageData(0, 0, width, height).data, out = pen.createImageData(width, height), o = out.data;
+      const [r, g, b] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
+      const first = y * width + x, ref = src.slice(first * 4, first * 4 + 4), limit = tolerance * 2.55;
+      const seen = new Uint8Array(width * height), todo = new Int32Array(width * height);
+      let n = 0, x0 = x, x1 = x, y0 = y, y1 = y;
+      const visit = i => {
+        if (seen[i]) return;
+        seen[i] = 1;
+        for (let k = 0; k < 4; k++) if (Math.abs(src[i * 4 + k] - ref[k]) > limit) return;
+        todo[n++] = i;
+      };
+      visit(first);
+      while (n) {
+        const i = todo[--n], px = i % width, py = (i - px) / width;
+        o[i * 4] = r; o[i * 4 + 1] = g; o[i * 4 + 2] = b; o[i * 4 + 3] = 255;
+        x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+        if (px) visit(i - 1);
+        if (px < width - 1) visit(i + 1);
+        if (py) visit(i - width);
+        if (py < height - 1) visit(i + width);
+      }
+      pen.putImageData(out, 0, 0); stroke.style.opacity = 1;
+      pixels(layer, x0, y0, x1 - x0 + 1, y1 - y0 + 1, ctx => { ctx.globalAlpha = alpha; ctx.drawImage(stroke, 0, 0); ctx.globalAlpha = 1; });
+      stop();
+    },
+    // Color picker: the colour you see at that spot.
+    pick(x, y) {
+      const d = this.compose().getContext('2d').getImageData(Math.floor(x), Math.floor(y), 1, 1).data;
+      return d[3] ? '#' + [0, 1, 2].map(i => d[i].toString(16).padStart(2, '0')).join('') : null;
     },
     compose() {
       const out = document.createElement('canvas'); out.width = width; out.height = height;

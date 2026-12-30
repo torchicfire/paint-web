@@ -32,7 +32,7 @@ aside[hidden]{display:none}
 .row{display:flex;align-items:center;gap:6px;margin-bottom:4px;border:2px solid transparent;border-radius:8px}
 .row.on{border-color:#4a9eff}
 .row button{flex:1;min-width:0;overflow:hidden}
-.row canvas{position:static;width:48px;height:auto;max-height:40px;background:#fff}
+.row canvas{position:static;width:48px;height:auto;max-height:40px;background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/8px 8px}
 .tools{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
 .tools button{padding:0 10px}
 select{min-height:44px;font:inherit}
@@ -42,19 +42,27 @@ body{position:fixed;inset:0;height:auto}
 header,header *,footer,footer *{touch-action:none}
 aside,aside *{touch-action:pan-y}
 aside{box-sizing:border-box;flex:none;overscroll-behavior:contain}
-#edge{width:28px;flex:none;display:flex;align-items:center;justify-content:center;background:#3a3a3a;cursor:col-resize;touch-action:none}
-#panelToggle{min-width:28px;width:28px;height:72px;padding:0;font-size:22px;touch-action:none}
+#edge{width:14px;flex:none;position:relative;z-index:2;background:#333;border-left:1px solid #484848;cursor:col-resize;touch-action:none}
+#edge::before{content:'';position:absolute;inset:0 -8px}
+#edge::after{content:'';position:absolute;top:calc(50% - 22px);left:5px;width:4px;height:44px;border-radius:2px;background:#888}
+#panelToggle{position:absolute;top:6px;left:0;z-index:1;min-width:0;min-height:0;width:14px;height:32px;padding:0;background:none;color:#bbb;font-size:18px;touch-action:none}
+#panelToggle::after{content:'';position:absolute;inset:-6px -10px}
 .grip{width:28px;height:44px;display:flex;flex:none;align-items:center;justify-content:center;font-size:22px;cursor:grab;touch-action:none}
 .row{position:relative}
 .row.lift{z-index:1;background:#555}
 .row input[type=text]{flex:1;min-width:0;min-height:44px;font-size:16px;-webkit-user-select:text;user-select:text}
 button[aria-pressed=true]{background:#2f6fb5}
+[hidden]{display:none!important}
+#colorWin{position:absolute;z-index:5;left:8px;bottom:64px;width:272px;padding:10px;background:#3a3a3a;border-radius:10px;box-shadow:0 4px 20px #0008}
+#colorWin>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#swatches button{min-width:0;width:26px;height:44px;padding:0;border:1px solid #888}
+#hex{width:90px;min-height:44px;font-size:16px;-webkit-user-select:text;user-select:text}
 </style></head><body>
 <header>
 <div class="group"><button id="new">New</button><button id="open">Open</button><button id="save">Save</button>
 </div><div class="group"><button id="undo">Undo</button><button id="redo">Redo</button><button id="clear">Clear layer</button>
-</div><div class="group"><button data-tool="brush" aria-pressed="true">Brush</button><button data-tool="eraser" aria-pressed="false">Eraser</button><button data-tool="pencil" aria-pressed="false">Pencil</button><label>Colour <input id="color" type="color" value="#1565c0"></label>
-<label>Size <input id="size" type="range" min="1" max="100" value="16"><output id="sizeOut">16</output></label>
+</div><div class="group"><button data-tool="brush" aria-pressed="true">Brush</button><button data-tool="eraser" aria-pressed="false">Eraser</button><button data-tool="pencil" aria-pressed="false">Pencil</button><button data-tool="fill" aria-pressed="false">Fill</button><button data-tool="picker" aria-pressed="false">Picker</button><label id="tolWrap" hidden>Tolerance <input id="tolerance" type="range" min="0" max="100" value="20"></label><label>Colour <input id="color" type="color" value="#1565c0"></label>
+<button id="colorMore">Colours</button><label>Size <input id="size" type="range" min="1" max="100" value="16"><output id="sizeOut">16</output></label>
 <label><input id="finger" type="checkbox" checked> Finger draws</label><label><input id="keepZoom" type="checkbox"> Keep zoom</label></div>
 </header>
 <div class="work"><main><div id="stage"><div id="layers"></div><canvas id="live"></canvas></div></main>
@@ -64,6 +72,8 @@ button[aria-pressed=true]{background:#2f6fb5}
 <label>Opacity <input id="opacity" type="range" min="0" max="100" style="min-width:0;flex:1"></label>
 <label>Blend <select id="mode"><option value="source-over">Normal</option><option value="multiply">Multiply</option><option value="lighter">Additive</option><option value="color-burn">Color Burn</option><option value="color-dodge">Color Dodge</option><option value="overlay">Overlay</option><option value="difference">Difference</option><option value="lighten">Lighten</option><option value="darken">Darken</option><option value="screen">Screen</option></select></label>
 </aside></div>
-<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · Tools · <span id="offline">Preparing offline copy…</span></footer>
+<div id="colorWin" hidden><div><label>Second <input id="color2" type="color" value="#ffffff"></label><button id="swap">Swap</button><input id="hex" type="text" aria-label="Hex code"></div>
+<div><label>Opacity <input id="alpha" type="range" min="1" max="100" value="100"></label></div><div id="swatches"></div></div>
+<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · Colours · <span id="offline">Preparing offline copy…</span></footer>
 <script type="module" src="app.js"></script>
 </body></html>

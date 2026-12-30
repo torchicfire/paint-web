@@ -2,12 +2,15 @@ import { createEditor } from './editor.js';
 import { createLayersPanel } from './layerspanel.js';
 import { attachInput } from './input.js';
 import { createView } from './view.js';
+import { createColors } from './colors.js';
 import { files } from './files.js';
 const $ = id => document.getElementById(id);
 const stage = $('stage'), hit = $('live'), size = $('size'), main = document.querySelector('main');
 const names = { pen: 'Stylus', touch: 'Finger', mouse: 'Trackpad/mouse' };
 const say = text => $('status').textContent = text;
-let tool = 'brush', input, refresh, name = 'drawing.png', dirty = false, hadPen = false, timer;
+const colors = createColors();
+const KEYS = { b: 'brush', e: 'eraser', p: 'pencil', f: 'fill', k: 'picker' };
+let tap = null, previous = 'brush', tool = 'brush', input, refresh, name = 'drawing.png', dirty = false, hadPen = false, timer;
 
 const buttons = () => {
   $('undo').setAttribute('aria-disabled', !editor.canUndo);
@@ -75,16 +78,27 @@ input = attachInput(hit, {
   busy: view.busy,
   fingerDraws: () => $('finger').checked,
   penSeen: () => { view.release(); if (!hadPen) { hadPen = true; $('finger').checked = false; } },
-  point: p => say(editor.add(p, $('color').value, +size.value, tool) ? names[p.type] : 'This layer is hidden'),
-  end: () => editor.end(),
-  cancel: () => editor.cancel()
+  point: p => {
+    if (tool === 'fill' || tool === 'picker') tap = tap || p; // acts on lifting, so pinching never fills
+    else if (!editor.add(p, $('color').value, +size.value, tool, colors.alpha())) return say('This layer is hidden');
+    say(names[p.type]);
+  },
+  end: () => {
+    if (!tap) return editor.end();
+    if (tool === 'fill') editor.fill(tap.x, tap.y, $('color').value, colors.alpha(), +$('tolerance').value);
+    else { const hex = editor.pick(tap.x, tap.y); if (hex) colors.set(hex); pickTool(previous); }
+    tap = null;
+  },
+  cancel: () => { tap = null; editor.cancel(); }
 });
 
 const toolButtons = document.querySelectorAll('[data-tool]');
 function pickTool(next) {
+  if (next !== tool && tool !== 'picker') previous = tool;
   tool = next;
+  $('tolWrap').hidden = tool !== 'fill';
   toolButtons.forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool));
-  size.parentElement.style.opacity = tool === 'pencil' ? 0.35 : 1; // the pencil is always 1 pixel
+  size.parentElement.style.opacity = tool === 'brush' || tool === 'eraser' ? 1 : 0.35; // the pencil is always 1 pixel
 }
 toolButtons.forEach(b => b.onclick = () => pickTool(b.dataset.tool));
 const showSize = () => $('sizeOut').textContent = size.value;
@@ -100,8 +114,10 @@ addEventListener('keydown', e => {
     const action = { z: e.shiftKey ? 'redo' : 'undo', y: 'redo', o: 'open', s: 'save', n: 'new' }[key];
     if (layer) { e.preventDefault(); $(layer).click(); }
     else if (action) { e.preventDefault(); actions[action](); }
-  } else if ({ b: 'brush', e: 'eraser', p: 'pencil' }[key]) {
-    pickTool({ b: 'brush', e: 'eraser', p: 'pencil' }[key]);
+  } else if (KEYS[key]) {
+    pickTool(KEYS[key]);
+  } else if (key === 'x') {
+    colors.swap();
   } else if (key === '[' || key === ']') {
     size.value = +size.value + (key === ']' ? 2 : -2); showSize();
   }
