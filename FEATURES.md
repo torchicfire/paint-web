@@ -29,8 +29,8 @@
 - [ ] Gradient
 - [x] Color picker
 - [ ] Recolor, clone stamp
-- [ ] Rectangle, ellipse, lasso select, magic wand
-- [ ] Move selected pixels, move selection
+- [~] Rectangle, ellipse, lasso select, magic wand (no add/subtract)
+- [~] Move selected pixels, move selection (no resize or rotate)
 - [ ] Text, line/curve, shapes
 - [x] Colour window (palette, two colours, hex, opacity)
 

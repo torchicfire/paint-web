@@ -9,7 +9,7 @@ const stage = $('stage'), hit = $('live'), size = $('size'), main = document.que
 const names = { pen: 'Stylus', touch: 'Finger', mouse: 'Trackpad/mouse' };
 const say = text => $('status').textContent = text;
 const colors = createColors();
-const KEYS = { b: 'brush', e: 'eraser', p: 'pencil', f: 'fill', k: 'picker' };
+const KEYS = { b: 'brush', e: 'eraser', p: 'pencil', f: 'fill', k: 'picker', s: 'select', m: 'move' };
 let tap = null, previous = 'brush', tool = 'brush', input, refresh, name = 'drawing.png', dirty = false, hadPen = false, timer;
 
 const buttons = () => {
@@ -27,7 +27,7 @@ async function keep() {
   } catch { say('Recovery copy failed. Save your work.'); }
 }
 const later = () => { clearTimeout(timer); timer = setTimeout(keep, 1000); };
-const editor = createEditor($('layers'), hit, () => { dirty = true; buttons(); refresh(); later(); });
+const editor = createEditor($('layers'), hit, soft => { if (soft) return buttons(); dirty = true; buttons(); refresh(); later(); });
 refresh = createLayersPanel(editor, say);
 
 $('keepZoom').checked = localStorage.getItem('paint-keep-zoom') !== 'no';
@@ -79,15 +79,20 @@ input = attachInput(hit, {
   fingerDraws: () => $('finger').checked,
   penSeen: () => { view.release(); if (!hadPen) { hadPen = true; $('finger').checked = false; } },
   point: p => {
-    if (tool === 'fill' || tool === 'picker') tap = tap || p; // acts on lifting, so pinching never fills
-    else if (!editor.add(p, $('color').value, +size.value, tool, colors.alpha())) return say('This layer is hidden');
+    const kind = tool === 'select' ? $('shape').value : tool === 'move' && $('outlineOnly').checked ? 'movesel' : tool;
+    if (['fill', 'picker', 'wand'].includes(kind)) tap = tap || { ...p, kind }; // acts on lifting, so pinching never fills
+    else if (!editor.add(p, $('color').value, +size.value, kind, colors.alpha())) return say('This layer is hidden');
     say(names[p.type]);
   },
   end: () => {
     if (!tap) return editor.end();
-    if (tool === 'fill') editor.fill(tap.x, tap.y, $('color').value, colors.alpha(), +$('tolerance').value);
-    else { const hex = editor.pick(tap.x, tap.y); if (hex) colors.set(hex); pickTool(previous); }
-    tap = null;
+    const { x, y, kind } = tap; tap = null;
+    if (kind === 'fill') editor.fill(x, y, $('color').value, colors.alpha(), +$('tolerance').value);
+    else if (kind === 'wand') editor.wand(x, y, +$('tolerance').value);
+    else {
+      const hex = editor.pick(x, y); if (hex) colors.set(hex);
+      pickTool({ stay: 'picker', previous, pencil: 'pencil', fill: 'fill' }[$('after').value]);
+    }
   },
   cancel: () => { tap = null; editor.cancel(); }
 });
@@ -96,11 +101,17 @@ const toolButtons = document.querySelectorAll('[data-tool]');
 function pickTool(next) {
   if (next !== tool && tool !== 'picker') previous = tool;
   tool = next;
-  $('tolWrap').hidden = tool !== 'fill';
+  document.querySelectorAll('[data-for]').forEach(el => el.hidden = !el.dataset.for.split(' ').includes(tool));
+  $('tolWrap').hidden = !(tool === 'fill' || (tool === 'select' && $('shape').value === 'wand'));
   toolButtons.forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool));
   size.parentElement.style.opacity = tool === 'brush' || tool === 'eraser' ? 1 : 0.35; // the pencil is always 1 pixel
 }
 toolButtons.forEach(b => b.onclick = () => pickTool(b.dataset.tool));
+$('shape').onchange = () => pickTool('select');
+$('after').value = localStorage.getItem('paint-after-pick') || 'previous';
+$('after').onchange = () => localStorage.setItem('paint-after-pick', $('after').value);
+$('all').onclick = () => editor.selectAll();
+$('none').onclick = () => editor.deselect();
 const showSize = () => $('sizeOut').textContent = size.value;
 size.oninput = showSize;
 addEventListener('keydown', e => {
@@ -110,12 +121,17 @@ addEventListener('keydown', e => {
       e.preventDefault();
       return key === '0' ? view.reset() : view.zoom(key === '-' ? 1 / 1.5 : 1.5);
     }
+    if (key === 'a' || (key === 'd' && !e.shiftKey)) { e.preventDefault(); return key === 'a' ? editor.selectAll() : editor.deselect(); }
     const layer = e.shiftKey && { n: 'layerAdd', d: 'layerCopy' }[key];
     const action = { z: e.shiftKey ? 'redo' : 'undo', y: 'redo', o: 'open', s: 'save', n: 'new' }[key];
     if (layer) { e.preventDefault(); $(layer).click(); }
     else if (action) { e.preventDefault(); actions[action](); }
-  } else if (KEYS[key]) {
+  } else if (KEYS[key] && !(key === 's' && tool === 'select')) {
     pickTool(KEYS[key]);
+  } else if (key === 'delete' || key === 'backspace') {
+    if (editor.selected) editor.clear();
+  } else if (key === 's' && tool === 'select') {
+    $('shape').selectedIndex = ($('shape').selectedIndex + 1) % $('shape').length; pickTool('select');
   } else if (key === 'x') {
     colors.swap();
   } else if (key === '[' || key === ']') {

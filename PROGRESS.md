@@ -14,8 +14,10 @@
   resizable and collapsible panel, rename in place, page scroll fix, new icon.
 - Tool picker, eraser, 1-pixel pencil (confirmed on device).
 - Long-press layer drag, smoother panel resize, smaller arrow, clearer thumbnails,
-  paint bucket, color picker, colour window (waiting for device test).
-## Broken or limited
+  paint bucket, color picker, colour window (confirmed on device).
+- Picker "Then" option, centre panel handle, selections and move (waiting for device test).
+## Broken
+- No add/subtract selection yet. Pixels moved off the page are cut off. or limited
 - Saved PNGs are flat. Layers survive only in the recovery copy.
 - Blend modes missing: Reflect, Glow, Negation, Xor.
 - Stylus pressure does not change on the test stylus. Low priority.

@@ -44,8 +44,7 @@ aside,aside *{touch-action:pan-y}
 aside{box-sizing:border-box;flex:none;overscroll-behavior:contain}
 #edge{width:14px;flex:none;position:relative;z-index:2;background:#333;border-left:1px solid #484848;cursor:col-resize;touch-action:none}
 #edge::before{content:'';position:absolute;inset:0 -8px}
-#edge::after{content:'';position:absolute;top:calc(50% - 22px);left:5px;width:4px;height:44px;border-radius:2px;background:#888}
-#panelToggle{position:absolute;top:6px;left:0;z-index:1;min-width:0;min-height:0;width:14px;height:32px;padding:0;background:none;color:#bbb;font-size:18px;touch-action:none}
+#panelToggle{position:absolute;top:calc(50% - 36px);left:-8px;z-index:1;min-width:0;width:22px;height:72px;padding:0;border-radius:11px;background:#5a5a5a;color:#fff;font-size:22px;touch-action:none}
 #panelToggle::after{content:'';position:absolute;inset:-6px -10px}
 .grip{width:28px;height:44px;display:flex;flex:none;align-items:center;justify-content:center;font-size:22px;cursor:grab;touch-action:none}
 .row{position:relative}
@@ -61,7 +60,12 @@ button[aria-pressed=true]{background:#2f6fb5}
 <header>
 <div class="group"><button id="new">New</button><button id="open">Open</button><button id="save">Save</button>
 </div><div class="group"><button id="undo">Undo</button><button id="redo">Redo</button><button id="clear">Clear layer</button>
-</div><div class="group"><button data-tool="brush" aria-pressed="true">Brush</button><button data-tool="eraser" aria-pressed="false">Eraser</button><button data-tool="pencil" aria-pressed="false">Pencil</button><button data-tool="fill" aria-pressed="false">Fill</button><button data-tool="picker" aria-pressed="false">Picker</button><label id="tolWrap" hidden>Tolerance <input id="tolerance" type="range" min="0" max="100" value="20"></label><label>Colour <input id="color" type="color" value="#1565c0"></label>
+</div><div class="group"><button data-tool="brush" aria-pressed="true">Brush</button><button data-tool="eraser" aria-pressed="false">Eraser</button><button data-tool="pencil" aria-pressed="false">Pencil</button><button data-tool="fill" aria-pressed="false">Fill</button><button data-tool="picker" aria-pressed="false">Picker</button><button data-tool="select" aria-pressed="false">Select</button><button data-tool="move" aria-pressed="false">Move</button>
+<select id="shape" data-for="select" hidden aria-label="Selection shape"><option value="rect">Rectangle</option><option value="ellipse">Ellipse</option><option value="lasso">Lasso</option><option value="wand">Magic wand</option></select>
+<label data-for="move" hidden><input id="outlineOnly" type="checkbox"> Outline only</label>
+<button id="all" data-for="select move" hidden>All</button><button id="none" data-for="select move" hidden>None</button>
+<label data-for="picker" hidden>Then <select id="after"><option value="previous">Previous tool</option><option value="stay">Keep picker</option><option value="pencil">Pencil</option><option value="fill">Fill</option></select></label>
+<label id="tolWrap" hidden>Tolerance <input id="tolerance" type="range" min="0" max="100" value="20"></label><label>Colour <input id="color" type="color" value="#1565c0"></label>
 <button id="colorMore">Colours</button><label>Size <input id="size" type="range" min="1" max="100" value="16"><output id="sizeOut">16</output></label>
 <label><input id="finger" type="checkbox" checked> Finger draws</label><label><input id="keepZoom" type="checkbox"> Keep zoom</label></div>
 </header>
@@ -74,6 +78,6 @@ button[aria-pressed=true]{background:#2f6fb5}
 </aside></div>
 <div id="colorWin" hidden><div><label>Second <input id="color2" type="color" value="#ffffff"></label><button id="swap">Swap</button><input id="hex" type="text" aria-label="Hex code"></div>
 <div><label>Opacity <input id="alpha" type="range" min="1" max="100" value="100"></label></div><div id="swatches"></div></div>
-<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · Colours · <span id="offline">Preparing offline copy…</span></footer>
+<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · Selections · <span id="offline">Preparing offline copy…</span></footer>
 <script type="module" src="app.js"></script>
 </body></html>

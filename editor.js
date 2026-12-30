@@ -6,6 +6,58 @@ export function createEditor(holder, hit, changed) {
   let width = 0, height = 0, tool = 'brush', strength = 1;
   // Copy of the layer taken when an eraser stroke starts, for undo and cancel.
   const backup = document.createElement('canvas'), saved = backup.getContext('2d', { willReadFrequently: true });
+  // Selection: a path, shown by a tinted overlay. Tools only change what is inside it.
+  let sel = null, origin, points, shape, lifted, dx = 0, dy = 0;
+  const mark = document.createElement('canvas'), mk = mark.getContext('2d');
+  mark.style.pointerEvents = 'none'; holder.after(mark);
+  function outline(path) {
+    mk.clearRect(0, 0, width, height);
+    if (!path) return;
+    const t = Math.max(2, Math.round(width / 700));
+    mk.fillStyle = '#1e90ff';
+    for (const [x, y] of [[t, 0], [-t, 0], [0, t], [0, -t]]) { mk.setTransform(1, 0, 0, 1, x, y); mk.fill(path); }
+    mk.setTransform(1, 0, 0, 1, 0, 0);
+    mk.globalCompositeOperation = 'destination-out'; mk.fill(path);
+    mk.globalCompositeOperation = 'source-over'; mk.globalAlpha = 0.25; mk.fill(path); mk.globalAlpha = 1;
+  }
+  function select(next) {
+    if (!next && !sel) return outline(null);
+    const a = sel; sel = next;
+    push({ bytes: 0, undo: () => { sel = a; }, redo: () => { sel = next; } });
+    outline(sel); changed(true);
+  }
+  const clipped = (ctx, draw) => { ctx.save(); if (sel) ctx.clip(sel); draw(ctx); ctx.restore(); };
+  const shifted = () => { const p = new Path2D(); p.addPath(sel, new DOMMatrix([1, 0, 0, 1, dx, dy])); return p; };
+  const everything = () => { const p = new Path2D(); p.rect(0, 0, width, height); return p; };
+  const restore = () => {
+    const ctx = layers[active].ctx;
+    ctx.globalCompositeOperation = 'copy'; ctx.drawImage(backup, 0, 0); ctx.globalCompositeOperation = 'source-over';
+  };
+  const keepCopy = () => { backup.width = width; backup.height = height; saved.drawImage(layers[active].canvas, 0, 0); };
+  function flood(x, y, tolerance) {
+    x = Math.floor(x); y = Math.floor(y);
+    if (x < 0 || y < 0 || x >= width || y >= height) return null;
+    const src = layers[active].ctx.getImageData(0, 0, width, height).data;
+    const first = y * width + x, ref = src.slice(first * 4, first * 4 + 4), limit = tolerance * 2.55;
+    const seen = new Uint8Array(width * height), hit = new Uint8Array(width * height), todo = new Int32Array(width * height);
+    let n = 0, x0 = x, x1 = x, y0 = y, y1 = y;
+    const visit = i => {
+      if (seen[i]) return;
+      seen[i] = 1;
+      for (let k = 0; k < 4; k++) if (Math.abs(src[i * 4 + k] - ref[k]) > limit) return;
+      hit[i] = 1; todo[n++] = i;
+    };
+    visit(first);
+    while (n) {
+      const i = todo[--n], px = i % width, py = (i - px) / width;
+      x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+      if (px) visit(i - 1);
+      if (px < width - 1) visit(i + 1);
+      if (py) visit(i - width);
+      if (py < height - 1) visit(i + width);
+    }
+    return { hit, x0, x1, y0, y1 };
+  }
   // One-pixel, hard-edged line.
   function dots(a, b, color) {
     let x = Math.floor(a.x), y = Math.floor(a.y);
@@ -36,7 +88,7 @@ export function createEditor(holder, hit, changed) {
     holder.replaceChildren(...layers.map(l => l.el));
     layers[active].el.append(stroke);
   }
-  const update = () => { show(); changed(); };
+  const update = () => { show(); outline(sel); changed(); };
   const stop = () => { pen.clearRect(0, 0, width, height); last = box = null; };
   function push(step) {
     past.push(step); future = [];
@@ -73,33 +125,71 @@ export function createEditor(holder, hit, changed) {
       width = stroke.width = hit.width = w; height = stroke.height = hit.height = h;
       if (sources) layers = sources.map(s => make(s.name, s.image, s.props));
       else { layers = [make('Background')]; layers[0].ctx.fillStyle = '#fff'; layers[0].ctx.fillRect(0, 0, w, h); }
-      active = Math.min(index, layers.length - 1); past = []; future = []; before = null; stop(); show();
+      active = Math.min(index, layers.length - 1); past = []; future = []; before = null; sel = null; mark.width = w; mark.height = h; stop(); show();
     },
     add(p, color, size, kind, alpha) {
-      if (!layers[active].visible) return false;
-      const from = last || p, wide = Math.max(1, size * p.pressure), pad = wide / 2 + 2;
       if (!last) {
-        tool = kind; strength = alpha; stroke.style.opacity = alpha;
-        if (tool === 'eraser') { backup.width = width; backup.height = height; saved.drawImage(layers[active].canvas, 0, 0); }
+        tool = kind; origin = p; points = [p]; dx = dy = 0;
+        const selecting = ['rect', 'ellipse', 'lasso', 'movesel'].includes(tool);
+        if (!selecting && !layers[active].visible) return false;
+        strength = alpha; stroke.style.opacity = tool === 'move' ? 1 : alpha;
+        if (tool === 'eraser') keepCopy();
+        if (tool === 'move') {
+          keepCopy(); lifted = { canvas: document.createElement('canvas'), was: sel };
+          if (!sel) sel = everything();
+          lifted.canvas.width = width; lifted.canvas.height = height;
+          clipped(lifted.canvas.getContext('2d'), c => c.drawImage(layers[active].canvas, 0, 0));
+          clipped(layers[active].ctx, c => c.clearRect(0, 0, width, height));
+        }
       }
-      if (tool === 'pencil') dots(from, p, color);
-      else {
-        const ctx = tool === 'eraser' ? layers[active].ctx : pen;
-        ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
-        ctx.strokeStyle = tool === 'eraser' ? '#000' : color; ctx.lineCap = 'round'; ctx.lineWidth = wide;
-        ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(p.x + 0.01, p.y); ctx.stroke();
-        ctx.globalCompositeOperation = 'source-over';
+      const from = last || p; last = p;
+      if (tool === 'move' || tool === 'movesel') {
+        dx = Math.round(p.x - origin.x); dy = Math.round(p.y - origin.y);
+        if (tool === 'move') { pen.clearRect(0, 0, width, height); pen.drawImage(lifted.canvas, dx, dy); }
+        if (sel) outline(shifted());
+      } else if (tool === 'rect' || tool === 'ellipse' || tool === 'lasso') {
+        points.push(p); shape = new Path2D();
+        const x = Math.min(origin.x, p.x), y = Math.min(origin.y, p.y), w = Math.abs(p.x - origin.x), h = Math.abs(p.y - origin.y);
+        if (tool === 'rect') shape.rect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+        else if (tool === 'ellipse') shape.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 7);
+        else { points.forEach(q => shape.lineTo(q.x, q.y)); shape.closePath(); }
+        outline(shape);
+      } else {
+        const wide = Math.max(1, size * p.pressure), pad = wide / 2 + 2;
+        clipped(tool === 'eraser' ? layers[active].ctx : pen, ctx => {
+          if (tool === 'pencil') return dots(from, p, color);
+          ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
+          ctx.strokeStyle = tool === 'eraser' ? '#000' : color; ctx.lineCap = 'round'; ctx.lineWidth = wide;
+          ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(p.x + 0.01, p.y); ctx.stroke();
+        });
+        box = box || [p.x, p.y, p.x, p.y];
+        box = [Math.min(box[0], p.x - pad), Math.min(box[1], p.y - pad), Math.max(box[2], p.x + pad), Math.max(box[3], p.y + pad)];
       }
-      box = box || [p.x, p.y, p.x, p.y];
-      box = [Math.min(box[0], p.x - pad), Math.min(box[1], p.y - pad), Math.max(box[2], p.x + pad), Math.max(box[3], p.y + pad)];
-      last = p; return true;
+      return true;
     },
     end() {
-      if (box) {
+      if (!last) return;
+      const layer = layers[active];
+      if (tool === 'rect' || tool === 'ellipse' || tool === 'lasso') {
+        const tap = points.every(q => Math.hypot(q.x - origin.x, q.y - origin.y) < 3);
+        stop(); select(tap ? null : shape);
+      } else if (tool === 'movesel') {
+        stop(); if (sel && (dx || dy)) select(shifted()); else outline(sel);
+      } else if (tool === 'move') {
+        if (!dx && !dy) { restore(); sel = lifted.was; }
+        else {
+          layer.ctx.drawImage(stroke, 0, 0);
+          const a = saved.getImageData(0, 0, width, height), b = layer.ctx.getImageData(0, 0, width, height);
+          const was = lifted.was, now = was ? shifted() : null;
+          sel = now;
+          push({ bytes: a.data.length * 2, undo: () => { layer.ctx.putImageData(a, 0, 0); sel = was; }, redo: () => { layer.ctx.putImageData(b, 0, 0); sel = now; } });
+          changed();
+        }
+        lifted = null; stop(); outline(sel);
+      } else {
         const x = Math.max(0, Math.floor(box[0])), y = Math.max(0, Math.floor(box[1]));
         const w = Math.min(width, Math.ceil(box[2])) - x, h = Math.min(height, Math.ceil(box[3])) - y;
         if (w > 0 && h > 0) {
-          const layer = layers[active];
           if (tool !== 'eraser') pixels(layer, x, y, w, h, ctx => { ctx.globalAlpha = strength; ctx.drawImage(stroke, 0, 0); ctx.globalAlpha = 1; });
           else {
             const a = saved.getImageData(x, y, w, h), b = layer.ctx.getImageData(x, y, w, h);
@@ -107,23 +197,36 @@ export function createEditor(holder, hit, changed) {
             changed();
           }
         }
+        stop();
       }
-      stop();
     },
     cancel() {
-      if (last && tool === 'eraser') {
-        const ctx = layers[active].ctx;
-        ctx.globalCompositeOperation = 'copy'; ctx.drawImage(backup, 0, 0);
-        ctx.globalCompositeOperation = 'source-over';
-      }
-      stop();
+      if (last && (tool === 'eraser' || tool === 'move')) restore();
+      if (last && tool === 'move') sel = lifted.was;
+      stop(); outline(sel);
     },
     clear() {
       if (last) return;
-      pixels(layers[active], 0, 0, width, height, ctx => {
+      pixels(layers[active], 0, 0, width, height, c => clipped(c, ctx => {
         ctx.clearRect(0, 0, width, height);
-        if (active === 0) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, width, height); }
-      });
+        if (!sel && active === 0) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, width, height); }
+      }));
+    },
+    get selected() { return !!sel; },
+    selectAll() { if (!last) select(everything()); },
+    deselect() { if (!last) select(null); },
+    // Magic wand: selects the connected area of similar colour.
+    wand(x, y, tolerance) {
+      const f = !last && flood(x, y, tolerance);
+      if (!f) return select(null);
+      const path = new Path2D();
+      for (let py = f.y0; py <= f.y1; py++) for (let px = f.x0; px <= f.x1; px++) {
+        if (!f.hit[py * width + px]) continue;
+        const from = px;
+        while (px < f.x1 && f.hit[py * width + px + 1]) px++;
+        path.rect(from, py, px - from + 1, 1);
+      }
+      select(path);
     },
     undo() { const s = !last && past.pop(); if (s) { s.undo(); future.push(s); update(); } },
     redo() { const s = !last && future.pop(); if (s) { s.redo(); past.push(s); update(); } },
@@ -163,32 +266,13 @@ export function createEditor(holder, hit, changed) {
     },
     // Paint bucket: fills the connected area of similar colour.
     fill(x, y, color, alpha, tolerance) {
-      x = Math.floor(x); y = Math.floor(y);
-      const layer = layers[active];
-      if (last || !layer.visible || x < 0 || y < 0 || x >= width || y >= height) return;
-      const src = layer.ctx.getImageData(0, 0, width, height).data, out = pen.createImageData(width, height), o = out.data;
-      const [r, g, b] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
-      const first = y * width + x, ref = src.slice(first * 4, first * 4 + 4), limit = tolerance * 2.55;
-      const seen = new Uint8Array(width * height), todo = new Int32Array(width * height);
-      let n = 0, x0 = x, x1 = x, y0 = y, y1 = y;
-      const visit = i => {
-        if (seen[i]) return;
-        seen[i] = 1;
-        for (let k = 0; k < 4; k++) if (Math.abs(src[i * 4 + k] - ref[k]) > limit) return;
-        todo[n++] = i;
-      };
-      visit(first);
-      while (n) {
-        const i = todo[--n], px = i % width, py = (i - px) / width;
-        o[i * 4] = r; o[i * 4 + 1] = g; o[i * 4 + 2] = b; o[i * 4 + 3] = 255;
-        x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
-        if (px) visit(i - 1);
-        if (px < width - 1) visit(i + 1);
-        if (py) visit(i - width);
-        if (py < height - 1) visit(i + width);
-      }
+      const f = !last && layers[active].visible && flood(x, y, tolerance);
+      if (!f) return;
+      const out = pen.createImageData(width, height), o = out.data;
+      const rgb = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
+      f.hit.forEach((v, i) => { if (v) { o[i * 4] = rgb[0]; o[i * 4 + 1] = rgb[1]; o[i * 4 + 2] = rgb[2]; o[i * 4 + 3] = 255; } });
       pen.putImageData(out, 0, 0); stroke.style.opacity = 1;
-      pixels(layer, x0, y0, x1 - x0 + 1, y1 - y0 + 1, ctx => { ctx.globalAlpha = alpha; ctx.drawImage(stroke, 0, 0); ctx.globalAlpha = 1; });
+      pixels(layers[active], f.x0, f.y0, f.x1 - f.x0 + 1, f.y1 - f.y0 + 1, c => clipped(c, ctx => { ctx.globalAlpha = alpha; ctx.drawImage(stroke, 0, 0); }));
       stop();
     },
     // Color picker: the colour you see at that spot.
