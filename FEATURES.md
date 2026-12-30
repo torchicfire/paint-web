@@ -18,8 +18,8 @@
 - [ ] Flip, rotate, flatten
 
 ## Layers
-- [ ] Add, delete, duplicate, reorder, merge
-- [ ] Visibility, opacity, blend modes, properties
+- [x] Add, delete, duplicate, reorder, merge
+- [~] Visibility, opacity, blend modes, rename (4 blend modes missing)
 - [ ] Import from file, flip, rotate/zoom layer
 
 ## Tools

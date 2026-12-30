@@ -23,15 +23,33 @@ main,main *{touch-action:none}
 canvas{position:absolute;inset:0;width:100%;height:100%}
 footer{display:flex;gap:6px;align-items:center;padding:4px 10px}
 footer span:first-of-type{margin-left:auto}
+.work{flex:1;min-height:0;display:flex}
+main{min-width:0}
+#layers{position:absolute;inset:0;isolation:isolate;pointer-events:none}
+#layers>div{position:absolute;inset:0}
+aside{width:220px;overflow-y:auto;padding:6px;background:#333}
+aside[hidden]{display:none}
+.row{display:flex;align-items:center;gap:6px;margin-bottom:4px;border:2px solid transparent;border-radius:8px}
+.row.on{border-color:#4a9eff}
+.row button{flex:1;min-width:0;overflow:hidden}
+.row canvas{position:static;width:48px;height:auto;max-height:40px;background:#fff}
+.tools{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.tools button{padding:0 10px}
+select{min-height:44px;font:inherit}
 </style></head><body>
 <header>
 <div class="group"><button id="new">New</button><button id="open">Open</button><button id="save">Save</button>
-</div><div class="group"><button id="undo">Undo</button><button id="redo">Redo</button><button id="clear">Clear</button>
+</div><div class="group"><button id="undo">Undo</button><button id="redo">Redo</button><button id="clear">Clear layer</button><button id="layersToggle">Layers</button>
 </div><div class="group"><label>Colour <input id="color" type="color" value="#1565c0"></label>
 <label>Size <input id="size" type="range" min="1" max="100" value="16"><output id="sizeOut">16</output></label>
-<label><input id="finger" type="checkbox" checked> Finger draws</label></div>
+<label><input id="finger" type="checkbox" checked> Finger draws</label><label><input id="keepZoom" type="checkbox"> Keep zoom</label></div>
 </header>
-<main><div id="stage"><canvas id="base"></canvas><canvas id="live"></canvas></div></main>
-<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · Stage 5b · <span id="offline">Preparing offline copy…</span></footer>
+<div class="work"><main><div id="stage"><div id="layers"></div><canvas id="live"></canvas></div></main>
+<aside id="panel"><div id="layerList"></div>
+<div class="tools"><button id="layerAdd">Add</button><button id="layerCopy">Copy</button><button id="layerDelete">Delete</button><button id="layerUp">Up</button><button id="layerDown">Down</button><button id="layerMerge">Merge down</button><button id="layerName">Rename</button></div>
+<label>Opacity <input id="opacity" type="range" min="0" max="100" style="min-width:0;flex:1"></label>
+<label>Blend <select id="mode"><option value="source-over">Normal</option><option value="multiply">Multiply</option><option value="lighter">Additive</option><option value="color-burn">Color Burn</option><option value="color-dodge">Color Dodge</option><option value="overlay">Overlay</option><option value="difference">Difference</option><option value="lighten">Lighten</option><option value="darken">Darken</option><option value="screen">Screen</option></select></label>
+</aside></div>
+<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · Layers · <span id="offline">Preparing offline copy…</span></footer>
 <script type="module" src="app.js"></script>
 </body></html>

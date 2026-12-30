@@ -7,13 +7,16 @@
 - Stage 4 (confirmed on device): pinch zoom, two-finger pan, zoom buttons,
   trackpad and keyboard zoom/pan, grouped toolbar, double-tap zoom fix.
 - Fix (waiting for device test): zoom when double-tapping a dimmed Undo/Redo.
-- Fix (waiting for device test): view too zoomed in after rotating or returning.
+- Fix (confirmed on device): view too zoomed in after rotating or returning.
 - Stage 5: feature checklist written (FEATURES.md).
+- Keep zoom option and layers (waiting for device test).
 ## Broken or limited
+- Saved PNGs are flat. Layers survive only in the recovery copy.
+- Blend modes missing: Reflect, Glow, Negation, Xor.
 - Stylus pressure does not change on the test stylus. Low priority.
 - Pictures over 16 million pixels are made smaller when opened.
 - Save makes a new PNG copy; it does not overwrite the original.
-- Undo history is lost when the app closes. No layers yet.
+- Undo history is lost when the app closes.
 ## Next
 - Stage 5: add missing features one at a time, starting with layers.
 - Stage 6: plugins.

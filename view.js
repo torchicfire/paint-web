@@ -1,5 +1,5 @@
 // Zoom and pan only. Never changes the picture.
-export function createView(main, stage, base, { onStart, penDown, label }) {
+export function createView(main, stage, base, { onStart, penDown, keepZoom, label }) {
   let s = 1, x = 0, y = 0, space = false, drag = null, used = false, lastScale = 1;
   const touches = new Map(), down = new Set();
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -19,12 +19,24 @@ export function createView(main, stage, base, { onStart, penDown, label }) {
     x = (main.clientWidth - base.width * s) / 2; y = (main.clientHeight - base.height * s) / 2;
     draw();
   }
+  // Zoom level and the picture point in the middle of the screen.
+  let kept = null;
+  try { kept = JSON.parse(localStorage.getItem('paint-view')); } catch {}
+  const store = () => { try { localStorage.setItem('paint-view', JSON.stringify(kept)); } catch {} };
+  function remember() {
+    kept = { s, u: (main.clientWidth / 2 - x) / s, v: (main.clientHeight / 2 - y) / s }; store();
+  }
+  function apply() {
+    if (!kept || !keepZoom()) return fit();
+    s = kept.s; x = main.clientWidth / 2 - kept.u * s; y = main.clientHeight / 2 - kept.v * s; draw();
+  }
+  function reset() { kept = null; store(); fit(); }
   function zoom(k, at = centre()) {
     const next = clamp(s * k, Math.min(fitScale(), 1) / 4, 32);
     x = at.x - (at.x - x) * next / s; y = at.y - (at.y - y) * next / s;
-    s = next; draw();
+    s = next; draw(); remember();
   }
-  function pan(dx, dy) { x += dx; y += dy; draw(); }
+  function pan(dx, dy) { x += dx; y += dy; draw(); remember(); }
   const pair = () => {
     const [a, b] = [...touches.values()];
     return { at: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 };
@@ -78,7 +90,7 @@ export function createView(main, stage, base, { onStart, penDown, label }) {
   function settle() {
     const run = () => {
       scrollTo(0, 0); main.scrollTop = main.scrollLeft = 0;
-      if (main.clientWidth > 16 && main.clientHeight > 16) fit();
+      if (main.clientWidth > 16 && main.clientHeight > 16) apply();
     };
     timers.forEach(clearTimeout); timers = [50, 300, 800].map(t => setTimeout(run, t)); run();
   }
@@ -90,5 +102,5 @@ export function createView(main, stage, base, { onStart, penDown, label }) {
     if (!document.hidden) settle();
   });
 
-  return { fit, zoom, busy: () => used || space, release: () => { touches.clear(); used = false; } };
+  return { reset, settle, zoom, busy: () => used || space, release: () => { touches.clear(); used = false; } };
 }
