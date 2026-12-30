@@ -1,6 +1,6 @@
 // Zoom and pan only. Never changes the picture.
 export function createView(main, stage, base, { onStart, penDown, label }) {
-  let s = 1, x = 0, y = 0, fitted = true, space = false, drag = null, used = false, lastScale = 1;
+  let s = 1, x = 0, y = 0, space = false, drag = null, used = false, lastScale = 1;
   const touches = new Map(), down = new Set();
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const rel = e => { const r = main.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
@@ -15,16 +15,16 @@ export function createView(main, stage, base, { onStart, penDown, label }) {
     label(Math.round(s * 100) + '%');
   }
   function fit() {
-    s = fitScale(); fitted = true;
+    s = fitScale();
     x = (main.clientWidth - base.width * s) / 2; y = (main.clientHeight - base.height * s) / 2;
     draw();
   }
   function zoom(k, at = centre()) {
     const next = clamp(s * k, Math.min(fitScale(), 1) / 4, 32);
     x = at.x - (at.x - x) * next / s; y = at.y - (at.y - y) * next / s;
-    s = next; fitted = false; draw();
+    s = next; draw();
   }
-  function pan(dx, dy) { x += dx; y += dy; fitted = false; draw(); }
+  function pan(dx, dy) { x += dx; y += dy; draw(); }
   const pair = () => {
     const [a, b] = [...touches.values()];
     return { at: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 };
@@ -72,7 +72,23 @@ export function createView(main, stage, base, { onStart, penDown, label }) {
   addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); space = true; } });
   addEventListener('keyup', e => { if (e.code === 'Space') space = false; });
   addEventListener('blur', () => { space = false; drag = null; });
-  new ResizeObserver(() => fitted ? fit() : draw()).observe(main);
+  // Go back to the fitted view after rotating or returning to the app.
+  // iPad can report old sizes at first, so fit again shortly afterwards.
+  let timers = [];
+  function settle() {
+    const run = () => {
+      scrollTo(0, 0); main.scrollTop = main.scrollLeft = 0;
+      if (main.clientWidth > 16 && main.clientHeight > 16) fit();
+    };
+    timers.forEach(clearTimeout); timers = [50, 300, 800].map(t => setTimeout(run, t)); run();
+  }
+  new ResizeObserver(settle).observe(main);
+  addEventListener('orientationchange', settle);
+  addEventListener('pageshow', settle);
+  document.addEventListener('visibilitychange', () => {
+    touches.clear(); down.clear(); used = false; drag = null; space = false; // forget stuck fingers
+    if (!document.hidden) settle();
+  });
 
   return { fit, zoom, busy: () => used || space, release: () => { touches.clear(); used = false; } };
 }

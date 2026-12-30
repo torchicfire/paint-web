@@ -8,7 +8,7 @@ const names = { pen: 'Pencil', touch: 'Finger', mouse: 'Trackpad/mouse' };
 const say = text => $('status').textContent = text;
 let input, name = 'drawing.png', dirty = false, hadPen = false, timer;
 
-const buttons = () => { $('undo').disabled = !editor.canUndo; $('redo').disabled = !editor.canRedo; };
+const buttons = () => { $('undo').setAttribute('aria-disabled', !editor.canUndo); $('redo').setAttribute('aria-disabled', !editor.canRedo); };
 function keep() {
   clearTimeout(timer); timer = null;
   const info = { name, dirty };

@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Paint">
@@ -13,11 +13,11 @@ body{display:flex;flex-direction:column;box-sizing:border-box;padding:env(safe-a
 header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 10px}
 label,button{min-height:44px;display:flex;align-items:center;gap:6px}
 button{min-width:44px;justify-content:center;padding:0 14px;font:inherit;border:0;border-radius:8px;background:#444;color:#eee}
-button:disabled{opacity:.35;pointer-events:none}
+button[aria-disabled=true]{opacity:.35}
 .group{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-right:10px}
 input[type=color]{width:44px;height:44px}
 input[type=checkbox]{width:22px;height:22px}
-main{flex:1;min-height:0;position:relative;overflow:hidden}
+main{flex:1;min-height:0;position:relative;overflow:hidden;overflow:clip}
 main,main *{touch-action:none}
 #stage{position:absolute;left:0;top:0;transform-origin:0 0;background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/16px 16px}
 canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -32,6 +32,6 @@ footer span:first-of-type{margin-left:auto}
 <label><input id="finger" type="checkbox" checked> Finger draws</label></div>
 </header>
 <main><div id="stage"><canvas id="base"></canvas><canvas id="live"></canvas></div></main>
-<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · Stage 4 · <span id="offline">Preparing offline copy…</span></footer>
+<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · Stage 5b · <span id="offline">Preparing offline copy…</span></footer>
 <script type="module" src="app.js"></script>
 </body></html>

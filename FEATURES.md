@@ -1,0 +1,58 @@
+# Paint.NET comparison
+[x] done, [~] partly, [ ] missing. Newest Paint.NET versions may have extras.
+
+## Files and editing
+- [x] New, undo, redo
+- [~] Open (flat images; no .pdn, no layers)
+- [~] Save (PNG only)
+- [ ] Cut, copy, paste, select all, deselect, fill and erase selection
+- [ ] History list
+- [ ] Multiple pictures open at once
+
+## View
+- [x] Zoom and pan
+- [ ] Rulers, pixel grid, units
+
+## Image
+- [ ] Resize, canvas size, crop to selection
+- [ ] Flip, rotate, flatten
+
+## Layers
+- [ ] Add, delete, duplicate, reorder, merge
+- [ ] Visibility, opacity, blend modes, properties
+- [ ] Import from file, flip, rotate/zoom layer
+
+## Tools
+- [~] Paintbrush (size and colour only; no hardness, opacity or fill style)
+- [ ] Eraser, pencil, paint bucket, gradient
+- [ ] Color picker, recolor, clone stamp
+- [ ] Rectangle, ellipse, lasso select, magic wand
+- [ ] Move selected pixels, move selection
+- [ ] Text, line/curve, shapes
+- [ ] Colour window (palette, primary/secondary, transparency)
+
+## Adjustments
+- [ ] Auto-level, black and white, sepia, posterize
+- [ ] Brightness/contrast, hue/saturation, levels, curves
+- [ ] Invert colours, invert alpha
+- [ ] Exposure, highlights/shadows, temperature/tint
+
+## Effects
+- [ ] Artistic: ink sketch, oil painting, pencil sketch
+- [ ] Blurs: fragment, Gaussian, motion, radial, surface, unfocus, zoom
+- [ ] Distort: bulge, crystalize, dents, frosted glass, pixelate, polar inversion, tile reflection, twist
+- [ ] Noise: add noise, median, reduce noise
+- [ ] Photo: glow, red eye, sharpen, soften portrait, vignette
+- [ ] Render: clouds, Julia, Mandelbrot
+- [ ] Stylize: edge detect, emboss, outline, relief
+- [ ] Object effects such as drop shadow
+
+## Suggested order
+1. Layers
+2. Tool picker, eraser, pencil
+3. Color picker, paint bucket, colour window
+4. Selections and moving
+5. Copy/paste, crop, resize, rotate
+6. Shapes, line, text, gradient, clone stamp, recolor
+7. Adjustments, then effects
+8. .pdn and JPEG support, history list, remaining items
