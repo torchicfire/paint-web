@@ -1,3 +1,4 @@
+import more from './fxmore.js';
 // Adjustments and effects, with a live preview. Each gets the layer's pixels and slider values.
 const each = change => (s, w, h, v) => {
   const o = new Uint8ClampedArray(s);
@@ -109,7 +110,7 @@ const frame = 'stroke="#777"';
 const ICON = {
   'Auto-Level': rect(3, 14, 5, 7, '#444') + rect(9.5, 9, 5, 12, '#999') + rect(16, 3, 5, 18, '#eee', frame),
   'Black and White': pie(['#fff', '#ddd', '#bbb', '#999', '#777', '#555', '#333', '#111']),
-  'Brightness / Contrast': ring(12, 12, 6, '#fff') + path('M12 6a6 6 0 0 1 0 12z', '#888') + path('M12 1v3M12 20v3M1 12h3M20 12h3M4 4l2 2M18 18l2 2M20 4l-2 2M6 18l-2 2', 'none', 'stroke="#888" stroke-width="2"'),
+  'Brightness / Contrast': ring(12, 12, 6, '#fff') + path('M12 6a6 6 0 0 1 0 12z', '#888') + path('M12 1v3M12 20v3M1 12h3M20 12h3M4 4l2 2M18 18l2 2M20 4l-2 2M6 18l-2 2', 'none', 'stroke="#f5a623" stroke-width="2"'),
   'Hue / Saturation': pie(['#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa'], 9, 8) + path('M3 21h18', 'none', 'stroke="#888" stroke-width="2"') + ring(15, 21, 2.5, '#fff'),
   'Invert Colors': rect(2, 2, 20, 20, '#fff') + path('M2 2h20L2 22z', '#111') + path('M15.500 8.500a5 5 0 0 1-7 7z', '#111') + path('M8.500 15.500a5 5 0 0 1 7-7z', '#fff') + rect(2, 2, 20, 20, 'none', frame),
   'Posterize': rect(2, 5, 7, 14, '#444') + rect(9, 5, 6, 14, '#888') + rect(15, 5, 7, 14, '#ccc') + rect(2, 5, 20, 14, 'none', frame),
@@ -122,9 +123,23 @@ const ICON = {
   'Edge Detect': rect(2, 2, 20, 20, '#111') + path('M12 5l7 13H5z', 'none', 'stroke="#4df" stroke-width="2"'),
   'Vignette': rect(2, 2, 20, 20, '#222') + ring(12, 12, 8, '#777', '') + ring(12, 12, 5, '#fff', '')
 };
+// Merge in the other features, sorted by name, with Paint.NET's effect categories as headings.
+const extra = more({ each, light, blur, grid3, rect, path, ring, pie });
+const sorted = list => Object.fromEntries(Object.keys(list).sort().map(n => [n, list[n]]));
+const known = GROUPS.Effects;
+const also = { Blurs: ['Gaussian Blur'], Distort: ['Pixelate'], Noise: ['Add Noise'], Photo: ['Sharpen', 'Vignette'], Stylize: ['Edge Detect', 'Emboss'] };
+const sections = Object.entries(extra.effects).map(([heading, list]) => [heading, sorted({ ...list, ...Object.fromEntries((also[heading] || []).map(n => [n, known[n]])) })]);
+const all = { Adjustments: sorted({ ...GROUPS.Adjustments, ...extra.adjust }), Effects: Object.assign({}, ...sections.map(([, list]) => list)) };
+const headings = Object.fromEntries(sections.map(([heading, list]) => [Object.keys(list)[0], heading]));
+// An orange "?" marks icons still waiting for approval.
+const badge = '<circle cx="19" cy="5" r="5" fill="#ff7a00" stroke="#fff"/><path d="M17.500 3.800q.3-1.3 1.7-1.2 1.300.2 1.200 1.3 0 .7-1.200 1.400v.7m0 1.400v.1" fill="none" stroke="#fff" stroke-width="1.200" stroke-linecap="round"/>';
+for (const n of ['Auto-Level', 'Emboss', 'Edge Detect', 'Vignette']) ICON[n] += badge;
+for (const n in extra.icons) ICON[n] = extra.icons[n] + badge;
 const SHADES = {
+  Temperature: '#4a90ff,#fff,#ff9a2e',
+  Tint: '#d44fd4,#fff,#3a9d4a',
   Hue: '#0ff,#00f,#f0f,#f00,#ff0,#0f0,#0ff',
-  Saturation: 'hsl(0,0%,55%),hsl(60,20%,52%),hsl(120,40%,50%),hsl(180,60%,50%),hsl(240,80%,55%),hsl(300,90%,52%),hsl(360,100%,50%)',
+  Saturation: 'hsl(180,0%,55%),hsl(240,17%,55%),hsl(300,33%,52%),hsl(0,50%,50%),hsl(60,67%,50%),hsl(120,83%,48%),hsl(180,100%,50%)',
   Lightness: '#000,#fff'
 };
 const BUTTONS = [
@@ -134,19 +149,20 @@ const BUTTONS = [
 export function createEffects({ editor, say, into }) {
   const box = document.createElement('dialog');
   box.id = 'fx';
-  box.innerHTML = '<h3></h3><div class="fxgrid"></div><div></div><p><button>Cancel</button><button>Apply</button></p>';
+  box.innerHTML = '<h3></h3><small>Orange ? = new icon, waiting for your OK</small><div class="fxgrid"></div><div></div><p><button>Cancel</button><button>Apply</button></p>';
   document.body.append(box);
   const title = box.querySelector('h3'), grid = box.querySelector('.fxgrid'), sliders = grid.nextElementSibling, [no, yes] = box.querySelectorAll('p button');
   let job = null, waiting = 0, chosen = '';
-  const find = () => GROUPS.Adjustments[chosen] || GROUPS.Effects[chosen];
+  const find = () => all.Adjustments[chosen] || all.Effects[chosen];
   const run = () => {
     waiting = 0;
     if (!job || !find()) return;
     const { data, width, height } = job.source;
-    const out = find()[1](data, width, height, [...sliders.querySelectorAll('input[type=range]')].map(i => +i.value));
+    const out = find()[1](data, width, height, [...sliders.querySelectorAll('input[type=range]')].map(i => +i.value),
+      [document.getElementById('color').value, document.getElementById('color2').value]);
     editor.adjustShow(job, new ImageData(out, width, height));
   };
-  const soon = () => { if (!waiting) waiting = setTimeout(run, 30); };
+  const soon = () => { if (!waiting) waiting = setTimeout(run, 80); };
   const close = keep => {
     if (!job) return;
     clearTimeout(waiting); if (keep) run();
@@ -173,7 +189,7 @@ export function createEffects({ editor, say, into }) {
   }
   function choose(name) {
     chosen = name;
-    for (const b of grid.children) b.setAttribute('aria-pressed', b.dataset.fx === name);
+    for (const b of grid.children) b.dataset.fx && b.setAttribute('aria-pressed', b.dataset.fx === name);
     sliders.replaceChildren(...(find()?.[0] || []).map(row));
     yes.disabled = !find();
     soon();
@@ -187,11 +203,13 @@ export function createEffects({ editor, say, into }) {
       job = editor.adjustStart();
       if (!job) return say('Show the current layer first');
       title.textContent = group;
-      grid.replaceChildren(...Object.keys(GROUPS[group]).map(name => {
+      grid.replaceChildren(...Object.keys(all[group]).flatMap(name => {
         const b = document.createElement('button');
         b.dataset.fx = name; b.innerHTML = svg(ICON[name]) + `<span>${name}</span>`;
         b.onclick = () => choose(name);
-        return b;
+        if (group !== 'Effects' || !headings[name]) return [b];
+        const h = document.createElement('h4'); h.textContent = headings[name];
+        return [h, b];
       }));
       choose(''); box.showModal();
     };

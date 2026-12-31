@@ -236,6 +236,7 @@ const CYCLE = { select: 'shape', picker: 'after', shapes: 'form', gradient: 'gra
 toolButtons.forEach(b => b.onclick = () => {
   const next = b.dataset.tool;
   if (next !== tool) return pickTool(next);
+  if (next === 'brush' || next === 'pencil') return $('artButton').click(); // tap again: Push on/off
   if (next === 'move') { $('outlineOnly').checked = !$('outlineOnly').checked; return say($('outlineOnly').checked ? 'Outline only' : 'Move pixels'); }
   const list = CYCLE[next] && $(CYCLE[next]);
   if (!list) return;
