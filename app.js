@@ -2,6 +2,7 @@ import { createEditor } from './editor.js';
 import { createLayersPanel } from './layerspanel.js';
 import { attachInput } from './input.js';
 import { createView } from './view.js';
+import { createFloating } from './floating.js';
 import { createEditPanel } from './editpanel.js';
 import { createColors } from './colors.js';
 import { files } from './files.js';
@@ -92,34 +93,37 @@ input = attachInput(hit, {
     else if (kind === 'wand') editor.wand(x, y, +$('tolerance').value);
     else {
       const hex = editor.pick(x, y); if (hex) colors.set(hex);
-      pickTool({ stay: 'picker', previous, pencil: 'pencil', fill: 'fill' }[after]);
+      pickTool({ stay: 'picker', previous, pencil: 'pencil', fill: 'fill' }[$('after').value]);
     }
   },
   cancel: () => { tap = null; editor.cancel(); }
 });
 
-const edits = createEditPanel(editor, hit, say, next => pickTool(next));
+const edits = createEditPanel(editor, hit, say, createFloating(editor, stage, hit, say));
 const toolButtons = document.querySelectorAll('[data-tool]');
 function pickTool(next) {
   if (next !== tool && tool !== 'picker') previous = tool;
   tool = next;
   document.querySelectorAll('[data-for]').forEach(el => el.hidden = !el.dataset.for.split(' ').includes(tool));
+  labels();
   $('tolWrap').hidden = !(tool === 'fill' || (tool === 'select' && $('shape').value === 'wand'));
   toolButtons.forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool));
   size.parentElement.style.opacity = tool === 'brush' || tool === 'eraser' ? 1 : 0.35; // the pencil is always 1 pixel
 }
 toolButtons.forEach(b => b.onclick = () => pickTool(b.dataset.tool));
 $('shape').onchange = () => pickTool('select');
-const AFTER = { stay: 'Do not switch', previous: 'Previous tool', pencil: 'Pencil', fill: 'Fill' };
-let after = localStorage.getItem('paint-after-click');
-if (!AFTER[after]) after = 'stay';
-const showAfter = () => $('after').textContent = 'After click: ' + AFTER[after];
-$('after').onclick = () => {
-  const all = Object.keys(AFTER);
-  after = all[(all.indexOf(after) + 1) % all.length];
-  localStorage.setItem('paint-after-click', after); showAfter();
+function labels() {
+  for (const el of document.querySelectorAll('.split'))
+    el.querySelector('button').textContent = el.dataset.title + el.querySelector('select').selectedOptions[0].text;
+}
+for (const el of document.querySelectorAll('.split')) el.querySelector('button').onclick = () => {
+  const list = el.querySelector('select');
+  list.selectedIndex = (list.selectedIndex + 1) % list.length; list.onchange();
 };
-showAfter();
+$('after').value = localStorage.getItem('paint-after-click') || 'stay';
+if (!$('after').value) $('after').value = 'stay';
+$('after').onchange = () => { localStorage.setItem('paint-after-click', $('after').value); labels(); };
+labels();
 $('all').onclick = () => editor.selectAll();
 $('none').onclick = () => editor.deselect();
 const showSize = () => $('sizeOut').textContent = size.value;

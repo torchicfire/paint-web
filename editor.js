@@ -248,14 +248,22 @@ export function createEditor(holder, hit, changed) {
       clipped(ctx, c => c.drawImage(layers[active].canvas, 0, 0));
       return out;
     },
-    paste(image) {
-      const w = image.naturalWidth, h = image.naturalHeight;
+    paste(image, x, y, w, h, angle) {
       if (last || !room()) return false;
-      if ((w > width || h > height) && w * h <= 16e6 && confirm('The pasted picture is bigger. Make the canvas bigger?'))
-        reshape(Math.max(w, width), Math.max(h, height), (ctx, old) => ctx.drawImage(old, 0, 0));
-      const layer = make('Pasted'), x = Math.floor((width - w) / 2), y = Math.floor((height - h) / 2);
-      layer.ctx.drawImage(image, x, y);
-      sel = new Path2D(); sel.rect(x, y, w, h); insert(layer); return true;
+      const layer = make('Pasted'), ctx = layer.ctx;
+      ctx.translate(x, y); ctx.rotate(angle); ctx.drawImage(image, -w / 2, -h / 2, w, h); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      sel = null; insert(layer); return true;
+    },
+    // Rotate or flip only the selected layer, around the middle of the canvas.
+    turnLayer(kind) {
+      if (last) return;
+      const layer = layers[active], copy = make('', layer.canvas).canvas;
+      pixels(layer, 0, 0, width, height, ctx => {
+        ctx.clearRect(0, 0, width, height); ctx.translate(width / 2, height / 2);
+        if (kind === 'flipx') ctx.scale(-1, 1); else if (kind === 'flipy') ctx.scale(1, -1);
+        else ctx.rotate({ left: -0.5, right: 0.5, half: 1 }[kind] * Math.PI);
+        ctx.drawImage(copy, -width / 2, -height / 2); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      });
     },
     crop() {
       const b = !last && sel && bounds();

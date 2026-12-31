@@ -57,32 +57,62 @@ button[aria-pressed=true]{background:#2f6fb5}
 #swatches button{min-width:0;width:26px;height:44px;padding:0;border:1px solid #888}
 #hex{width:90px;min-height:44px;font-size:16px;-webkit-user-select:text;user-select:text}
 #editWin input[type=number]{width:80px;min-height:44px;font-size:16px;-webkit-user-select:text;user-select:text}
+h3{margin:2px 4px 8px;font-size:15px}
+h4{margin:6px 0}
+.split{display:flex;align-items:stretch;border:1px solid #4a9eff;border-radius:22px;overflow:hidden}
+.split button{background:none;border-radius:0}
+.arrow{position:relative;display:flex;align-items:center;padding:0 12px;border-left:1px solid #4a9eff}
+.arrow select{position:absolute;inset:0;width:100%;opacity:0}
+#editWin{display:flex;flex-direction:column;top:90px;bottom:auto;width:340px;height:440px;max-height:none;padding:0;overflow:hidden}
+#editTitle{display:flex;justify-content:space-between;align-items:center;padding:0 4px 0 12px;background:#2b2b2b;cursor:move;touch-action:none}
+#editWin>.content{display:block;flex:1;overflow:auto;padding:10px;margin:0}
+.content>div{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+#editGrip{position:absolute;right:0;bottom:0;width:32px;height:32px;text-align:right;line-height:40px;color:#aaa;touch-action:none}
+#editWin>#editTitle{margin:0}
+#ask{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#0008}
+#ask>div{max-width:320px;padding:16px;background:#3a3a3a;border-radius:14px;display:flex;flex-direction:column;gap:8px}
+#float{position:absolute;touch-action:none}
+#float>canvas,#float>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#float rect{fill:none;stroke:#fff;stroke-width:calc(2px * var(--k))}
+#float .ants{stroke:#000;stroke-dasharray:calc(6px * var(--k));animation:march .6s linear infinite}
+@keyframes march{to{stroke-dashoffset:calc(-12px * var(--k))}}
+.dot,.knob,.mover{position:absolute;box-sizing:border-box;width:calc(14px * var(--k));height:calc(14px * var(--k));margin:calc(-7px * var(--k));background:#fff;border:calc(2px * var(--k)) solid #000;border-radius:50%}
+.dot::after{content:'';position:absolute;inset:calc(-10px * var(--k))}
+.knob,.mover{width:calc(34px * var(--k));height:calc(34px * var(--k));margin:0;display:flex;align-items:center;justify-content:center;color:#000;font-size:calc(22px * var(--k))}
+.knob{left:calc(50% - 17px * var(--k));top:calc(-60px * var(--k))}
+.mover{left:calc(100% + 14px * var(--k));top:calc(100% + 14px * var(--k));border-radius:calc(6px * var(--k))}
+#floatBar{position:absolute;z-index:3;left:8px;bottom:8px;display:flex;gap:8px}
 </style></head><body>
 <header>
 <div class="group"><button id="new">New</button><button id="open">Open</button><button id="save">Save</button>
 </div><div class="group"><button id="undo">Undo</button><button id="redo">Redo</button><button id="clear">Clear layer</button>
 </div><div class="group"><button data-tool="brush" aria-pressed="true">Brush</button><button data-tool="eraser" aria-pressed="false">Eraser</button><button data-tool="pencil" aria-pressed="false">Pencil</button><button data-tool="fill" aria-pressed="false">Fill</button><button data-tool="picker" aria-pressed="false">Picker</button><button data-tool="select" aria-pressed="false">Select</button><button data-tool="move" aria-pressed="false">Move</button>
-<select id="shape" data-for="select" hidden aria-label="Selection shape"><option value="rect">Rectangle</option><option value="ellipse">Ellipse</option><option value="lasso">Lasso</option><option value="wand">Magic wand</option></select>
+<span class="split" data-for="select" data-title="" hidden><button></button><span class="arrow">▾<select id="shape" aria-label="Selection shape"><option value="rect">Rectangle</option><option value="lasso">Lasso</option><option value="ellipse">Ellipse</option><option value="wand">Magic Wand</option></select></span></span>
 <label data-for="move" hidden><input id="outlineOnly" type="checkbox"> Outline only</label>
 <button id="all" data-for="select move" hidden>All</button><button id="none" data-for="select move" hidden>None</button>
-<button id="after" data-for="picker" hidden></button>
+<span class="split" data-for="picker" data-title="After click: " hidden><button></button><span class="arrow">▾<select id="after" aria-label="After click"><option value="stay">Do not switch</option><option value="previous">Previous tool</option><option value="pencil">Pencil tool</option><option value="fill">Fill tool</option></select></span></span>
 <label id="tolWrap" hidden>Tolerance <input id="tolerance" type="range" min="0" max="100" value="20"></label><label>Colour <input id="color" type="color" value="#1565c0"></label>
 <button id="editButton">Edit</button><button id="colorMore">Colours</button><label>Size <input id="size" type="range" min="1" max="100" value="16"><output id="sizeOut">16</output></label>
 <label><input id="finger" type="checkbox" checked> Finger draws</label><label><input id="keepZoom" type="checkbox"> Keep zoom</label></div>
 </header>
-<div class="work"><main><div id="stage"><div id="layers"></div><canvas id="live"></canvas></div></main>
+<div class="work"><main><div id="stage"><div id="layers"></div><canvas id="live"></canvas><div id="float" hidden><canvas></canvas><svg width="100%" height="100%"><rect width="100%" height="100%"/><rect class="ants" width="100%" height="100%"/></svg><b class="knob">↻</b><b class="mover">✥</b></div></div><div id="floatBar" hidden><button id="placeIt">Place</button><button id="dropIt">Cancel</button></div></main>
 <div id="edge"><button id="panelToggle"></button></div>
-<aside id="panel"><div id="layerList"></div>
+<aside id="panel"><h3>Layers</h3><div id="layerList"></div>
 <div class="tools"><button id="layerAdd">Add</button><button id="layerCopy">Duplicate</button><button id="layerDelete">Delete</button><button id="layerMerge">Merge down</button><button id="layerName">Rename</button></div>
 <label>Opacity <input id="opacity" type="range" min="0" max="100" style="min-width:0;flex:1"></label>
 <label>Blend <select id="mode"><option value="source-over">Normal</option><option value="multiply">Multiply</option><option value="lighter">Additive</option><option value="color-burn">Color Burn</option><option value="color-dodge">Color Dodge</option><option value="overlay">Overlay</option><option value="difference">Difference</option><option value="lighten">Lighten</option><option value="darken">Darken</option><option value="screen">Screen</option></select></label>
 </aside></div>
 <div id="colorWin" hidden><div><label>Second <input id="color2" type="color" value="#ffffff"></label><button id="swap">Swap</button><input id="hex" type="text" aria-label="Hex code"></div>
 <div><label>Opacity <input id="alpha" type="range" min="1" max="100" value="100"></label></div><div id="swatches"></div></div>
-<div id="editWin" hidden><div><button id="copy">Copy</button><button id="cut">Cut</button><button id="paste">Paste</button><button id="crop">Crop to selection</button></div>
-<div><button data-turn="left">Rotate left</button><button data-turn="right">Rotate right</button><button data-turn="half">Rotate 180°</button><button data-turn="flipx">Flip sideways</button><button data-turn="flipy">Flip up/down</button></div>
-<div><label>Width <input id="newW" type="number" inputmode="numeric"></label><label>Height <input id="newH" type="number" inputmode="numeric"></label><label><input id="lock" type="checkbox" checked> Keep proportions</label></div>
-<div><button id="resize">Resize picture</button><button id="canvasSize">Canvas size</button></div></div>
-<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · Edit · <span id="offline">Preparing offline copy…</span></footer>
+<div id="editWin" hidden><div id="editTitle"><b>Edit</b><button id="editClose" aria-label="Close">✕</button></div><div class="content">
+<div><button id="copy">Copy</button><button id="cut">Cut</button><button id="paste">Paste</button><button id="crop">Crop to selection</button></div>
+<h4>Whole image</h4><div id="turnImage"></div><h4>Selected layer only</h4><div id="turnLayer"></div>
+<h4>Size</h4><div><label>Width <button data-step="newW:-1">−</button><input id="newW" type="number" inputmode="decimal"><button data-step="newW:1">+</button></label>
+<label>Height <button data-step="newH:-1">−</button><input id="newH" type="number" inputmode="decimal"><button data-step="newH:1">+</button></label>
+<label>Units <select id="unit"><option value="px">pixels</option><option value="in">inches</option><option value="cm">cm</option></select></label>
+<label><input id="lock" type="checkbox" checked> Maintain aspect ratio</label></div>
+<div><button id="resize">Resize picture</button><button id="canvasSize">Canvas size</button></div></div><div id="editGrip">◢</div></div>
+<div id="ask" hidden><div><p>The pasted image is larger than the canvas size. Expand the canvas?</p><button id="askOk"><b>OK</b></button><button id="askKeep">Keep canvas size</button><button id="askCancel">Cancel</button></div></div>
+<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · Edit 2 · <span id="offline">Preparing offline copy…</span></footer>
 <script type="module" src="app.js"></script>
 </body></html>

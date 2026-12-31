@@ -10,6 +10,7 @@ export function createView(main, stage, base, { onStart, penDown, keepZoom, labe
     x = clamp(x, 40 - base.width * s, main.clientWidth - 40);
     y = clamp(y, 40 - base.height * s, main.clientHeight - 40);
     stage.style.width = base.width + 'px'; stage.style.height = base.height + 'px';
+    stage.style.setProperty('--k', 1 / s);
     stage.style.transform = `translate(${x}px,${y}px) scale(${s})`;
     stage.style.imageRendering = s >= 3 ? 'pixelated' : 'auto';
     label(Math.round(s * 100) + '%');
