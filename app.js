@@ -4,6 +4,7 @@ import { attachInput } from './input.js';
 import { createView } from './view.js';
 import { makeWindow } from './windows.js';
 import { applyIcons, svg } from './icons.js';
+import { createEffects } from './fx.js';
 import { createExtras } from './extras.js';
 import { createLines } from './lines.js';
 import { createAids } from './aids.js';
@@ -323,6 +324,7 @@ $('dark').onchange = () => { applyDark(); face(); };
 night.onclick = () => { $('dark').checked = !$('dark').checked; $('dark').onchange(); };
 face();
 new ResizeObserver(() => document.querySelector('header').style.minHeight = icons.offsetHeight + 'px').observe(icons);
+createEffects({ editor, say, into: icons });
 // Tool icons beside the settings that belong to one tool.
 for (const [id, names] of [['movable', ['select']], ['anywhere', ['select', 'move']], ['snapCursor', ['artButton']], ['gridSetting', ['gridButton']]]) {
   const mark = `<span class="seticon">${names.map(n => svg(n).replaceAll('ic-push', 'ic-push3')).join('')}</span>`;

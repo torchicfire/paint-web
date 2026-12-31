@@ -209,6 +209,25 @@ export function createEditor(holder, hit, changed) {
       if (f) return { x: f.x, y: f.y, w: f.w, h: f.h, a: f.a };
       const b = boxOf(); return { x: b.x + b.w / 2, y: b.y + b.h / 2, w: b.w, h: b.h, a: 0 };
     },
+    // Adjustments and effects: preview on the current layer, then keep as one undo step.
+    adjustStart() {
+      const layer = layers[active];
+      if (last || held || !layer.visible) return null;
+      const before = make('', layer.canvas).canvas;
+      return { layer, before, result: document.createElement('canvas'), source: before.getContext('2d').getImageData(0, 0, width, height) };
+    },
+    adjustShow(job, image) {
+      job.result.width = width; job.result.height = height; job.result.getContext('2d').putImageData(image, 0, 0);
+      copyTo(job.layer.ctx, job.before);
+      clipped(job.layer.ctx, c => { c.clearRect(0, 0, width, height); c.drawImage(job.result, 0, 0); });
+    },
+    adjustEnd(job, name) {
+      copyTo(job.layer.ctx, job.before);
+      if (!name || !job.result.width) return;
+      label = name;
+      pixels(job.layer, 0, 0, width, height, ctx => clipped(ctx, c => { c.clearRect(0, 0, width, height); c.drawImage(job.result, 0, 0); }));
+      update();
+    },
     // Pick up the selected pixels, leaving the rest of the layer as it was underneath.
     lift() {
       const layer = layers[active];
