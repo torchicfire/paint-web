@@ -213,6 +213,7 @@ const toolButtons = document.querySelectorAll('[data-tool]');
 function pickTool(next) {
   if (next !== tool && tool !== 'picker') previous = tool;
   if (next !== 'text') extras.finish(true);
+  if (next !== 'brush' && next !== 'pencil') aids?.off();
   tool = next;
   document.querySelectorAll('[data-for]').forEach(el => el.hidden = !el.dataset.for.split(' ').includes(tool));
   labels(); floating.sync();
@@ -302,7 +303,8 @@ icons.append($('colorMore'), $('histButton'), $('editButton'), $('setButton'));
 document.querySelector('header').append(icons);
 new ResizeObserver(() => document.querySelector('header').style.paddingRight = icons.offsetWidth + 16 + 'px').observe(icons);
 aids = createAids({ editor, main, stage, hit, say, pickTool,
-  paint: p => editor.add(p, $('color').value, +size.value, 'pencil', colors.alpha(), {}) });
+  paint: p => editor.add(p, $('color').value, +size.value, tool, colors.alpha(), {}) });
+pickTool(tool);
 applyIcons(); labels();
 start(1600, 1200, null, 'drawing.png'); view.settle();
 // Bring back the picture from last time (also reads the older one-layer copy).

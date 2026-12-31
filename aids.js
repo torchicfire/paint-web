@@ -51,14 +51,14 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint }) {
   $('gridButton').setAttribute('aria-pressed', showGrid); $('rulerButton').setAttribute('aria-pressed', showRulers);
 
   // Pixel art: swipe to move the crosshair, hold Draw to paint under it.
-  const press = $('press');
+  const press = $('press'); main.append(press);
   const dot = () => { paint({ x: Math.floor(cx) + 0.5, y: Math.floor(cy) + 0.5, pressure: 1 }); };
   $('artButton').onclick = () => {
     art = !art; $('artButton').setAttribute('aria-pressed', art); press.hidden = !art;
-    if (art) { pickTool('pencil'); cx = hit.width / 2; cy = hit.height / 2; say('Swipe to move, hold Draw to paint'); }
+    if (art) { cx = hit.width / 2; cy = hit.height / 2; say('Swipe to move, hold Draw to paint'); }
     update();
   };
-  press.onpointerdown = e => { press.setPointerCapture(e.pointerId); drawing = true; dot(); };
+  press.onpointerdown = e => { e.stopPropagation(); press.setPointerCapture(e.pointerId); drawing = true; dot(); };
   press.onpointerup = press.onpointercancel = () => { if (drawing) editor.end(); drawing = false; };
   press.oncontextmenu = e => e.preventDefault();
   let finger = null;
@@ -71,5 +71,9 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint }) {
     mark(cx, cy); if (drawing) dot(); update();
   });
   for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { if (finger?.id === e.pointerId) finger = null; });
-  return { update, get art() { return art; } };
+  function off() {
+    if (!art) return;
+    art = false; $('artButton').setAttribute('aria-pressed', false); press.hidden = true; update();
+  }
+  return { update, off, get art() { return art; } };
 }

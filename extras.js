@@ -2,8 +2,9 @@
 export function createExtras(editor, colors, say, floating) {
   const $ = id => document.getElementById(id), box = $('textBox'), field = box.querySelector('textarea');
   let source = null, offset = null, setting = false, at = null;
-  const preview = () => at && editor.text({ ...at, value: field.value, size: +$('fontSize').value, color: $('color').value, alpha: colors.alpha(),
-    font: `${$('italic').checked ? 'italic ' : ''}${$('bold').checked ? 'bold ' : ''}${$('fontSize').value}px ${$('font').value}` });
+  const fontPx = () => Math.max(6, Math.min(500, parseInt($('fontSize').value, 10) || 48));
+  const preview = () => at && editor.text({ ...at, value: field.value, size: fontPx(), color: $('color').value, alpha: colors.alpha(),
+    font: `${$('italic').checked ? 'italic ' : ''}${$('bold').checked ? 'bold ' : ''}${fontPx()}px ${$('font').value}` });
   function finish(keep) {
     if (!at) return;
     editor.textDone(keep && field.value.trim() !== ''); at = null; box.hidden = true; field.blur(); field.value = '';
@@ -13,6 +14,8 @@ export function createExtras(editor, colors, say, floating) {
     finish(false);
     if (made && editor.paste(made.image, made.x, made.y)) floating.force();
   };
+  $('fontSize').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') $('fontSize').blur(); };
+  $('sizePreset').onchange = () => { $('fontSize').value = $('sizePreset').value; preview(); };
   field.oninput = preview;
   field.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') finish(false); };
   $('textPlace').onclick = () => finish(true); $('textCancel').onclick = () => finish(false);

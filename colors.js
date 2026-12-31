@@ -12,6 +12,11 @@ export function createColors(say) {
   };
   const fromHsv = (h, s, v) => [5, 3, 1].map(n => { const k = (n + h / 60) % 6; return v * 2.55 * (1 - s / 100 * Math.max(0, Math.min(k, 4 - k, 1))); });
   let hsv = [0, 0, 0];
+  for (const [rows, list] of [['rgbRows', [['rgbR', 'R', 255], ['rgbG', 'G', 255], ['rgbB', 'B', 255]]], ['hsvRows', [['hsvH', 'H', 359], ['hsvS', 'S', 100], ['hsvV', 'V', 100]]]]) {
+    for (const [id, name, max] of list) {
+      $(rows).insertAdjacentHTML('beforeend', `<div class="val"><span>${name}</span><button data-by="-1">−</button><input id="${id}S" type="range" min="0" max="${max}"><input id="${id}" type="text" inputmode="numeric"><button data-by="1">+</button></div>`);
+    }
+  }
   function draw() {
     const r = 65;
     const hues = c.createConicGradient(0, r, r);
@@ -27,6 +32,7 @@ export function createColors(say) {
     $('color').value = $('colorNow').value = hex; $('hex').value = hex; $('value').value = hsv[2];
     ['rgbR', 'rgbG', 'rgbB'].forEach((id, i) => $(id).value = rgb[i]);
     ['hsvH', 'hsvS', 'hsvV'].forEach((id, i) => $(id).value = Math.round(hsv[i]));
+    for (const id of ['rgbR', 'rgbG', 'rgbB', 'hsvH', 'hsvS', 'hsvV']) $(id + 'S').value = $(id).value;
     draw();
   }
   const setHsv = next => set(hexOf(fromHsv(...next)), next);
@@ -38,6 +44,19 @@ export function createColors(say) {
   };
   for (const id of ['rgbR', 'rgbG', 'rgbB']) $(id).onchange = () => set(hexOf(['rgbR', 'rgbG', 'rgbB'].map(i => +$(i).value)));
   for (const id of ['hsvH', 'hsvS', 'hsvV']) $(id).onchange = () => setHsv([+$('hsvH').value % 360, Math.min(100, +$('hsvS').value), Math.min(100, +$('hsvV').value)]);
+  // Slider, typed number and -/+ all feed the same value.
+  for (const row of document.querySelectorAll('.val')) {
+    const [slider, field] = row.querySelectorAll('input');
+    const use = v => { field.value = Math.max(0, Math.min(+slider.max, Math.round(v) || 0)); field.onchange(); };
+    slider.oninput = () => use(+slider.value);
+    for (const b of row.querySelectorAll('button')) b.onclick = () => use(+field.value + +b.dataset.by);
+  }
+  // Main and second color open the system picker only after a short hold (0.1 s).
+  for (const id of ['colorNow', 'color2']) {
+    let down = 0;
+    $(id).addEventListener('pointerdown', e => down = e.timeStamp);
+    $(id).addEventListener('click', e => { if (e.timeStamp - down < 100) e.preventDefault(); });
+  }
   $('value').oninput = () => setHsv([hsv[0], hsv[1], +$('value').value]);
   wheel.onpointerdown = wheel.onpointermove = e => {
     if (e.type === 'pointerdown') wheel.setPointerCapture(e.pointerId); else if (!wheel.hasPointerCapture(e.pointerId)) return;
