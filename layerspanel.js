@@ -12,7 +12,7 @@ export function createLayersPanel(editor, say) {
   $('layerProps').onclick = () => $('props').hidden = !$('props').hidden;
   $('opacity').oninput = e => editor.set({ opacity: e.target.value / 100 }, true);
   $('opacity').onchange = e => editor.set({ opacity: e.target.value / 100 });
-  $('mode').onchange = e => editor.set({ mode: e.target.value });
+  $('mode').onchange = () => editor.set({ mode: $('mode').value });
 
   // Rename in place, so the keyboard opens without a pop-up window.
   $('layerName').onclick = () => {
@@ -139,6 +139,7 @@ export function createLayersPanel(editor, say) {
     }).reverse());
     const layer = editor.layers[editor.active];
     $('opacity').value = Math.round(layer.opacity * 100); $('mode').value = layer.mode;
+    $('mode').closest('.split').querySelector('button').textContent = 'Blend: ' + $('mode').selectedOptions[0].text;
   }
   return refresh;
 }

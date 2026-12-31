@@ -41,7 +41,9 @@
 - v22: new layer button order, Layer Properties, long-press names, button style
   setting, finger and Pencil both draw, undo/redo in History (changes requested).
 - v23: redrawn icons, Colors window merged by default and taller when floating
-  (waiting for device test).
+  (changes requested).
+- v24: centered wrench, new rename icon, dark mode layer icons inverted, uneven flip
+  triangles, Blend tap to cycle and drop down (waiting for device test).
 ## Broken
 - Sometimes a button does not respond for a while (cause not confirmed).
 - No add/subtract selection yet. Pixels moved off the page are cut off. or limited

@@ -38,7 +38,7 @@ const ICONS = {
   layerDelete: [`${page}<path d="M9 11l6 6M15 11l-6 6" stroke="${R}" stroke-width="2.6"/>`, 'Delete Layer'],
   layerCopy: [`<path d="M4 4h11v13H4z"/><path d="M9 8h11v13H9z" fill="#bfddf5"/>`, 'Duplicate Layer'],
   layerMerge: [`<path d="M3 2h18v8H3zM3 14h18v8H3z" fill="#bfddf5" stroke="${B}"/><path d="M12 5v12M8 13l4 4 4-4" stroke="#174a80" stroke-width="2.4"/>`, 'Merge Layer Down'],
-  layerName: [`<path d="M3 7h18v10H3zM7 14v-4M11 10v4M15 10v4"/>`, 'Rename Layer'],
+  layerName: [`<rect x="2" y="7" width="20" height="10" rx="1"/><path d="M9 4h6M9 20h6M12 4v16" stroke="${B}"/>`, 'Rename Layer'],
   copy: [`<path d="M3 3h7l3 3v11H3zM10 3v3h3"/><path d="M10 8h7l4 4v10H10z" fill="#fff" stroke="#555"/><path d="M17 8v4h4" stroke="#555"/>`, 'Copy'],
   cut: [`<path d="M8 15L18 2M16 15L6 2"/><circle cx="6" cy="18" r="3" stroke="${B}" stroke-width="2.8"/><circle cx="18" cy="18" r="3" stroke="${B}" stroke-width="2.8"/>`, 'Cut'],
   paste: [`<path d="M3 4h13v15H3z" fill="${Y}"/><path d="M7 2h5v4H7z" fill="#ccc" stroke="#555"/><path d="M9 9h12v8l-5 5H9z" fill="#fff" stroke="#555"/><path d="M21 17h-5v5" stroke="#555"/>`, 'Paste'],
@@ -47,15 +47,15 @@ const ICONS = {
   canvasSize: [`<rect x="3" y="3" width="18" height="18" stroke-dasharray="3 2"/><rect x="3" y="3" width="11" height="11" fill="#bfddf5"/>`, 'Canvas Size'],
   layerUp: [`<path d="M3 14h18v8H3z" fill="#bfddf5" stroke="${B}"/><path d="M12 17V3M7 8l5-5 5 5" stroke="#174a80" stroke-width="2.4"/>`, 'Move Layer Up'],
   layerDown: [`<path d="M3 2h18v8H3z" fill="#bfddf5" stroke="${B}"/><path d="M12 7v14M7 16l5 5 5-5" stroke="#174a80" stroke-width="2.4"/>`, 'Move Layer Down'],
-  layerProps: [`<path d="M13 9a5 5 0 0 1 7-6l-3 3 1 3 3 1 2-3a5 5 0 0 1-7 7l-9 8-3-3 9-8z" fill="${B}" stroke="${B}" stroke-width="1"/>`, 'Layer Properties'],
+  layerProps: [`<path transform="translate(-2.2 0)" d="M13 9a5 5 0 0 1 7-6l-3 3 1 3 3 1 2-3a5 5 0 0 1-7 7l-9 8-3-3 9-8z" fill="${B}" stroke="${B}" stroke-width="1"/>`, 'Layer Properties'],
   histUndo: [`<path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12" stroke="${B}"/>`, 'Undo'],
   histRedo: [`<path d="M15 5l5 5-5 5M20 10H10a6 6 0 0 0 0 12" stroke="${B}"/>`, 'Redo'],
   swap: [`<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"/>`, 'Swap colors'],
   placeIt: [`<rect x="4" y="4" width="16" height="16" ${dash}/><path d="M8 12l3 3 5-6" stroke="${G}"/>`, 'Deselect'],
   left: [turn, 'Rotate 90° left'], right: [`<g transform="matrix(-1 0 0 1 24 0)">${turn}</g>`, 'Rotate 90° right'],
   half: [`<path d="M5 9a8 8 0 0 1 14 0M19 4v5h-5M19 15a8 8 0 0 1-14 0M5 20v-5h5"/>`, 'Rotate 180°'],
-  flipx: [`<path d="M12 3v18" stroke-dasharray="2 2"/><path d="M9 7l-6 5 6 5zM15 7l6 5-6 5z" fill="${B}"/>`, 'Flip Horizontal'],
-  flipy: [`<path d="M3 12h18" stroke-dasharray="2 2"/><path d="M7 9l5-6 5 6zM7 15l5 6 5-6z" fill="${B}"/>`, 'Flip Vertical']
+  flipx: [`<path d="M12 2v20" stroke-dasharray="2 2"/><path d="M9 4v16H2zM15 4v16h7z" fill="${B}" stroke="${B}"/>`, 'Flip Horizontal'],
+  flipy: [`<path d="M2 12h20" stroke-dasharray="2 2"/><path d="M4 9h16V2zM4 15h16v7z" fill="${B}" stroke="${B}"/>`, 'Flip Vertical'],
 };
 const SHORT = {
   clear: 'Clear', brush: 'Brush', fill: 'Fill', picker: 'Picker', all: 'All', none: 'None', editButton: 'Edit', histButton: 'History',
