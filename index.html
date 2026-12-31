@@ -173,7 +173,7 @@ button .lbl{display:none}
 #props{display:flex;flex-direction:column;gap:4px}
 .histbar{display:flex;gap:4px;padding:2px 6px;margin:0}
 #setWin .split{outline:3px solid #3fbf5f;outline-offset:2px}
-#setWin .split:has(option[value=icons]:not(:checked)){outline-color:#ff5252}
+#setWin .split:has(option[value=both]:not(:checked)){outline-color:#ff5252}
 #props .split button{flex:1;justify-content:center}
 #layerName{align-self:center;width:60%;min-height:36px;justify-content:center}
 /* Dark mode: swap light and dark on these, keeping them blue. */
@@ -248,7 +248,6 @@ footer{padding:5px 10px;white-space:nowrap;overflow:hidden}
 footer button,footer button[data-tip]{min-height:30px;height:auto}
 /* Color squares row never wraps, so More/Less stays put. */
 #colorWin>.content>div.sqrow{position:relative;flex-wrap:nowrap;gap:6px;margin:0}
-#colorWin #sq2{margin-left:8px}
 #colorWin .sqrow #swap{min-width:0;width:34px;min-height:38px;padding:0;margin-bottom:14px}
 #colorWin .sqrow #moreColor{flex:none;width:50px;min-width:0;min-height:38px;padding:0;margin:0 0 14px auto}
 #colorWin input.ghost{left:0;top:0;width:38px;height:38px}
@@ -262,7 +261,19 @@ footer button,footer button[data-tip]{min-height:30px;height:auto}
 #extraOptions>span[data-for]:not(.split){display:flex;align-items:center;gap:6px}
 #press{gap:12px}
 #press svg{width:40px;height:40px}
-#press b{font-size:36px;font-weight:800;background:linear-gradient(90deg,#e5393a,#f08000,#3a9d4a,#2f7ed8,#8e4fc4);-webkit-background-clip:text;background-clip:text;color:transparent}
+#press b{font-size:36px;font-weight:800}
+#colorWin>.content>div.sqrow{justify-content:space-evenly;gap:4px}
+.sqpair{display:flex;flex:none;gap:14px}.sqbox{display:flex;position:relative;flex:none}
+#colorWin .sqrow #swap{flex:none}
+#colorWin .sqrow #moreColor{width:34px;margin:0 0 14px}
+#colorWin input#colorNow{position:absolute;left:0;top:4px;width:38px;height:38px;margin:0;opacity:0;pointer-events:auto}
+#edge{width:24px}
+#panelToggle{width:24px;border-radius:12px;font-size:20px}
+.btn-both footer button[data-tip]{flex-direction:row}
+.btn-both footer button .lbl{display:none}
+#sharp{pointer-events:none}
+#stage.sharp{background:none}
+#stage.sharp>#layers,#stage.sharp>#live{opacity:0}
 </style></head><body>
 <header>
 <div class="group"><button id="new">New</button><button id="open">Open</button><button id="save">Save</button>
@@ -282,7 +293,7 @@ footer button,footer button[data-tip]{min-height:30px;height:auto}
 <div class="tools"><button id="layerAdd">Add</button><button id="layerDelete">Delete</button><button id="layerCopy">Duplicate</button><button id="layerMerge">Merge down</button><button id="layerUp">Up</button><button id="layerDown">Down</button><button id="layerProps">Properties</button></div>
 <div id="props" hidden><button id="layerName">Rename</button><label>Opacity <input id="opacity" type="range" min="0" max="100" style="min-width:0;flex:1"></label><span class="split" data-title="Blend: "><button></button><span class="arrow">▾<select id="mode"><option value="source-over">Normal</option><option value="multiply">Multiply</option><option value="lighter">Additive</option><option value="color-burn">Color Burn</option><option value="color-dodge">Color Dodge</option><option value="overlay">Overlay</option><option value="difference">Difference</option><option value="lighten">Lighten</option><option value="darken">Darken</option><option value="screen">Screen</option></select></span></span></div>
 </aside></div>
-<div id="colorWin" class="win"><div class="title"><i class="wgrip">◤</i><b>Colors</b><span></span><button class="dock"></button><button class="close" aria-label="Close">✕</button></div><div class="content"><div class="sqrow"><button id="sq1" class="sq" aria-label="Primary color"><span>Primary</span></button><button id="sq2" class="sq" aria-label="Secondary color"><span>Secondary</span></button><input class="ghost" tabindex="-1" id="colorNow" type="color" aria-label="Main color"><input class="ghost" tabindex="-1" id="color2" type="color" value="#ffffff" aria-label="Second color"><button id="swap" aria-label="Swap colors">⇄</button><button id="moreColor">More</button></div><div class="mid"><canvas id="wheel" width="144" height="144"></canvas></div><div><label>Bright <input id="value" type="range" min="0" max="100"></label></div><div id="swatches"></div><div id="more" hidden><div id="rgbRows"></div><p>HEX <input id="hex" type="text" aria-label="Hex code"></p><div id="hsvRows"></div><label>Opacity <input id="alpha" type="range" min="1" max="100" value="100"></label></div></div></div>
+<div id="colorWin" class="win"><div class="title"><i class="wgrip">◤</i><b>Colors</b><span></span><button class="dock"></button><button class="close" aria-label="Close">✕</button></div><div class="content"><div class="sqrow"><span class="sqpair"><span class="sqbox"><button id="sq1" class="sq" aria-label="Primary color"><span>Primary</span></button></span><span class="sqbox"><button id="sq2" class="sq" aria-label="Secondary color"><span>Secondary</span></button></span></span><input class="ghost" tabindex="-1" id="colorNow" type="color" aria-label="Main color"><input class="ghost" tabindex="-1" id="color2" type="color" value="#ffffff" aria-label="Second color"><button id="swap" aria-label="Swap colors">⇄</button><button id="moreColor" aria-label="More">▾</button></div><div class="mid"><canvas id="wheel" width="144" height="144"></canvas></div><div><label>Bright <input id="value" type="range" min="0" max="100"></label></div><div id="swatches"></div><div id="more" hidden><div id="rgbRows"></div><p>HEX <input id="hex" type="text" aria-label="Hex code"></p><div id="hsvRows"></div><label>Opacity <input id="alpha" type="range" min="1" max="100" value="100"></label></div></div></div>
 <div id="editWin" class="win"><div class="title"><i class="wgrip">◤</i><b>Edit</b><span></span><button class="dock"></button><button class="close" aria-label="Close">✕</button></div><div class="content">
 <div><button id="copy">Copy</button><button id="cut">Cut</button><button id="paste">Paste</button><button id="crop">Crop to selection</button></div>
 <h4>Image</h4><div id="turnImage"></div><h4>Layers</h4><div id="turnLayer"></div>
@@ -295,6 +306,7 @@ footer button,footer button[data-tip]{min-height:30px;height:auto}
 <div id="histWin" class="win"><div class="title"><i class="wgrip">◤</i><b>History</b><span></span><button class="dock"></button><button class="close" aria-label="Close">✕</button></div><div class="content"><div id="historyList"></div></div><div class="histbar"><button id="histUndo">Undo</button><button id="histRedo">Redo</button></div></div>
 <div id="setWin" hidden><div class="set"><label><input id="finger" type="checkbox" checked> Finger draws</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, both your finger and Pencil draw. When off, only the Pencil or trackpad draws. Turn it off if your resting hand leaves marks.</p><div class="set"><label><input id="keepZoom" type="checkbox"> Keep zoom</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, your zoom and position stay the same after rotating, switching apps or closing. When off, the whole picture is fitted again.</p><hr><div class="set"><label><input id="movable" type="checkbox"> Move, resize and rotate with Select</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, a selection gets handles as soon as you lift. Drag inside the box to move it, or outside it to start a new selection. When off, use the Move tool.</p><div class="set"><label><input id="anywhere" type="checkbox"> Deselect by tapping the canvas too</label><button class="help" aria-label="More information">?</button></div><p hidden>When off, only the gray space deselects: around the canvas or between the toolbar buttons. When on, with Select or Move, a tap outside the selection box also deselects, even on the canvas.</p><div class="set"><label><input id="dark" type="checkbox"> Dark mode</label><button class="help" aria-label="More information">?</button></div><p hidden>Switches from the light Paint.NET-style look to the dark one.</p><div class="set"><span>Buttons</span><span class="split" data-title=""><button></button><span class="arrow">▾<select id="style"><option value="icons">Icons only</option><option value="both">Icons and labels</option><option value="text">Text only</option></select></span></span></div><div class="set"><label>Grid size <select id="gridSetting"><option value="1">1 × 1</option><option value="5">5 × 5</option><option value="10">10 × 10</option><option value="20">20 × 20</option><option value="50">50 × 50</option></select></label></div><button id="restore">Restore defaults</button></div>
 <button id="press" hidden aria-label="Push to draw"></button>
-<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · paint-web v33 · <span id="offline">Preparing offline copy…</span></footer>
+<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · paint-web v34 · <span id="offline">Preparing offline copy…</span></footer>
 <script type="module" src="app.js"></script>
+<script type="module" src="sharp.js"></script>
 </body></html>

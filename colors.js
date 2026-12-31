@@ -32,6 +32,9 @@ export function createColors(say) {
   function squares() {
     for (const [sq, id] of [['sq1', 'color'], ['sq2', 'color2']]) {
       $(sq).style.background = $(id).value; $(sq).setAttribute('aria-pressed', id === target);
+      // Moved only when the selection changes, so an open color window is not closed.
+      if (id === target && $('colorNow').parentElement !== $(sq).parentElement) $(sq).parentElement.append($('colorNow'));
+      if (id === target) $('colorNow').value = $(id).value;
     }
   }
   function set(hex, keep) {
@@ -68,34 +71,53 @@ export function createColors(say) {
     slider.oninput = () => use(+slider.value);
     for (const b of row.querySelectorAll('button')) b.onclick = () => use(+field.value + +b.dataset.by);
   }
-  // Tap selects a square. Hold, then lift, opens the system color window.
+  // Tap selects a square. The system color input lies over the selected one, so tapping
+  // it again is a real tap on the input, which iPad always accepts.
   for (const [sq, id] of [['sq1', 'color'], ['sq2', 'color2']]) {
-    const button = $(sq), picker = $('colorNow');
-    let down = null;
-    const act = time => {
-      const held = down !== null && time - down >= 250;
-      down = null; target = id; set($(id).value);
-      if (!held) return;
-      Object.assign(picker.style, { left: button.offsetLeft + 'px', top: button.offsetTop + 'px' });
-      picker.value = $(id).value; picker.click();
-    };
-    button.oncontextmenu = e => e.preventDefault();
-    button.onpointerdown = e => down = e.timeStamp;
-    // iPad drops the click after a long press, so finger and Pencil act as they lift.
-    button.ontouchend = e => { if (e.cancelable) e.preventDefault(); act(e.timeStamp); };
-    button.onclick = e => act(e.timeStamp);
+    $(sq).onclick = () => { target = id; set($(id).value); };
   }
   // Keep the keyboard open when pressing -/+.
   for (const b of document.querySelectorAll('.val button')) b.onmousedown = e => e.preventDefault();
   $('value').oninput = () => setHsv([hsv[0], hsv[1], +$('value').value]);
-  wheel.onpointerdown = wheel.onpointermove = e => {
-    if (e.type === 'pointerdown') wheel.setPointerCapture(e.pointerId); else if (!wheel.hasPointerCapture(e.pointerId)) return;
+  // Wheel: tap or slide picks a color. A quick up or down swipe scrolls instead.
+  const at = e => {
     const box = wheel.getBoundingClientRect(), x = e.clientX - box.left - box.width / 2, y = e.clientY - box.top - box.height / 2;
     setHsv([(Math.atan2(y, x) * 180 / Math.PI + 360) % 360, Math.min(100, Math.hypot(x, y) / (box.width * 65 / 144) * 100), hsv[2] || 100]);
   };
+  const scroller = () => $('colorWin').classList.contains('docked') ? $('panel') : wheel.closest('.content');
+  let touch = null, glide = 0;
+  wheel.onpointerdown = e => {
+    cancelAnimationFrame(glide); clearTimeout(touch?.timer);
+    wheel.setPointerCapture(e.pointerId);
+    const t = touch = { id: e.pointerId, x: e.clientX, y: e.clientY, last: e.clientY, time: e.timeStamp, speed: 0, event: e, mode: e.pointerType === 'touch' ? '' : 'color' };
+    if (t.mode) at(e); else t.timer = setTimeout(() => { t.mode = 'color'; at(t.event); }, 100);
+  };
+  wheel.onpointermove = e => {
+    const t = touch;
+    if (t?.id !== e.pointerId) return;
+    const dx = Math.abs(e.clientX - t.x), dy = Math.abs(e.clientY - t.y);
+    t.event = e;
+    if (!t.mode) {
+      if (Math.hypot(dx, dy) < 12) return;
+      t.mode = dy > dx * 1.5 ? 'scroll' : 'color'; clearTimeout(t.timer);
+    }
+    if (t.mode === 'color') return at(e);
+    const step = t.last - e.clientY;
+    scroller().scrollTop += step; t.speed = step / Math.max(8, e.timeStamp - t.time); t.last = e.clientY; t.time = e.timeStamp;
+  };
+  wheel.onpointerup = wheel.onpointercancel = e => {
+    const t = touch;
+    if (t?.id !== e.pointerId) return;
+    touch = null; clearTimeout(t.timer);
+    if (!t.mode && e.type === 'pointerup') at(e);
+    if (t.mode !== 'scroll' || e.timeStamp - t.time > 80) return;
+    let v = t.speed * 16; const box = scroller();
+    const slide = () => { if (Math.abs(v) < 0.5) return; box.scrollTop += v; v *= 0.95; glide = requestAnimationFrame(slide); };
+    slide();
+  };
   $('colorWin').addEventListener('keydown', e => e.stopPropagation());
   $('swap').onclick = swap;
-  $('moreColor').onclick = () => { $('more').hidden = !$('more').hidden; $('moreColor').textContent = $('more').hidden ? 'More' : 'Less'; };
+  $('moreColor').onclick = () => { $('more').hidden = !$('more').hidden; $('moreColor').textContent = $('more').hidden ? '▾' : '▴'; $('moreColor').setAttribute('aria-label', $('more').hidden ? 'More' : 'Less'); };
   // The first 8 show in one row; the arrow opens the rest.
   for (const hex of ['#000000', '#ffffff', '#ff0000', '#ff8000', '#ffff00', '#00ff00', '#0000ff', '#8000ff',
     '#404040', '#808080', '#804000', '#80ff00', '#00ffff', '#0080ff', '#ff00ff', '#ff0080']) {

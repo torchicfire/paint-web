@@ -161,8 +161,8 @@ $('dark').checked = localStorage.getItem('paint-dark') === 'yes';
 $('dark').onchange = () => { localStorage.setItem('paint-dark', $('dark').checked ? 'yes' : 'no'); theme(); };
 theme();
 const look = () => { document.body.classList.remove('btn-icons', 'btn-both', 'btn-text'); document.body.classList.add('btn-' + $('style').value); };
-$('style').value = localStorage.getItem('paint-style') || 'icons';
-if (!$('style').value) $('style').value = 'icons';
+$('style').value = localStorage.getItem('paint-style') || 'both';
+if (!$('style').value) $('style').value = 'both';
 $('style').onchange = () => { localStorage.setItem('paint-style', $('style').value); look(); labels(); };
 look();
 $('histUndo').onclick = () => editor.undo();
@@ -170,7 +170,7 @@ $('histRedo').onclick = () => editor.redo();
 $('restore').onclick = () => {
   if (!confirm('Restore all settings to their defaults?')) return;
   for (const [id, value] of [['finger', true], ['keepZoom', true], ['movable', true], ['anywhere', false], ['dark', false]]) { $(id).checked = value; $(id).onchange?.(); }
-  $('style').value = 'icons'; $('style').onchange();
+  $('style').value = 'both'; $('style').onchange();
 };
 // iPad can leave the page nudged after the keyboard closes, so taps miss. Put it back,
 // several times because the keyboard takes a moment to slide away.
