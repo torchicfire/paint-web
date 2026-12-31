@@ -31,7 +31,7 @@ const stage = $('stage'), hit = $('live'), size = $('size'), main = document.que
 const names = { pen: 'Stylus', touch: 'Finger', mouse: 'Trackpad/mouse' };
 const say = text => $('status').textContent = text;
 const colors = createColors(say);
-const KEYS = { b: 'brush', e: 'eraser', p: 'pencil', f: 'fill', k: 'picker', s: 'select', m: 'move', t: 'text', g: 'gradient', l: 'clone', r: 'recolor', o: 'shapes' };
+const KEYS = { b: 'brush', e: 'eraser', p: 'pencil', f: 'fill', k: 'picker', s: 'select', m: 'move', t: 'text', g: 'gradient', l: 'clone', r: 'recolor', o: 'shapes', h: 'pan' };
 let dims = '', tap = null, previous = 'brush', tool = 'brush', input, refresh, name = 'drawing.png', dirty = false, timer;
 
 const buttons = () => {
@@ -113,6 +113,7 @@ input = attachInput(hit, {
   penSeen: () => view.release(),
   point: p => {
     const kind = tool === 'select' ? $('shape').value : tool === 'move' && $('outlineOnly').checked ? 'movesel' : tool;
+    if (kind === 'pan') return;
     if (['fill', 'picker', 'wand', 'text'].includes(kind) || (kind === 'clone' && extras.needsSource())) tap = tap || { ...p, kind }; // acts on lifting, so pinching never fills
     else if (!editor.add(p, $('color').value, +size.value, kind, colors.alpha(), extras.options(p, kind))) return say('This layer is hidden');
     say(names[p.type]);
@@ -179,6 +180,8 @@ visualViewport?.addEventListener('resize', () => {
 });
 // Small "i" buttons that explain the toolbar options.
 const HELP = {
+  helpClone: 'Clone Stamp copies one part of the picture onto another, for example to cover a mark. Tap once to set the spot to copy from, then paint somewhere else. Use Set source to choose a new spot.',
+  helpRecolor: 'Recolor swaps one color for another and leaves the rest alone. Pick the new color as your main color, then start painting on the color you want to replace. Tolerance sets how close colors must be.',
   tolerance: 'Tolerance: how different a color can be and still be included by Fill or Magic Wand. Low means only very similar colors.',
   outlineOnly: 'Outline only: move the selection border without moving the picture inside it.'
 };
@@ -217,7 +220,32 @@ function pickTool(next) {
   toolButtons.forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool));
   size.parentElement.style.opacity = ['brush', 'eraser', 'line', 'shapes', 'clone', 'recolor'].includes(tool) ? 1 : 0.35; // the pencil is always 1 pixel
 }
-toolButtons.forEach(b => b.onclick = () => pickTool(b.dataset.tool));
+// Tapping the tool you are already on cycles through its options.
+const CYCLE = { select: 'shape', picker: 'after', shapes: 'form', gradient: 'grad' };
+toolButtons.forEach(b => b.onclick = () => {
+  const next = b.dataset.tool;
+  if (next !== tool) return pickTool(next);
+  if (next === 'move') { $('outlineOnly').checked = !$('outlineOnly').checked; return say($('outlineOnly').checked ? 'Outline only' : 'Move pixels'); }
+  const list = CYCLE[next] && $(CYCLE[next]);
+  if (!list) return;
+  list.selectedIndex = (list.selectedIndex + 1) % list.length; list.onchange();
+  say(list.selectedOptions[0].text);
+});
+// Pan tool: drag with one finger, the Pencil or the mouse.
+main.addEventListener('pointerdown', start => {
+  if (tool !== 'pan') return;
+  let x = start.clientX, y = start.clientY;
+  const move = e => {
+    if (e.pointerId !== start.pointerId) return;
+    view.pan(e.clientX - x, e.clientY - y); x = e.clientX; y = e.clientY;
+  };
+  const stop = e => {
+    if (e.type === 'pointerup' && e.pointerId !== start.pointerId) return;
+    removeEventListener('pointermove', move); removeEventListener('pointerup', stop); removeEventListener('pointercancel', stop); removeEventListener('pointerdown', stop);
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', stop); addEventListener('pointercancel', stop);
+  setTimeout(() => addEventListener('pointerdown', stop)); // a second finger means zooming
+});
 $('shape').onchange = () => pickTool('select');
 function labels() {
   for (const el of document.querySelectorAll('.split'))
@@ -266,8 +294,12 @@ addEventListener('keydown', e => {
 });
 addEventListener('visibilitychange', () => { if (document.hidden && timer) keep(); });
 
-document.querySelector('header').append($('setButton'));
 for (const id of ['form', 'paintStyle', 'grad', 'font', 'fontSize']) { const list = $(id); list.onchange = () => { labels(); list.dispatchEvent(new Event('input')); }; }
+// Window buttons sit together at the top right, with Settings always last.
+const icons = document.createElement('div'); icons.id = 'winIcons';
+icons.append($('colorMore'), $('histButton'), $('editButton'), $('setButton'));
+document.querySelector('header').append(icons);
+new ResizeObserver(() => document.querySelector('header').style.paddingRight = icons.offsetWidth + 16 + 'px').observe(icons);
 applyIcons(); labels();
 start(1600, 1200, null, 'drawing.png'); view.settle();
 // Bring back the picture from last time (also reads the older one-layer copy).

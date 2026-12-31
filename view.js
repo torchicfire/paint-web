@@ -103,5 +103,5 @@ export function createView(main, stage, base, { onStart, penDown, keepZoom, labe
     if (!document.hidden) settle();
   });
 
-  return { reset, settle, zoom, busy: () => used || space, release: () => { touches.clear(); used = false; } };
+  return { pan, reset, settle, zoom, busy: () => used || space, release: () => { touches.clear(); used = false; } };
 }

@@ -10,11 +10,12 @@ const gear = 'M' + Array.from({ length: 32 }, (_, i) => at(i % 4 < 2 ? 11 : 8, (
 const wheel = ['#e5393a', '#f59a23', '#f7e02e', '#3a9d4a', '#2f7ed8', '#8e4fc4'].map((c, i) =>
   `<path d="M12 12L${at(10, i * Math.PI / 3)}A10 10 0 0 1 ${at(10, (i + 1) * Math.PI / 3)}Z" fill="${c}" stroke="none"/>`).join('');
 const ICONS = {
-  line: [`<path d="M4 20L20 4" stroke="${B}" stroke-width="2.6"/>`, 'Line'],
-  shapes: [`<path d="M3 3h11v11H3z" fill="#bfddf5"/><circle cx="15" cy="15" r="6" fill="${B}"/>`, 'Shapes'],
+  pan: [`<path d="M7 13V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7c0 4-3 7-7 7s-5-2-8-8c-1-3 2-3 3-1z" fill="#f7cf2e" stroke="#8a6d0a" stroke-width="1.3"/>`, 'Pan'],
+  line: [`<path d="M3 4l9 16" stroke="${B}" stroke-width="2.4"/><path d="M19 4c-6 4 6 8-1 16" stroke="${B}" stroke-width="2.4"/>`, 'Line'],
+  shapes: [`<path d="M2 3h10v8H2z" fill="#2f7ed8"/><circle cx="17" cy="8" r="5" fill="#8e4fc4"/><path d="M10 12l7 10H3z" fill="#8fd96b"/>`, 'Shapes'],
   text: [`<path d="M4 7V4h16v3M12 4v16M9 20h6"/>`, 'Text'],
-  gradient: [`<path d="M3 5h6v14H3z" fill="${B}"/><path d="M9 5h6v14H9z" fill="#bfddf5"/><path d="M3 5h18v14H3z"/>`, 'Gradient'],
-  clone: [`<path d="M9 3h6l-1 8h5v5H5v-5h5z" fill="${Y}"/><path d="M5 20h14"/>`, 'Clone Stamp'],
+  gradient: [`<defs><linearGradient id="ic-gradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f7ed8"/><stop offset="1" stop-color="#8e4fc4"/></linearGradient></defs><path d="M3 3h18v18H3z" fill="url(#ic-gradient)"/>`, 'Gradient'],
+  clone: [`<path d="M9 2h6l-1 9h-4z" fill="#c3c8d0" stroke="#777"/><path d="M5 11h14v5H5z" fill="${Y}"/><path d="M5 20h14"/>`, 'Clone Stamp'],
   recolor: [`<circle cx="7" cy="7" r="4" fill="${R}"/><circle cx="17" cy="17" r="4" fill="${G}"/><path d="M13 5h6v6M17 9l2 2 2-2"/>`, 'Recolor'],
   new: [page, 'New'], open: [`<path d="M3 6h6l2 3h10v10H3z" fill="${Y}"/>`, 'Open'],
   save: [`<path d="M4 4h13l3 3v13H4z" fill="${B}" stroke="#1c5a9e"/><path d="M8 4v6h8V4M7 20v-6h10v6" stroke="#fff"/>`, 'Save'],
