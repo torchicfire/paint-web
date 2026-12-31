@@ -1,4 +1,5 @@
 import more from './fxmore.js';
+import { GRAPHS, ABOUT } from './fxgraph.js';
 // Adjustments and effects, with a live preview. Each gets the layer's pixels and slider values.
 const each = change => (s, w, h, v) => {
   const o = new Uint8ClampedArray(s);
@@ -86,7 +87,7 @@ export const GROUPS = {
     'Hue / Saturation': [[['Hue', -180, 180, 0], ['Saturation', 0, 200, 100], ['Lightness', -100, 100, 0]], hueSat],
     'Invert Colors': [[], each((r, g, b) => [255 - r, 255 - g, 255 - b])],
     'Posterize': [[['Levels', 2, 16, 4]], each((r, g, b, [n]) => [r, g, b].map(x => Math.round(x * (n - 1) / 255) * 255 / (n - 1)))],
-    'Sepia': [[], each((r, g, b) => [0.393 * r + 0.769 * g + 0.189 * b, 0.349 * r + 0.686 * g + 0.168 * b, 0.272 * r + 0.534 * g + 0.131 * b])]
+    'Sepia': [[['Intensity', 0, 100, 100]], each((r, g, b, [k]) => [[0.393, 0.769, 0.189], [0.349, 0.686, 0.168], [0.272, 0.534, 0.131]].map((m, i) => { const old = [r, g, b][i]; return old + (m[0] * r + m[1] * g + m[2] * b - old) * k / 100; }))]
   },
   Effects: {
     'Gaussian Blur': [[['Radius', 1, 30, 3]], blur],
@@ -131,10 +132,9 @@ const also = { Blurs: ['Gaussian Blur'], Distort: ['Pixelate'], Noise: ['Add Noi
 const sections = Object.entries(extra.effects).map(([heading, list]) => [heading, sorted({ ...list, ...Object.fromEntries((also[heading] || []).map(n => [n, known[n]])) })]);
 const all = { Adjustments: sorted({ ...GROUPS.Adjustments, ...extra.adjust }), Effects: Object.assign({}, ...sections.map(([, list]) => list)) };
 const headings = Object.fromEntries(sections.map(([heading, list]) => [Object.keys(list)[0], heading]));
-// An orange "?" marks icons still waiting for approval.
-const badge = '<circle cx="19" cy="5" r="5" fill="#ff7a00" stroke="#fff"/><path d="M17.500 3.800q.3-1.3 1.7-1.2 1.300.2 1.200 1.3 0 .7-1.200 1.400v.7m0 1.400v.1" fill="none" stroke="#fff" stroke-width="1.200" stroke-linecap="round"/>';
-for (const n of ['Auto-Level', 'Emboss', 'Edge Detect', 'Vignette']) ICON[n] += badge;
-for (const n in extra.icons) ICON[n] = extra.icons[n] + badge;
+// A pale orange border marks icons still waiting for approval.
+const unapproved = new Set(['Auto-Level', 'Emboss', 'Edge Detect', 'Vignette', ...Object.keys(extra.icons)]);
+Object.assign(ICON, extra.icons);
 const SHADES = {
   Temperature: '#4a90ff,#fff,#ff9a2e',
   Tint: '#d44fd4,#fff,#3a9d4a',
@@ -149,16 +149,19 @@ const BUTTONS = [
 export function createEffects({ editor, say, into }) {
   const box = document.createElement('dialog');
   box.id = 'fx';
-  box.innerHTML = '<h3></h3><small>Orange ? = new icon, waiting for your OK</small><div class="fxgrid"></div><div></div><p><button>Cancel</button><button>Apply</button></p>';
+  box.innerHTML = '<h3></h3><small>Orange border = new icon, waiting for your OK</small><div class="fxgrid"></div><div></div><p class="note" hidden></p><p><button class="about" aria-label="What does this do?">?</button><button>Cancel</button><button>Apply</button></p>';
   document.body.append(box);
-  const title = box.querySelector('h3'), grid = box.querySelector('.fxgrid'), sliders = grid.nextElementSibling, [no, yes] = box.querySelectorAll('p button');
+  const title = box.querySelector('h3'), grid = box.querySelector('.fxgrid'), sliders = grid.nextElementSibling, [why, no, yes] = box.querySelectorAll('p button'), note = box.querySelector('.note');
+  let graph = null, view = 'graph';
+  const explain = () => note.textContent = ABOUT[chosen] || 'Pick an icon first, then tap ? to read about it.';
+  why.onclick = () => { note.hidden = !note.hidden; explain(); };
   let job = null, waiting = 0, chosen = '';
   const find = () => all.Adjustments[chosen] || all.Effects[chosen];
   const run = () => {
     waiting = 0;
     if (!job || !find()) return;
     const { data, width, height } = job.source;
-    const out = find()[1](data, width, height, [...sliders.querySelectorAll('input[type=range]')].map(i => +i.value),
+    const out = graph ? graph.apply(data) : find()[1](data, width, height, [...sliders.querySelectorAll('input[type=range]')].map(i => +i.value),
       [document.getElementById('color').value, document.getElementById('color2').value]);
     editor.adjustShow(job, new ImageData(out, width, height));
   };
@@ -187,10 +190,27 @@ export function createEffects({ editor, say, into }) {
     less.onmousedown = more.onmousedown = e => e.preventDefault(); // keeps the keyboard open
     return el;
   }
+  // Curves and Levels can be shown as a graph (like Paint.NET) or as sliders.
+  function build() {
+    const tool = GRAPHS[chosen];
+    graph = tool && view === 'graph' ? tool(soon, job.source.data) : null;
+    box.classList.toggle('tool', !!graph);
+    const parts = graph ? [graph.el] : (find()?.[0] || []).map(row);
+    if (tool) {
+      const bar = document.createElement('div'); bar.className = 'fxrgb';
+      for (const [id, text] of [['graph', 'Graph'], ['sliders', 'Sliders']]) {
+        const b = document.createElement('button'); b.textContent = text; b.setAttribute('aria-pressed', view === id);
+        b.onclick = () => { view = id; build(); soon(); };
+        bar.append(b);
+      }
+      parts.unshift(bar);
+    }
+    sliders.replaceChildren(...parts);
+  }
   function choose(name) {
     chosen = name;
     for (const b of grid.children) b.dataset.fx && b.setAttribute('aria-pressed', b.dataset.fx === name);
-    sliders.replaceChildren(...(find()?.[0] || []).map(row));
+    explain(); build();
     yes.disabled = !find();
     soon();
   }
@@ -205,7 +225,7 @@ export function createEffects({ editor, say, into }) {
       title.textContent = group;
       grid.replaceChildren(...Object.keys(all[group]).flatMap(name => {
         const b = document.createElement('button');
-        b.dataset.fx = name; b.innerHTML = svg(ICON[name]) + `<span>${name}</span>`;
+        b.dataset.fx = name; b.classList.toggle('new', unapproved.has(name)); b.innerHTML = svg(ICON[name]) + `<span>${name}</span>`;
         b.onclick = () => choose(name);
         if (group !== 'Effects' || !headings[name]) return [b];
         const h = document.createElement('h4'); h.textContent = headings[name];
