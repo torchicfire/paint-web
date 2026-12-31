@@ -3,7 +3,7 @@ import { svg } from './icons.js';
 export function createAids({ editor, main, stage, hit, say, pickTool, paint, pan }) {
   const $ = id => document.getElementById(id), on = id => localStorage.getItem('paint-' + id) === 'yes';
   const make = (tag, id, parent) => { const el = document.createElement(tag); el.id = id; el.hidden = true; parent.append(el); return el; };
-  const grid = make('div', 'grid', stage), top = make('canvas', 'rulerTop', main), left = make('canvas', 'rulerLeft', main);
+  const grid = make('canvas', 'grid', main), top = make('canvas', 'rulerTop', main), left = make('canvas', 'rulerLeft', main);
   const markX = make('i', 'markX', main), markY = make('i', 'markY', main);
   const pen = make('i', 'penCursor', main), box = make('i', 'pixelBox', main);
   pen.innerHTML = svg('pencil').replace('<svg ', '<svg style="display:block" ');
@@ -24,6 +24,19 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint, pan
       else { c.fillRect(10, at, 10, 1); c.save(); c.translate(9, at + 2); c.rotate(Math.PI / 2); c.fillText(v, 0, 0); c.restore(); }
     }
   }
+  // When cells would be under 6px on screen, only every 2nd, 5th, 10th... line is drawn.
+  function lines(z, x, y) {
+    const d = devicePixelRatio || 1, W = main.clientWidth, H = main.clientHeight;
+    grid.width = Math.round(W * d); grid.height = Math.round(H * d);
+    const c = grid.getContext('2d'); c.fillStyle = '#888c';
+    const step = size * ([1, 2, 5, 10, 20, 50, 100, 200, 500].find(n => size * n * z >= 6) || 1000);
+    const left = Math.max(0, x), right = Math.min(W, x + hit.width * z), top = Math.max(0, y), bottom = Math.min(H, y + hit.height * z);
+    if (right <= left || bottom <= top) return;
+    for (let v = Math.max(0, Math.ceil(-x / z / step)) * step; v <= hit.width && x + v * z <= W; v += step)
+      c.fillRect(Math.round((x + v * z) * d), Math.round(top * d), 1, Math.round((bottom - top) * d));
+    for (let v = Math.max(0, Math.ceil(-y / z / step)) * step; v <= hit.height && y + v * z <= H; v += step)
+      c.fillRect(Math.round(left * d), Math.round((y + v * z) * d), Math.round((right - left) * d), 1);
+  }
   function update() {
     const { z, x, y } = geometry();
     if (art && seen && !following && (Math.abs(z - seen.z) > 0.001 || Math.abs(x - seen.x) > 0.5 || Math.abs(y - seen.y) > 0.5)) {
@@ -31,7 +44,8 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint, pan
       cy = limit((seen.y + cy * seen.z - y) / z, hit.height);
     }
     seen = art ? { z, x, y } : null;
-    grid.hidden = !showGrid || size * z < 4; grid.style.setProperty('--n', size + 'px');
+    grid.hidden = !showGrid;
+    if (showGrid) lines(z, x, y);
     top.hidden = left.hidden = !showRulers;
     if (showRulers) { ruler(top, main.clientWidth, x, z, hit.width, true); ruler(left, main.clientHeight, y, z, hit.height, false); }
     else markX.hidden = markY.hidden = true;

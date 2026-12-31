@@ -160,6 +160,10 @@ html:not(.dark) :is(button[aria-pressed=true],#historyList button.now,.row.on,.r
 html:not(.dark) #setWin,html:not(.dark) .win{border:1px solid #999}
 html:not(.dark) #setWin p{color:#444}
 html:not(.dark) .row.lift{background:#bfddf5}
+/* Same outlines as light mode, so nothing changes size when switching. */
+html.dark button{border:1px solid #5c5c5c}
+html.dark .split button,html.dark .title .close{border:0}
+html.dark #setWin,html.dark .win{border:1px solid #5c5c5c}
 button .lbl{display:none}
 .btn-both button[data-tip]{flex-direction:column;gap:0;padding:2px 4px}
 .btn-both button[data-tip] .lbl{display:block;font-size:10px;line-height:11px;white-space:nowrap}
@@ -223,7 +227,7 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:14px;ba
 #colorWin .val input[type=range]{width:100%;min-width:0;height:36px}
 .val input[type=text]{width:100%;box-sizing:border-box;min-height:32px;font-size:16px;text-align:right;-webkit-user-select:text;user-select:text}
 .combo{display:flex;align-items:stretch;border:1px solid #4a9eff;border-radius:10px;overflow:hidden}
-.combo button,html:not(.dark) .combo button{border:0;border-radius:0}
+.combo button,html:not(.dark) .combo button,html.dark .combo button{border:0;border-radius:0}
 .combo input#fontSize{border:0;margin:0;background:transparent;color:inherit;text-align:center}
 .hold{display:inline-flex;min-width:36px;min-height:36px;-webkit-touch-callout:none;touch-action:none}
 .hold input{pointer-events:none}
@@ -307,6 +311,7 @@ footer{padding:5px 10px}
 #quick button{min-height:40px;box-shadow:0 1px 6px #0006}
 body:has(#press:not([hidden])) #quick>div{bottom:90px}
 #floatBar{bottom:56px}
+#grid{background:none;z-index:2;pointer-events:none}
 </style></head><body>
 <header>
 <div class="group"><button id="new">New</button><button id="open">Open</button><button id="save">Save</button>
@@ -340,7 +345,7 @@ body:has(#press:not([hidden])) #quick>div{bottom:90px}
 <div id="setWin" hidden><div class="set"><label><input id="finger" type="checkbox" checked> Finger draws</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, both your finger and Pencil draw. When off, only the Pencil or trackpad draws. Turn it off if your resting hand leaves marks.</p><div class="set"><label><input id="keepZoom" type="checkbox"> Keep zoom</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, your zoom and position stay the same after rotating, switching apps or closing. When off, the whole picture is fitted again.</p><div class="set"><label><input id="snapCursor" type="checkbox"> Push pencil jumps by pixel</label><button class="help" aria-label="More information">?</button></div><p hidden>When off, the Push pencil glides smoothly and paints the pixel under its tip. When on, it jumps from one pixel to the next.</p><hr><div class="set"><label><input id="movable" type="checkbox"> Move, resize and rotate with Select</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, a selection gets handles as soon as you lift. Drag inside the box to move it, or outside it to start a new selection. When off, use the Move tool.</p><div class="set"><label><input id="anywhere" type="checkbox"> Deselect by tapping the canvas too</label><button class="help" aria-label="More information">?</button></div><p hidden>When off, only the gray space deselects: around the canvas or between the toolbar buttons. When on, with Select or Move, a tap outside the selection box also deselects, even on the canvas.</p><div class="set"><label><input id="dark" type="checkbox"> Dark mode</label><button class="help" aria-label="More information">?</button></div><p hidden>Switches from the light Paint.NET-style look to the dark one.</p><div class="set"><span>Buttons</span><span class="split" data-title=""><button></button><span class="arrow">▾<select id="style"><option value="icons">Icons only</option><option value="both">Icons and labels</option><option value="text">Text only</option></select></span></span></div><div class="set"><label>Grid size <select id="gridSetting"><option value="1">1 × 1</option><option value="5">5 × 5</option><option value="10">10 × 10</option><option value="20">20 × 20</option><option value="50">50 × 50</option></select></label></div><button id="restore">Restore defaults</button></div>
 <button id="press" hidden aria-label="Push to draw"></button>
 <div id="quick"><div><button id="quickUndo" aria-label="Undo"></button><button id="quickRedo" aria-label="Redo"></button></div></div>
-<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="foot"><span id="status">Ready</span> · paint-web v38 · <span id="offline">Preparing offline copy…</span></span></footer>
+<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="foot"><span id="status">Ready</span> · paint-web v39 · <span id="offline">Preparing offline copy…</span></span></footer>
 <script type="module" src="app.js"></script>
 <script type="module" src="sharp.js"></script>
 </body></html>
