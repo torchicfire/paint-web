@@ -84,6 +84,8 @@ export function createColors(say) {
     const box = wheel.getBoundingClientRect(), x = e.clientX - box.left - box.width / 2, y = e.clientY - box.top - box.height / 2;
     setHsv([(Math.atan2(y, x) * 180 / Math.PI + 360) % 360, Math.min(100, Math.hypot(x, y) / (box.width * 65 / 144) * 100), hsv[2] || 100]);
   };
+  // Stops iPad's blue selection and magnifier while a finger is on the wheel.
+  for (const type of ['touchstart', 'touchmove']) wheel.addEventListener(type, e => e.preventDefault(), { passive: false });
   const scroller = () => $('colorWin').classList.contains('docked') ? $('panel') : wheel.closest('.content');
   let touch = null, glide = 0;
   wheel.onpointerdown = e => {

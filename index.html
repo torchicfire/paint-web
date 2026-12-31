@@ -146,8 +146,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;heigh
 #hint{position:fixed;z-index:30;padding:5px 9px;background:#222;color:#fff;border-radius:6px;font-size:13px;white-space:nowrap;pointer-events:none}
 button[data-tip]{justify-content:center;gap:6px}
 #setWin hr{width:100%;border:0;border-top:1px solid #999}
-#setWin #finger:not(:checked),#setWin #keepZoom:not(:checked),#setWin #dark:checked{outline-color:#ff5252}
-#setWin label:has(#finger:not(:checked))::after,#setWin label:has(#keepZoom:not(:checked))::after,#setWin label:has(#dark:checked)::after{content:'changed';color:#e05555;font-size:12px}
+#setWin #finger:not(:checked),#setWin #keepZoom:not(:checked),#setWin #dark:checked,#setWin #snapCursor:checked{outline-color:#ff5252}
+#setWin label:has(#finger:not(:checked))::after,#setWin label:has(#keepZoom:not(:checked))::after,#setWin label:has(#dark:checked)::after,#setWin label:has(#snapCursor:checked)::after{content:'changed';color:#e05555;font-size:12px}
 /* Light theme (default) */
 html:not(.dark){color-scheme:light}
 html:not(.dark) body{background:#cfcfcf;color:#111}
@@ -278,8 +278,19 @@ footer button,footer button[data-tip]{min-height:30px;height:auto}
 #moreColor.open svg{transform:rotate(180deg)}
 .btn-text #colorWin .sqrow #swap{width:38px;font-size:12px}
 #moreColor svg{color:#5b8fc4}
-/* The selection ring is drawn inside the square, so it never covers its neighbors. */
-#colorWin .sqrow button.sq[aria-pressed=true]{outline:0;border:3px solid #2f7ed8;box-shadow:inset 0 0 0 2px #fff}
+#colorWin .sqrow #moreColor.open{border:1px solid #e58a8a;background:#fdecec}
+#colorWin #moreColor.open svg{color:#e06666}
+/* A thin ring just outside the square: the whole color stays visible. */
+#colorWin .sqrow button.sq[aria-pressed=true]{outline:3px solid #2f7ed8;outline-offset:0}
+/* 3px taller footer; buttons and text stay centered. */
+footer{padding:6.5px 10px}
+#foot{margin-top:-6.5px;margin-bottom:-6.5px}
+#colorWin label:has(#value){display:flex;flex:1;min-width:0;align-self:stretch}
+#colorWin #value{flex:1;width:0;min-width:0}
+#colorWin,#colorWin *{-webkit-user-select:none;-webkit-touch-callout:none}
+#colorWin input[type=text]{-webkit-user-select:text}
+#penCursor{position:absolute;left:0;top:0;z-index:4;color:#222;pointer-events:none}
+#pixelBox{position:absolute;box-sizing:border-box;z-index:3;border:1px solid #fff;outline:1px solid #2f7ed8;pointer-events:none}
 </style></head><body>
 <header>
 <div class="group"><button id="new">New</button><button id="open">Open</button><button id="save">Save</button>
@@ -310,9 +321,9 @@ footer button,footer button[data-tip]{min-height:30px;height:auto}
 <div><button id="resize">Resize Image</button><button id="canvasSize">Canvas Size</button></div></div></div>
 <div id="ask" hidden><div><p>The pasted image is larger than the canvas size. What do you want to do?</p><button id="askOk">Expand canvas</button><button id="askKeep">Keep canvas size</button><button id="askCancel">Cancel</button></div></div>
 <div id="histWin" class="win"><div class="title"><i class="wgrip">◤</i><b>History</b><span></span><button class="dock"></button><button class="close" aria-label="Close">✕</button></div><div class="content"><div id="historyList"></div></div><div class="histbar"><button id="histUndo">Undo</button><button id="histRedo">Redo</button></div></div>
-<div id="setWin" hidden><div class="set"><label><input id="finger" type="checkbox" checked> Finger draws</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, both your finger and Pencil draw. When off, only the Pencil or trackpad draws. Turn it off if your resting hand leaves marks.</p><div class="set"><label><input id="keepZoom" type="checkbox"> Keep zoom</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, your zoom and position stay the same after rotating, switching apps or closing. When off, the whole picture is fitted again.</p><hr><div class="set"><label><input id="movable" type="checkbox"> Move, resize and rotate with Select</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, a selection gets handles as soon as you lift. Drag inside the box to move it, or outside it to start a new selection. When off, use the Move tool.</p><div class="set"><label><input id="anywhere" type="checkbox"> Deselect by tapping the canvas too</label><button class="help" aria-label="More information">?</button></div><p hidden>When off, only the gray space deselects: around the canvas or between the toolbar buttons. When on, with Select or Move, a tap outside the selection box also deselects, even on the canvas.</p><div class="set"><label><input id="dark" type="checkbox"> Dark mode</label><button class="help" aria-label="More information">?</button></div><p hidden>Switches from the light Paint.NET-style look to the dark one.</p><div class="set"><span>Buttons</span><span class="split" data-title=""><button></button><span class="arrow">▾<select id="style"><option value="icons">Icons only</option><option value="both">Icons and labels</option><option value="text">Text only</option></select></span></span></div><div class="set"><label>Grid size <select id="gridSetting"><option value="1">1 × 1</option><option value="5">5 × 5</option><option value="10">10 × 10</option><option value="20">20 × 20</option><option value="50">50 × 50</option></select></label></div><button id="restore">Restore defaults</button></div>
+<div id="setWin" hidden><div class="set"><label><input id="finger" type="checkbox" checked> Finger draws</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, both your finger and Pencil draw. When off, only the Pencil or trackpad draws. Turn it off if your resting hand leaves marks.</p><div class="set"><label><input id="keepZoom" type="checkbox"> Keep zoom</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, your zoom and position stay the same after rotating, switching apps or closing. When off, the whole picture is fitted again.</p><div class="set"><label><input id="snapCursor" type="checkbox"> Push pencil jumps by pixel</label><button class="help" aria-label="More information">?</button></div><p hidden>When off, the Push pencil glides smoothly and paints the pixel under its tip. When on, it jumps from one pixel to the next.</p><hr><div class="set"><label><input id="movable" type="checkbox"> Move, resize and rotate with Select</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, a selection gets handles as soon as you lift. Drag inside the box to move it, or outside it to start a new selection. When off, use the Move tool.</p><div class="set"><label><input id="anywhere" type="checkbox"> Deselect by tapping the canvas too</label><button class="help" aria-label="More information">?</button></div><p hidden>When off, only the gray space deselects: around the canvas or between the toolbar buttons. When on, with Select or Move, a tap outside the selection box also deselects, even on the canvas.</p><div class="set"><label><input id="dark" type="checkbox"> Dark mode</label><button class="help" aria-label="More information">?</button></div><p hidden>Switches from the light Paint.NET-style look to the dark one.</p><div class="set"><span>Buttons</span><span class="split" data-title=""><button></button><span class="arrow">▾<select id="style"><option value="icons">Icons only</option><option value="both">Icons and labels</option><option value="text">Text only</option></select></span></span></div><div class="set"><label>Grid size <select id="gridSetting"><option value="1">1 × 1</option><option value="5">5 × 5</option><option value="10">10 × 10</option><option value="20">20 × 20</option><option value="50">50 × 50</option></select></label></div><button id="restore">Restore defaults</button></div>
 <button id="press" hidden aria-label="Push to draw"></button>
-<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="foot"><span id="status">Ready</span> · paint-web v36 · <span id="offline">Preparing offline copy…</span></span></footer>
+<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="foot"><span id="status">Ready</span> · paint-web v37 · <span id="offline">Preparing offline copy…</span></span></footer>
 <script type="module" src="app.js"></script>
 <script type="module" src="sharp.js"></script>
 </body></html>

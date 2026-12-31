@@ -4,11 +4,14 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint, pan
   const $ = id => document.getElementById(id), on = id => localStorage.getItem('paint-' + id) === 'yes';
   const make = (tag, id, parent) => { const el = document.createElement(tag); el.id = id; el.hidden = true; parent.append(el); return el; };
   const grid = make('div', 'grid', stage), top = make('canvas', 'rulerTop', main), left = make('canvas', 'rulerLeft', main);
-  const markX = make('i', 'markX', main), markY = make('i', 'markY', main), cross = make('i', 'cross', stage);
+  const markX = make('i', 'markX', main), markY = make('i', 'markY', main);
+  const pen = make('i', 'penCursor', main), box = make('i', 'pixelBox', main);
+  pen.innerHTML = svg('pencil').replace('<svg ', '<svg style="display:block" ');
   let showGrid = on('grid'), showRulers = on('rulers'), art = false, size = +localStorage.getItem('paint-gridsize') || 1;
-  let cx = 0, cy = 0, drawing = false, moved = false, ctrl = false;
+  let cx = 0, cy = 0, drawing = false;
   let seen = null, following = false, byTouch = false;
-  const limit = (v, size) => Math.max(0, Math.min(size - 1, v));
+  const limit = (v, size) => Math.max(0, Math.min(size - 0.01, v));
+  let snap = on('snap');
   const geometry = () => { const s = stage.getBoundingClientRect(), m = main.getBoundingClientRect(); return { z: s.width / hit.width || 1, x: s.left - m.left, y: s.top - m.top, m }; };
   function ruler(canvas, length, origin, z, pixels, across) {
     canvas.width = across ? length : 20; canvas.height = across ? 20 : length;
@@ -24,15 +27,20 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint, pan
   function update() {
     const { z, x, y } = geometry();
     if (art && seen && !following && (Math.abs(z - seen.z) > 0.001 || Math.abs(x - seen.x) > 0.5 || Math.abs(y - seen.y) > 0.5)) {
-      cx = limit((seen.x + (cx + 0.5) * seen.z - x) / z - 0.5, hit.width);
-      cy = limit((seen.y + (cy + 0.5) * seen.z - y) / z - 0.5, hit.height);
+      cx = limit((seen.x + cx * seen.z - x) / z, hit.width);
+      cy = limit((seen.y + cy * seen.z - y) / z, hit.height);
     }
     seen = art ? { z, x, y } : null;
     grid.hidden = !showGrid || size * z < 4; grid.style.setProperty('--n', size + 'px');
     top.hidden = left.hidden = !showRulers;
     if (showRulers) { ruler(top, main.clientWidth, x, z, hit.width, true); ruler(left, main.clientHeight, y, z, hit.height, false); }
     else markX.hidden = markY.hidden = true;
-    cross.hidden = !art; Object.assign(cross.style, { left: Math.floor(cx) + 'px', top: Math.floor(cy) + 'px' });
+    pen.hidden = !art; box.hidden = !art || z < 4;
+    if (art) {
+      const px = Math.floor(cx), py = Math.floor(cy), sx = x + (snap ? px + 0.5 : cx) * z, sy = y + (snap ? py + 0.5 : cy) * z;
+      pen.style.transform = `translate(${sx - 4}px,${sy - 20}px)`; // the pencil tip is at 4, 20
+      Object.assign(box.style, { left: x + px * z + 'px', top: y + py * z + 'px', width: z + 'px', height: z + 'px' });
+    }
   }
   // Blue marks on both rulers for the pixel under the pointer.
   function mark(px, py) {
@@ -58,57 +66,64 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint, pan
   }
   $('gridButton').setAttribute('aria-pressed', showGrid); $('rulerButton').setAttribute('aria-pressed', showRulers);
 
-  // Pixel art: swipe to move the crosshair, hold Push to paint under it.
+  // Pixel art: swipe to move the pencil, hold Push to paint under it.
   const press = $('press'); main.append(press);
   press.innerHTML = svg('artButton').replaceAll('ic-push', 'ic-push2') + '<b>Push</b>';
   const dot = () => { paint({ x: Math.floor(cx) + 0.5, y: Math.floor(cy) + 0.5, pressure: 1 }); };
   $('artButton').onclick = () => {
     stop(); art = !art; $('artButton').setAttribute('aria-pressed', art); press.hidden = !art;
     if (art) { const g = geometry(), within = (v, size) => Math.max(0, Math.min(size - 1, Math.floor(v)));
-      cx = within((main.clientWidth / 2 - g.x) / g.z, hit.width); cy = within((main.clientHeight / 2 - g.y) / g.z, hit.height); say('Swipe to move, hold Push to paint'); }
+      cx = within((main.clientWidth / 2 - g.x) / g.z, hit.width) + 0.5; cy = within((main.clientHeight / 2 - g.y) / g.z, hit.height) + 0.5; say('Swipe to move, hold Push to paint'); }
     update();
   };
-  // Move the view so the crosshair never slips off screen or under the Push button.
+  // Move the view so the pencil never slips off screen or under the Push button.
   function follow() {
-    const { z, x, y } = geometry(), px = x + (cx + 0.5) * z, py = y + (cy + 0.5) * z;
+    const { z, x, y } = geometry(), px = x + cx * z, py = y + cy * z;
     const side = Math.min(70, main.clientWidth / 4), low = press.offsetHeight + 50;
     const dx = px < side ? side - px : Math.min(0, main.clientWidth - side - px);
     const dy = py < 70 ? 70 - py : Math.min(0, main.clientHeight - low - py);
     if (dx || dy) { following = true; pan(dx, dy); following = false; }
   }
-  const start = () => { if (drawing) return; if (byTouch) follow(); drawing = true; moved = false; press.setAttribute('aria-pressed', true); dot(); };
-  const stop = (undo) => {
+  const start = () => { if (drawing) return; if (byTouch) follow(); drawing = true; press.setAttribute('aria-pressed', true); dot(); };
+  const stop = () => {
     if (!drawing) return;
     drawing = false; press.setAttribute('aria-pressed', false);
-    undo === true ? editor.cancel() : editor.end();
+    editor.end();
   };
   press.onpointerdown = e => { e.stopPropagation(); press.setPointerCapture(e.pointerId); start(); };
   press.onpointerup = press.onpointercancel = () => stop();
-  // Holding Control is the same as holding Push.
+  // Holding the space bar is the same as holding Push (instead of panning).
+  let space = false;
+  const typing = () => document.activeElement?.matches('input[type=text],textarea');
   addEventListener('keydown', e => {
-    if (e.key === 'Control') {
-      if (art && !e.repeat && !document.activeElement?.matches('input[type=text],textarea')) { ctrl = true; start(); }
-    } else if (ctrl) { ctrl = false; stop(!moved); } // a shortcut such as Ctrl+Z: take back the dot
+    if (e.code !== 'Space' || !art || typing()) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!e.repeat) { space = true; start(); }
   }, true);
-  addEventListener('keyup', e => { if (e.key === 'Control' && ctrl) { ctrl = false; stop(); } }, true);
-  addEventListener('blur', () => { ctrl = false; stop(); });
+  addEventListener('keyup', e => {
+    if (e.code !== 'Space' || !space) return;
+    e.preventDefault(); e.stopImmediatePropagation(); space = false; stop();
+  }, true);
+  addEventListener('blur', () => { space = false; stop(); });
+  $('snapCursor').checked = snap;
+  $('snapCursor').onchange = () => { snap = $('snapCursor').checked; localStorage.setItem('paint-snap', snap ? 'yes' : 'no'); update(); };
   press.oncontextmenu = e => e.preventDefault();
   let finger = null;
   main.addEventListener('pointerdown', e => { if (art && e.pointerType === 'touch') finger = finger ? null : { id: e.pointerId, x: e.clientX, y: e.clientY }; });
   main.addEventListener('pointermove', e => {
     if (!finger || e.pointerId !== finger.id) return;
     const { z } = geometry(); byTouch = true;
-    cx = Math.max(0, Math.min(hit.width - 1, cx + (e.clientX - finger.x) / z)); cy = Math.max(0, Math.min(hit.height - 1, cy + (e.clientY - finger.y) / z));
+    cx = limit(cx + (e.clientX - finger.x) / z, hit.width); cy = limit(cy + (e.clientY - finger.y) / z, hit.height);
     finger.x = e.clientX; finger.y = e.clientY;
-    if (drawing) { moved = true; dot(); } follow(); mark(cx, cy); update();
+    if (drawing) dot(); follow(); mark(cx, cy); update();
   });
   for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { if (finger?.id === e.pointerId) finger = null; });
-  // Trackpad, mouse and Pencil: the crosshair goes where the pointer is, hovering included.
+  // Trackpad, mouse and Pencil: the pencil goes where the pointer is, hovering included.
   function point(e) {
     if (!art || e.pointerType === 'touch' || press.contains(e.target)) return;
     const { z, x, y, m } = geometry(); byTouch = false;
     cx = limit((e.clientX - m.left - x) / z, hit.width); cy = limit((e.clientY - m.top - y) / z, hit.height);
-    if (drawing) { moved = true; dot(); }
+    if (drawing) dot();
     mark(cx, cy); update();
   }
   for (const type of ['pointermove', 'pointerdown']) main.addEventListener(type, point);
