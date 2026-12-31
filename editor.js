@@ -344,7 +344,7 @@ export function createEditor(holder, hit, changed) {
     get selected() { return !!sel; },
     selectAll() { if (!last) select(everything()); },
     deselect() { if (!last) select(null); },
-    // Magic wand: selects the connected area of similar colour.
+    // Magic wand: selects the connected area of similar color.
     wand(x, y, tolerance) {
       const f = !last && flood(x, y, tolerance);
       if (!f) return select(null);
@@ -408,7 +408,7 @@ export function createEditor(holder, hit, changed) {
       push({ bytes: 0, undo: () => Object.assign(l, a), redo: () => Object.assign(l, b) });
       update();
     },
-    // Paint bucket: fills the connected area of similar colour.
+    // Paint bucket: fills the connected area of similar color.
     fill(x, y, color, alpha, tolerance) {
       const f = !last && layers[active].visible && flood(x, y, tolerance);
       if (!f) return;
@@ -419,7 +419,7 @@ export function createEditor(holder, hit, changed) {
       pixels(layers[active], f.x0, f.y0, f.x1 - f.x0 + 1, f.y1 - f.y0 + 1, c => clipped(c, ctx => { ctx.globalAlpha = alpha; ctx.drawImage(stroke, 0, 0); }));
       stop();
     },
-    // Color picker: the colour you see at that spot.
+    // Color picker: the color you see at that spot.
     pick(x, y) {
       const d = this.compose().getContext('2d').getImageData(Math.floor(x), Math.floor(y), 1, 1).data;
       return d[3] ? '#' + [0, 1, 2].map(i => d[i].toString(16).padStart(2, '0')).join('') : null;

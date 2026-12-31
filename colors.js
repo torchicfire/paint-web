@@ -1,5 +1,7 @@
-// The colour window: second colour, swap, hex code, opacity and palette.
-export function createColors() {
+// The color window: second color, swap, hex code, opacity and palette.
+import { makeWindow } from './windows.js';
+export function createColors(say) {
+  makeWindow(document.getElementById('colorWin'), document.getElementById('colorMore'), false, say);
   const $ = id => document.getElementById(id);
   const set = hex => { $('color').value = hex; $('hex').value = hex; };
   const swap = () => { const a = $('color').value; set($('color2').value); $('color2').value = a; };
@@ -10,7 +12,6 @@ export function createColors() {
   };
   $('hex').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') $('hex').blur(); };
   $('swap').onclick = swap;
-  $('colorMore').onclick = () => { if (!$('editWin').classList.contains('docked')) $('editWin').hidden = true; $('colorWin').hidden = !$('colorWin').hidden; };
   for (const hex of ['#000000', '#404040', '#808080', '#ffffff', '#ff0000', '#ff8000', '#ffff00', '#80ff00',
     '#00ff00', '#00ffff', '#0080ff', '#0000ff', '#8000ff', '#ff00ff', '#ff0080', '#804000']) {
     const b = document.createElement('button');

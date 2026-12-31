@@ -14,20 +14,22 @@
   resizable and collapsible panel, rename in place, page scroll fix, new icon.
 - Tool picker, eraser, 1-pixel pencil (confirmed on device).
 - Long-press layer drag, smoother panel resize, smaller arrow, clearer thumbnails,
-  paint bucket, color picker, colour window (confirmed on device).
+  paint bucket, color picker, color window (confirmed on device).
 - Picker "Then" option, centre panel handle, selections and move (confirmed on device).
 - Tab icon, quicker long press, slimmer handle, "After click" button, Edit window:
   copy/cut/paste, crop, rotate, flip, resize, canvas size (confirmed on device).
 - Split buttons, floating paste (resize, rotate, move), paste dialog, movable Edit
   window, units, layer-only rotate/flip, Layers title (confirmed on device).
-- Paste stays selected until a grey-area tap, fixed tool options row, Edit window
+- Paste stays selected until a gray-area tap, fixed tool options row, Edit window
   bottom right with Merge / Pop out, step switch, no-bounce scroll (confirmed on device).
 - History list, Select All with handles, merge icon and divider, gliding scroll,
   step and unit drop-downs, picker option position (confirmed on device).
 - Movable selections with moving border (setting), History window, window fixes,
   layer list scroll, double-tap rename, native Edit scrolling (changes requested).
 - Edit merged by default, locked steps add equally, bigger cog, settings drop down with
-  help, deselect on grey space only (setting for canvas), window order (waiting for device test).
+  help, deselect on gray space only (setting for canvas), window order (changes requested).
+- 70 ms long press, size box cursor and alignment, unit drop down, setting markers,
+  American spelling, bigger sliders, Colors window (waiting for device test).
 ## Broken
 - No add/subtract selection yet. Pixels moved off the page are cut off. or limited
 - Saved PNGs are flat. Layers survive only in the recovery copy.

@@ -11,7 +11,7 @@ const $ = id => document.getElementById(id);
 const stage = $('stage'), hit = $('live'), size = $('size'), main = document.querySelector('main');
 const names = { pen: 'Stylus', touch: 'Finger', mouse: 'Trackpad/mouse' };
 const say = text => $('status').textContent = text;
-const colors = createColors();
+const colors = createColors(say);
 const KEYS = { b: 'brush', e: 'eraser', p: 'pencil', f: 'fill', k: 'picker', s: 'select', m: 'move' };
 let dims = '', tap = null, previous = 'brush', tool = 'brush', input, refresh, name = 'drawing.png', dirty = false, hadPen = false, timer;
 

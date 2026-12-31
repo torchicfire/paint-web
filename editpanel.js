@@ -7,9 +7,12 @@ export function createEditPanel(editor, hit, say, floating) {
   const show = px => Math.round(px / PER[$('unit').value] * 100) / 100;
   const pixels = id => Math.round($(id).value * PER[$('unit').value]);
   const fill = () => { $('newW').value = show(hit.width); $('newH').value = show(hit.height); };
-  $('editButton').addEventListener('click', () => { $('colorWin').hidden = true; fill(); });
+  $('editButton').addEventListener('click', () => { fill(); });
   makeWindow(win, $('editButton'), true, say);
   win.onkeydown = e => e.stopPropagation();
+  // Tapping into a size box puts the cursor after the last digit.
+  for (const id of ['newW', 'newH']) $(id).addEventListener('focus', () =>
+    setTimeout(() => $(id).setSelectionRange($(id).value.length, $(id).value.length), 50));
 
   const actions = {
     async copy() {

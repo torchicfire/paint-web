@@ -7,7 +7,7 @@ export function makeWindow(win, button, startDocked, say) {
     win.classList.toggle('docked', on);
     (on ? $('panel') : document.body).append(win);
     // Merged windows always sit in this order below Layers: History, then Edit.
-    for (const id of ['histWin', 'editWin']) if ($(id).classList.contains('docked')) $('panel').append($(id));
+    for (const id of ['histWin', 'editWin', 'colorWin']) if ($(id).classList.contains('docked')) $('panel').append($(id));
     q('.dock').innerHTML = icon(on ? 'M7 3H3v12h12v-4M10 2h6v6M16 2l-7 7' : 'M2 3h14v12H2zM11 3v12M4 9h5M7 7l2 2-2 2');
     q('.dock').setAttribute('aria-label', on ? 'Pop out' : 'Merge into Layers');
     localStorage.setItem(key, on ? 'yes' : 'no');

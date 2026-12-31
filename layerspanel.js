@@ -52,7 +52,7 @@ export function createLayersPanel(editor, say) {
         if (down.pointerType === 'mouse') go(); else quit(); // a moving finger is scrolling
       };
       if (down.target === grip) return go();
-      timer = setTimeout(go, 100);
+      timer = setTimeout(go, 70);
       addEventListener('pointermove', moved); events.forEach(n => addEventListener(n, quit));
     };
   }
@@ -90,7 +90,7 @@ export function createLayersPanel(editor, say) {
   let width = +localStorage.getItem('paint-panel-width') || 220;
   let open = localStorage.getItem('paint-panel-open') !== 'no';
   function size() {
-    width = Math.max(150, Math.min(width, 520, innerWidth * 0.7));
+    width = Math.max(200, Math.min(width, 520, innerWidth * 0.7));
     panel.style.width = width + 'px'; panel.hidden = !open;
     toggle.textContent = open ? '›' : '‹';
     toggle.setAttribute('aria-label', open ? 'Close layers' : 'Open layers');
