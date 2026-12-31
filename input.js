@@ -1,5 +1,6 @@
 // Turns finger, Pencil and mouse/trackpad events into strokes.
 export function attachInput(el, { fingerDraws, penSeen, busy, point, end, cancel }) {
+  let penUp = -1000;
   let active = null; // the one pointer that is drawing
   const toPoint = e => {
     const r = el.getBoundingClientRect();
@@ -18,7 +19,7 @@ export function attachInput(el, { fingerDraws, penSeen, busy, point, end, cancel
     if (e.pointerType === 'pen') { dropTouch(); penSeen(); }
     else if (e.pointerType === 'touch') {
       if (active?.type === 'touch') return drop(); // second finger: a gesture
-      if (!fingerDraws()) return;
+      if (!fingerDraws() || e.timeStamp - penUp < 500) return;
     }
     if (active || (e.pointerType !== 'pen' && busy())) return;
     active = { id: e.pointerId, type: e.pointerType };
@@ -31,6 +32,7 @@ export function attachInput(el, { fingerDraws, penSeen, busy, point, end, cancel
     for (const ev of (list.length ? list : [e])) point(toPoint(ev));
   });
   el.addEventListener('pointerup', e => {
+    if (e.pointerType === 'pen') penUp = e.timeStamp;
     if (active && e.pointerId === active.id) { active = null; end(); }
   });
   el.addEventListener('pointercancel', e => {

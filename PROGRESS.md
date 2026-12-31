@@ -37,7 +37,9 @@
 - v20: swipe over window titles, 200 ms window long press, frozen button safeguards,
   compact Colors window, toolbar help, app named paint-web (changes requested).
 - v21: light Paint.NET-style theme with dark option, own icons with name bubbles,
-  Finger draws and Keep zoom moved to Settings (waiting for device test).
+  Finger draws and Keep zoom moved to Settings (changes requested).
+- v22: new layer button order, Layer Properties, long-press names, button style
+  setting, finger and Pencil both draw, undo/redo in History (waiting for device test).
 ## Broken
 - Sometimes a button does not respond for a while (cause not confirmed).
 - No add/subtract selection yet. Pixels moved off the page are cut off. or limited

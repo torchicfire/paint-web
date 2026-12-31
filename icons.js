@@ -40,6 +40,11 @@ const ICONS = {
   crop: [`<path d="M6 2v16h16M2 6h16v16" stroke="${B}"/>`, 'Crop to Selection'],
   resize: [`<path d="M3 11h10v10H3zM11 13l10-10M14 3h7v7"/>`, 'Resize Image'],
   canvasSize: [`<rect x="3" y="3" width="18" height="18" stroke-dasharray="3 2"/><rect x="3" y="3" width="11" height="11" fill="#bfddf5"/>`, 'Canvas Size'],
+  layerUp: [`<path d="M12 20V5M6 11l6-6 6 6" stroke="${B}"/>`, 'Move Layer Up'],
+  layerDown: [`<path d="M12 4v15M6 13l6 6 6-6" stroke="${B}"/>`, 'Move Layer Down'],
+  layerProps: [`<rect x="4" y="4" width="16" height="16"/><path d="M8 9h8M8 13h8M8 17h5"/>`, 'Layer Properties'],
+  histUndo: [`<path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12" stroke="${B}"/>`, 'Undo'],
+  histRedo: [`<path d="M15 5l5 5-5 5M20 10H10a6 6 0 0 0 0 12" stroke="${B}"/>`, 'Redo'],
   swap: [`<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"/>`, 'Swap colors'],
   placeIt: [`<rect x="4" y="4" width="16" height="16" ${dash}/><path d="M8 12l3 3 5-6" stroke="${G}"/>`, 'Deselect'],
   left: [turn, 'Rotate 90° left'], right: [`<g transform="matrix(-1 0 0 1 24 0)">${turn}</g>`, 'Rotate 90° right'],
@@ -47,10 +52,17 @@ const ICONS = {
   flipx: [`<path d="M12 3v18" stroke-dasharray="2 2"/><path d="M9 7l-6 5 6 5zM15 7l6 5-6 5z" fill="${B}"/>`, 'Flip Horizontal'],
   flipy: [`<path d="M3 12h18" stroke-dasharray="2 2"/><path d="M7 9l5-6 5 6zM7 15l5 6 5-6z" fill="${B}"/>`, 'Flip Vertical']
 };
+const SHORT = {
+  clear: 'Clear', brush: 'Brush', fill: 'Fill', picker: 'Picker', all: 'All', none: 'None', editButton: 'Edit', histButton: 'History',
+  setButton: 'Settings', colorMore: 'Colors', zoomOut: '−', zoomIn: '+', zoomFit: 'Fit', layerAdd: 'New', layerDelete: 'Delete',
+  layerCopy: 'Duplicate', layerMerge: 'Merge', layerUp: 'Up', layerDown: 'Down', layerProps: 'Properties', layerName: 'Rename',
+  crop: 'Crop', resize: 'Resize Image', swap: 'Swap', placeIt: 'Deselect', left: '↺ 90°', right: '↻ 90°', half: '180°',
+  flipx: 'Flip H', flipy: 'Flip V', histUndo: 'Undo', histRedo: 'Redo'
+};
 export const svg = name => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">${ICONS[name][0]}</svg>`;
 function set(button, name, tip = ICONS[name][1]) {
   if (!button) return;
-  button.innerHTML = svg(name); button.dataset.tip = tip; button.setAttribute('aria-label', tip);
+  button.innerHTML = svg(name) + `<span class="lbl">${SHORT[name] || ICONS[name][1]}</span>`; button.dataset.tip = tip; button.setAttribute('aria-label', tip);
 }
 export function applyIcons() {
   for (const name in ICONS) set(document.getElementById(name), name);
@@ -61,22 +73,21 @@ export function applyIcons() {
   for (const b of document.querySelectorAll('.title .close')) b.dataset.tip = 'Close';
 
   const hint = document.createElement('div'); hint.id = 'hint'; hint.hidden = true; document.body.append(hint);
-  let timer, held = false;
-  const hide = () => { clearTimeout(timer); hint.hidden = true; };
+  let timer, held = false, from;
   const show = el => {
     hint.textContent = el.dataset.tip; hint.hidden = false;
     const at = el.getBoundingClientRect(), below = at.bottom + 40 < innerHeight;
     hint.style.top = (below ? at.bottom + 6 : at.top - 36) + 'px';
     hint.style.left = Math.max(6, Math.min(at.left, innerWidth - hint.offsetWidth - 6)) + 'px';
   };
-  const wait = (e, ms, long) => {
+  addEventListener('pointerdown', e => {
+    clearTimeout(timer); hint.hidden = true; held = false; from = e;
     const el = e.target.closest?.('[data-tip]');
-    if (el) timer = setTimeout(() => { held = long; show(el); }, ms);
-  };
-  addEventListener('pointerover', e => { if (e.pointerType !== 'touch') { hide(); wait(e, 400, false); } });
-  addEventListener('pointerout', e => { if (e.pointerType !== 'touch') hide(); });
-  addEventListener('pointerdown', e => { hide(); held = false; if (e.pointerType !== 'mouse') wait(e, 500, true); }, true);
-  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => { clearTimeout(timer); setTimeout(hide, 1200); }, true);
+    if (el) timer = setTimeout(() => { held = true; show(el); }, 500);
+  }, true);
+  addEventListener('pointermove', e => { if (from && e.pointerId === from.pointerId && Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) > 10) clearTimeout(timer); }, true);
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => clearTimeout(timer), true);
+  addEventListener('contextmenu', e => { if (e.target.closest?.('[data-tip]')) e.preventDefault(); });
   // Holding to read a name must not also press the button.
   addEventListener('click', e => { if (held) { held = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 }

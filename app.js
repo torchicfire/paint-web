@@ -31,11 +31,12 @@ const names = { pen: 'Stylus', touch: 'Finger', mouse: 'Trackpad/mouse' };
 const say = text => $('status').textContent = text;
 const colors = createColors(say);
 const KEYS = { b: 'brush', e: 'eraser', p: 'pencil', f: 'fill', k: 'picker', s: 'select', m: 'move' };
-let dims = '', tap = null, previous = 'brush', tool = 'brush', input, refresh, name = 'drawing.png', dirty = false, hadPen = false, timer;
+let dims = '', tap = null, previous = 'brush', tool = 'brush', input, refresh, name = 'drawing.png', dirty = false, timer;
 
 const buttons = () => {
   $('undo').setAttribute('aria-disabled', !editor.canUndo);
   $('redo').setAttribute('aria-disabled', !editor.canRedo);
+  $('histUndo').setAttribute('aria-disabled', !editor.canUndo); $('histRedo').setAttribute('aria-disabled', !editor.canRedo);
   const { first, done, undone } = editor.history, list = $('historyList');
   list.replaceChildren(...[first, ...done, ...undone].map((text, i) => {
     const b = document.createElement('button'); b.textContent = text;
@@ -108,7 +109,7 @@ $('zoomFit').onclick = () => view.reset();
 input = attachInput(hit, {
   busy: view.busy,
   fingerDraws: () => $('finger').checked,
-  penSeen: () => { view.release(); if (!hadPen) { hadPen = true; $('finger').checked = false; say('Pencil found: finger drawing is off (see Settings)'); } },
+  penSeen: () => view.release(),
   point: p => {
     const kind = tool === 'select' ? $('shape').value : tool === 'move' && $('outlineOnly').checked ? 'movesel' : tool;
     if (['fill', 'picker', 'wand'].includes(kind)) tap = tap || { ...p, kind }; // acts on lifting, so pinching never fills
@@ -149,9 +150,17 @@ const theme = () => document.documentElement.classList.toggle('dark', $('dark').
 $('dark').checked = localStorage.getItem('paint-dark') === 'yes';
 $('dark').onchange = () => { localStorage.setItem('paint-dark', $('dark').checked ? 'yes' : 'no'); theme(); };
 theme();
+const look = () => { document.body.classList.remove('btn-icons', 'btn-both', 'btn-text'); document.body.classList.add('btn-' + $('style').value); };
+$('style').value = localStorage.getItem('paint-style') || 'icons';
+if (!$('style').value) $('style').value = 'icons';
+$('style').onchange = () => { localStorage.setItem('paint-style', $('style').value); look(); };
+look();
+$('histUndo').onclick = () => editor.undo();
+$('histRedo').onclick = () => editor.redo();
 $('restore').onclick = () => {
   if (!confirm('Restore all settings to their defaults?')) return;
   for (const [id, value] of [['finger', true], ['keepZoom', true], ['movable', true], ['anywhere', false], ['dark', false]]) { $(id).checked = value; $(id).onchange?.(); }
+  $('style').value = 'icons'; $('style').onchange();
 };
 // iPad can leave the page nudged after the keyboard closes, so taps miss. Put it back,
 // several times because the keyboard takes a moment to slide away.

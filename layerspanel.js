@@ -7,6 +7,9 @@ export function createLayersPanel(editor, say) {
   $('layerCopy').onclick = () => full(editor.duplicate());
   $('layerDelete').onclick = () => editor.remove();
   $('layerMerge').onclick = () => editor.merge();
+  $('layerUp').onclick = () => editor.moveTo(editor.active, Math.min(editor.active + 1, editor.layers.length - 1));
+  $('layerDown').onclick = () => editor.moveTo(editor.active, Math.max(editor.active - 1, 0));
+  $('layerProps').onclick = () => $('props').hidden = !$('props').hidden;
   $('opacity').oninput = e => editor.set({ opacity: e.target.value / 100 }, true);
   $('opacity').onchange = e => editor.set({ opacity: e.target.value / 100 });
   $('mode').onchange = e => editor.set({ mode: e.target.value });
