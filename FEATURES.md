@@ -26,12 +26,12 @@
 - [~] Paintbrush (size and color only; no hardness, opacity or fill style)
 - [x] Eraser, pencil
 - [x] Paint bucket (connected areas)
-- [ ] Gradient
+- [x] Gradient (linear, radial)
 - [x] Color picker
-- [ ] Recolor, clone stamp
+- [x] Recolor, clone stamp
 - [~] Rectangle, ellipse, lasso select, magic wand (no add/subtract)
 - [~] Move selected pixels, move selection (no resize or rotate)
-- [ ] Text, line/curve, shapes
+- [~] Text, line (no curve), shapes
 - [x] Color window (palette, two colors, hex, opacity)
 
 ## Adjustments

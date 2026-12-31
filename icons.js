@@ -10,6 +10,12 @@ const gear = 'M' + Array.from({ length: 32 }, (_, i) => at(i % 4 < 2 ? 11 : 8, (
 const wheel = ['#e5393a', '#f59a23', '#f7e02e', '#3a9d4a', '#2f7ed8', '#8e4fc4'].map((c, i) =>
   `<path d="M12 12L${at(10, i * Math.PI / 3)}A10 10 0 0 1 ${at(10, (i + 1) * Math.PI / 3)}Z" fill="${c}" stroke="none"/>`).join('');
 const ICONS = {
+  line: [`<path d="M4 20L20 4" stroke="${B}" stroke-width="2.6"/>`, 'Line'],
+  shapes: [`<path d="M3 3h11v11H3z" fill="#bfddf5"/><circle cx="15" cy="15" r="6" fill="${B}"/>`, 'Shapes'],
+  text: [`<path d="M4 7V4h16v3M12 4v16M9 20h6"/>`, 'Text'],
+  gradient: [`<path d="M3 5h6v14H3z" fill="${B}"/><path d="M9 5h6v14H9z" fill="#bfddf5"/><path d="M3 5h18v14H3z"/>`, 'Gradient'],
+  clone: [`<path d="M9 3h6l-1 8h5v5H5v-5h5z" fill="${Y}"/><path d="M5 20h14"/>`, 'Clone Stamp'],
+  recolor: [`<circle cx="7" cy="7" r="4" fill="${R}"/><circle cx="17" cy="17" r="4" fill="${G}"/><path d="M13 5h6v6M17 9l2 2 2-2"/>`, 'Recolor'],
   new: [page, 'New'], open: [`<path d="M3 6h6l2 3h10v10H3z" fill="${Y}"/>`, 'Open'],
   save: [`<path d="M4 4h13l3 3v13H4z" fill="${B}" stroke="#1c5a9e"/><path d="M8 4v6h8V4M7 20v-6h10v6" stroke="#fff"/>`, 'Save'],
   undo: [`<path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12" stroke="${B}"/>`, 'Undo'],

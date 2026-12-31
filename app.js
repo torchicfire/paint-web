@@ -4,6 +4,7 @@ import { attachInput } from './input.js';
 import { createView } from './view.js';
 import { makeWindow } from './windows.js';
 import { applyIcons, svg } from './icons.js';
+import { createExtras } from './extras.js';
 import { createFloating } from './floating.js';
 import { createEditPanel } from './editpanel.js';
 import { createColors } from './colors.js';
@@ -30,7 +31,7 @@ const stage = $('stage'), hit = $('live'), size = $('size'), main = document.que
 const names = { pen: 'Stylus', touch: 'Finger', mouse: 'Trackpad/mouse' };
 const say = text => $('status').textContent = text;
 const colors = createColors(say);
-const KEYS = { b: 'brush', e: 'eraser', p: 'pencil', f: 'fill', k: 'picker', s: 'select', m: 'move' };
+const KEYS = { b: 'brush', e: 'eraser', p: 'pencil', f: 'fill', k: 'picker', s: 'select', m: 'move', t: 'text', g: 'gradient', l: 'clone', r: 'recolor', o: 'shapes' };
 let dims = '', tap = null, previous = 'brush', tool = 'brush', input, refresh, name = 'drawing.png', dirty = false, timer;
 
 const buttons = () => {
@@ -112,8 +113,8 @@ input = attachInput(hit, {
   penSeen: () => view.release(),
   point: p => {
     const kind = tool === 'select' ? $('shape').value : tool === 'move' && $('outlineOnly').checked ? 'movesel' : tool;
-    if (['fill', 'picker', 'wand'].includes(kind)) tap = tap || { ...p, kind }; // acts on lifting, so pinching never fills
-    else if (!editor.add(p, $('color').value, +size.value, kind, colors.alpha())) return say('This layer is hidden');
+    if (['fill', 'picker', 'wand', 'text'].includes(kind) || (kind === 'clone' && extras.needsSource())) tap = tap || { ...p, kind }; // acts on lifting, so pinching never fills
+    else if (!editor.add(p, $('color').value, +size.value, kind, colors.alpha(), extras.options(p, kind))) return say('This layer is hidden');
     say(names[p.type]);
   },
   end: () => {
@@ -121,6 +122,8 @@ input = attachInput(hit, {
     const { x, y, kind } = tap; tap = null;
     if (kind === 'fill') editor.fill(x, y, $('color').value, colors.alpha(), +$('tolerance').value);
     else if (kind === 'wand') editor.wand(x, y, +$('tolerance').value);
+    else if (kind === 'text') extras.textAt(x, y);
+    else if (kind === 'clone') extras.setSource(x, y);
     else {
       const hex = editor.pick(x, y); if (hex) colors.set(hex);
       pickTool({ stay: 'picker', previous, pencil: 'pencil', fill: 'fill' }[$('after').value]);
@@ -200,16 +203,19 @@ const edits = createEditPanel(editor, hit, say, floating);
 const optionBar = document.createElement('div');
 optionBar.id = 'options'; document.querySelector('header').after(optionBar);
 optionBar.append($('tolWrap'), $('shape').closest('.split'), $('outlineOnly').parentElement, $('all'), $('none'), $('after').closest('.split'));
+const extras = createExtras(editor, colors, say);
+optionBar.append($('extraOptions'));
 const toolButtons = document.querySelectorAll('[data-tool]');
 function pickTool(next) {
   if (next !== tool && tool !== 'picker') previous = tool;
+  if (next !== 'text') extras.finish(true);
   tool = next;
   document.querySelectorAll('[data-for]').forEach(el => el.hidden = !el.dataset.for.split(' ').includes(tool));
   labels(); floating.sync();
-  $('tolWrap').hidden = !['fill', 'select', 'picker'].includes(tool);
-  $('tolWrap').style.visibility = tool === 'fill' || (tool === 'select' && $('shape').value === 'wand') ? '' : 'hidden';
+  $('tolWrap').hidden = !['fill', 'select', 'picker', 'recolor'].includes(tool);
+  $('tolWrap').style.visibility = tool === 'fill' || tool === 'recolor' || (tool === 'select' && $('shape').value === 'wand') ? '' : 'hidden';
   toolButtons.forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool));
-  size.parentElement.style.opacity = tool === 'brush' || tool === 'eraser' ? 1 : 0.35; // the pencil is always 1 pixel
+  size.parentElement.style.opacity = ['brush', 'eraser', 'line', 'shapes', 'clone', 'recolor'].includes(tool) ? 1 : 0.35; // the pencil is always 1 pixel
 }
 toolButtons.forEach(b => b.onclick = () => pickTool(b.dataset.tool));
 $('shape').onchange = () => pickTool('select');
@@ -261,6 +267,7 @@ addEventListener('keydown', e => {
 addEventListener('visibilitychange', () => { if (document.hidden && timer) keep(); });
 
 document.querySelector('header').append($('setButton'));
+for (const id of ['form', 'paintStyle', 'grad', 'font', 'fontSize']) { const list = $(id); list.onchange = () => { labels(); list.dispatchEvent(new Event('input')); }; }
 applyIcons(); labels();
 start(1600, 1200, null, 'drawing.png'); view.settle();
 // Bring back the picture from last time (also reads the older one-layer copy).

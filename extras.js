@@ -1,0 +1,28 @@
+// Options for the newer tools: clone source and the text box.
+export function createExtras(editor, colors, say) {
+  const $ = id => document.getElementById(id), box = $('textBox'), field = box.querySelector('textarea');
+  let source = null, offset = null, setting = false, at = null;
+  const preview = () => at && editor.text({ ...at, value: field.value, size: +$('fontSize').value, color: $('color').value, alpha: colors.alpha(),
+    font: `${$('italic').checked ? 'italic ' : ''}${$('bold').checked ? 'bold ' : ''}${$('fontSize').value}px ${$('font').value}` });
+  function finish(keep) {
+    if (!at) return;
+    editor.textDone(keep && field.value.trim() !== ''); at = null; box.hidden = true; field.blur(); field.value = '';
+  }
+  field.oninput = preview;
+  field.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') finish(false); };
+  $('textPlace').onclick = () => finish(true); $('textCancel').onclick = () => finish(false);
+  for (const id of ['font', 'fontSize', 'bold', 'italic', 'color']) { $(id).addEventListener('change', preview); $(id).addEventListener('input', preview); }
+  // Saving or changing the picture places the text first.
+  addEventListener('click', e => { if (e.target.closest('#save,#new,#open,#copy,#undo,#redo,#layerList,.tools')) finish(true); }, true);
+  $('setSource').onclick = () => { setting = true; say('Tap the spot to copy from'); };
+  return {
+    needsSource: () => setting || !source,
+    setSource(x, y) { source = { x, y }; offset = null; setting = false; say('Source set. Now paint somewhere else.'); },
+    textAt(x, y) { at = { x, y }; box.hidden = false; field.focus(); preview(); },
+    finish,
+    options(p, tool) {
+      if (tool === 'clone' && !offset) offset = { x: Math.round(p.x - source.x), y: Math.round(p.y - source.y) };
+      return { offset, second: $('color2').value, form: $('form').value, style: $('paintStyle').value, grad: $('grad').value, tolerance: +$('tolerance').value };
+    }
+  };
+}

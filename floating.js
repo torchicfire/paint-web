@@ -50,7 +50,7 @@ export function createFloating(editor, stage, hit, enabled, anywhere) {
   };
   $('placeIt').onclick = deselect;
   // A tap on gray space deselects: around the canvas, or between the toolbar buttons.
-  const space = e => e.target.closest('main,header,#options') && !e.target.closest('button,input,select,label,.split') && !box.contains(e.target);
+  const space = e => e.target.closest('main,header,#options') && !e.target.closest('button,input,select,label,.split,#textBox') && !box.contains(e.target);
   addEventListener('pointerdown', e => { if (space(e)) tap = tap ? null : e; }, true); // two fingers means zooming
   addEventListener('pointerup', e => {
     if (tap && e.pointerId === tap.pointerId && editor.selection && Math.hypot(e.clientX - tap.clientX, e.clientY - tap.clientY) < 8) {

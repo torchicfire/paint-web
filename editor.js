@@ -1,3 +1,4 @@
+import { figure } from './figures.js';
 // Layers, drawing and undo only. No file access and no input events in here.
 export function createEditor(holder, hit, changed) {
   const LIMIT = 200e6; // bytes of undo memory
@@ -162,7 +163,28 @@ export function createEditor(holder, hit, changed) {
     ctx.drawImage(l.canvas, 0, 0);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   };
+  let paint = null, writing = null;
   const api = {
+    // Live preview of text, then textDone() puts it on the layer.
+    text(t) {
+      pen.clearRect(0, 0, width, height); stroke.style.opacity = t.alpha;
+      const lines = t.value.split('\n'); let wide = 0;
+      clipped(pen, ctx => {
+        ctx.font = t.font; ctx.textBaseline = 'top'; ctx.fillStyle = t.color;
+        lines.forEach((line, i) => { ctx.fillText(line, t.x, t.y + i * t.size * 1.2); wide = Math.max(wide, ctx.measureText(line).width); });
+      });
+      writing = { ...t, wide, high: lines.length * t.size * 1.2 };
+    },
+    textDone(keep) {
+      const t = writing; writing = null;
+      if (t && keep) {
+        const x = Math.max(0, Math.floor(t.x - t.size)), y = Math.max(0, Math.floor(t.y - t.size));
+        const w = Math.min(width, Math.ceil(t.x + t.wide + t.size)) - x, h = Math.min(height, Math.ceil(t.y + t.high + t.size)) - y;
+        label = 'Text';
+        if (w > 0 && h > 0) pixels(layers[active], x, y, w, h, ctx => { ctx.globalAlpha = t.alpha; ctx.drawImage(stroke, 0, 0); ctx.globalAlpha = 1; });
+      }
+      stop();
+    },
     get history() { return { first, done: past.map(s => s.name), undone: future.map(s => s.name).reverse() }; },
     jump(n) { while (past.length > n && !last) api.undo(); while (past.length < n && future.length && !last) api.redo(); },
     tint(on) { mark.style.visibility = ants.style.visibility = on ? '' : 'hidden'; },
@@ -207,13 +229,29 @@ export function createEditor(holder, hit, changed) {
       else { layers = [make('Background')]; layers[0].ctx.fillStyle = '#fff'; layers[0].ctx.fillRect(0, 0, w, h); }
       active = Math.min(index, layers.length - 1); past = []; future = []; before = null; sel = null; held = null; first = sources ? 'Open Image' : 'New Image'; mark.width = w; mark.height = h; stop(); outline(null); show();
     },
-    add(p, color, size, kind, alpha) {
+    add(p, color, size, kind, alpha, opt) {
       if (!last) {
         tool = kind; origin = p; points = [p]; dx = dy = 0;
         const selecting = ['rect', 'ellipse', 'lasso', 'movesel'].includes(tool);
         if (!selecting && !layers[active].visible) return false;
         strength = alpha; stroke.style.opacity = tool === 'move' ? 1 : alpha;
         if (tool === 'eraser') keepCopy();
+        paint = null; box = null;
+        if (tool === 'clone' || tool === 'recolor') {
+          keepCopy(); // clone paints from a copy of the layer
+          if (tool === 'recolor') {
+            // Keep only pixels close to the starting color, turned into the new color.
+            const image = saved.getImageData(0, 0, width, height), d = image.data;
+            const i = (Math.max(0, Math.min(height - 1, p.y | 0)) * width + Math.max(0, Math.min(width - 1, p.x | 0))) * 4;
+            const ref = d.slice(i, i + 4), rgb = [1, 3, 5].map(n => parseInt(color.slice(n, n + 2), 16)), limit = opt.tolerance * 2.55;
+            for (let n = 0; n < d.length; n += 4) {
+              if (ref.every((v, k) => Math.abs(d[n + k] - v) <= limit)) { d[n] = rgb[0]; d[n + 1] = rgb[1]; d[n + 2] = rgb[2]; } else d[n + 3] = 0;
+            }
+            saved.putImageData(image, 0, 0);
+          }
+          paint = pen.createPattern(backup, 'no-repeat');
+          if (tool === 'clone') paint.setTransform(new DOMMatrix().translate(opt.offset.x, opt.offset.y));
+        }
         if (tool === 'move') {
           keepCopy(); lifted = { canvas: document.createElement('canvas'), was: sel };
           if (!sel) sel = everything();
@@ -237,12 +275,19 @@ export function createEditor(holder, hit, changed) {
           : tool === 'ellipse' ? `M${x} ${y + h / 2}a${w / 2} ${h / 2} 0 1 0 ${w} 0a${w / 2} ${h / 2} 0 1 0 ${-w} 0`
           : 'M' + points.map(q => q.x + ' ' + q.y).join('L') + 'Z';
         outline(shape, true);
+      } else if (tool === 'line' || tool === 'shapes' || tool === 'gradient') {
+        pen.clearRect(0, 0, width, height); box = null;
+        if (Math.hypot(p.x - origin.x, p.y - origin.y) > 2) {
+          clipped(pen, ctx => figure(ctx, tool, origin, p, color, size, opt));
+          box = tool === 'gradient' ? [0, 0, width, height]
+            : [Math.min(origin.x, p.x) - size, Math.min(origin.y, p.y) - size, Math.max(origin.x, p.x) + size, Math.max(origin.y, p.y) + size];
+        }
       } else {
         const wide = Math.max(1, size * p.pressure), pad = wide / 2 + 2;
         clipped(tool === 'eraser' ? layers[active].ctx : pen, ctx => {
           if (tool === 'pencil') return dots(from, p, color);
           ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
-          ctx.strokeStyle = tool === 'eraser' ? '#000' : color; ctx.lineCap = 'round'; ctx.lineWidth = wide;
+          ctx.strokeStyle = tool === 'eraser' ? '#000' : paint || color; ctx.lineCap = 'round'; ctx.lineWidth = wide;
           ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(p.x + 0.01, p.y); ctx.stroke();
         });
         box = box || [p.x, p.y, p.x, p.y];
@@ -252,7 +297,7 @@ export function createEditor(holder, hit, changed) {
     },
     end() {
       if (!last) return;
-      label = { brush: 'Paintbrush', eraser: 'Eraser', pencil: 'Pencil', rect: 'Rectangle Select', lasso: 'Lasso Select', ellipse: 'Ellipse Select', movesel: 'Move Selection', move: 'Move Pixels' }[tool];
+      label = { brush: 'Paintbrush', eraser: 'Eraser', pencil: 'Pencil', rect: 'Rectangle Select', lasso: 'Lasso Select', ellipse: 'Ellipse Select', movesel: 'Move Selection', move: 'Move Pixels', line: 'Line', shapes: 'Shapes', gradient: 'Gradient', clone: 'Clone Stamp', recolor: 'Recolor' }[tool];
       const layer = layers[active];
       if (tool === 'rect' || tool === 'ellipse' || tool === 'lasso') {
         const tap = points.every(q => Math.hypot(q.x - origin.x, q.y - origin.y) < 3);
@@ -272,6 +317,7 @@ export function createEditor(holder, hit, changed) {
         }
         lifted = null; stop(); outline(sel);
       } else {
+        if (!box) return stop();
         const x = Math.max(0, Math.floor(box[0])), y = Math.max(0, Math.floor(box[1]));
         const w = Math.min(width, Math.ceil(box[2])) - x, h = Math.min(height, Math.ceil(box[3])) - y;
         if (w > 0 && h > 0) {
