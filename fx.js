@@ -97,45 +97,105 @@ export const GROUPS = {
     'Vignette': [[['Strength', 0, 100, 60]], vignette]
   }
 };
+const svg = body => `<svg width="28" height="28" viewBox="0 0 24 24">${body}</svg>`;
+const rect = (x, y, w, h, fill, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${more}/>`;
+const path = (d, fill, more = '') => `<path d="${d}" fill="${fill}" ${more}/>`;
+const ring = (cx, cy, r, fill, more = 'stroke="#777"') => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" ${more}/>`;
+const pie = (colors, cy = 12, r = 10) => colors.map((c, i) => {
+  const at = n => { const a = n / colors.length * 2 * Math.PI; return `${12 + r * Math.sin(a)} ${cy - r * Math.cos(a)}`; };
+  return path(`M12 ${cy}L${at(i)}A${r} ${r} 0 0 1 ${at(i + 1)}z`, c);
+}).join('') + ring(12, cy, r, 'none');
+const frame = 'stroke="#777"';
+const ICON = {
+  'Auto-Level': rect(3, 14, 5, 7, '#444') + rect(9.5, 9, 5, 12, '#999') + rect(16, 3, 5, 18, '#eee', frame),
+  'Black and White': pie(['#fff', '#ddd', '#bbb', '#999', '#777', '#555', '#333', '#111']),
+  'Brightness / Contrast': ring(12, 12, 6, '#fff') + path('M12 6a6 6 0 0 1 0 12z', '#888') + path('M12 1v3M12 20v3M1 12h3M20 12h3M4 4l2 2M18 18l2 2M20 4l-2 2M6 18l-2 2', 'none', 'stroke="#888" stroke-width="2"'),
+  'Hue / Saturation': pie(['#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa'], 9, 8) + path('M3 21h18', 'none', 'stroke="#888" stroke-width="2"') + ring(15, 21, 2.5, '#fff'),
+  'Invert Colors': rect(2, 2, 20, 20, '#fff') + path('M2 2h20L2 22z', '#111') + path('M15.500 8.500a5 5 0 0 1-7 7z', '#111') + path('M8.500 15.500a5 5 0 0 1 7-7z', '#fff') + rect(2, 2, 20, 20, 'none', frame),
+  'Posterize': rect(2, 5, 7, 14, '#444') + rect(9, 5, 6, 14, '#888') + rect(15, 5, 7, 14, '#ccc') + rect(2, 5, 20, 14, 'none', frame),
+  'Sepia': pie(['#f3e6c8', '#e3cda3', '#cfae7e', '#b48c5e', '#96704a', '#7d5a3a']),
+  'Gaussian Blur': path('M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13z', '#2f7ed8') + path('M15.500 11c1 2 1.500 3 1.500 4.500a5 5 0 0 1-3 4.300', 'none', 'stroke="#fff" stroke-width="1.8" stroke-linecap="round"'),
+  'Pixelate': rect(2, 2, 20, 20, '#fff', frame) + rect(3, 3, 11, 11, '#8e4fc4') + rect(10, 10, 11, 11, '#2f7ed8') + rect(10, 10, 4, 4, '#fff'),
+  'Add Noise': path('M3 9h4l5-5v16l-5-5H3z', '#888') + path('M15 9q2.500 3 0 6M18 6q5 6 0 12', 'none', 'stroke="#2f7ed8" stroke-width="2" stroke-linecap="round"'),
+  'Sharpen': path('M12 1L5 22h7z', '#2f7ed8') + path('M12 1l7 21h-7z', '#fff') + path('M12 1L5 22h14z', 'none', 'stroke="#2f7ed8"'),
+  'Emboss': rect(4, 4, 16, 16, '#aaa') + path('M2 2h20l-2 2H4v16l-2 2z', '#eee') + path('M22 2v20H2l2-2h16V4z', '#555'),
+  'Edge Detect': rect(2, 2, 20, 20, '#111') + path('M12 5l7 13H5z', 'none', 'stroke="#4df" stroke-width="2"'),
+  'Vignette': rect(2, 2, 20, 20, '#222') + ring(12, 12, 8, '#777', '') + ring(12, 12, 5, '#fff', '')
+};
+const SHADES = {
+  Hue: '#0ff,#00f,#f0f,#f00,#ff0,#0f0,#0ff',
+  Saturation: 'hsl(0,0%,55%),hsl(60,20%,52%),hsl(120,40%,50%),hsl(180,60%,50%),hsl(240,80%,55%),hsl(300,90%,52%),hsl(360,100%,50%)',
+  Lightness: '#000,#fff'
+};
+const BUTTONS = [
+  ['adjustButton', 'Adjustments', 'Adjust', ring(12, 12, 9, '#fff') + path('M12 3a9 9 0 0 1 0 18z', '#555')],
+  ['effectsButton', 'Effects', 'Effects', path('M9 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z', '#f5b921') + path('M18 13l1 3 3 1-3 1-1 3-1-3-3-1 3-1z', '#8e4fc4')]
+];
 export function createEffects({ editor, say, into }) {
-  const open = document.createElement('button'), box = document.createElement('dialog');
-  open.id = 'fxButton'; open.dataset.tip = 'Adjustments and effects';
-  open.setAttribute('aria-label', open.dataset.tip);
-  open.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span class="lbl">Effects</span>';
-  into.insertBefore(open, into.lastElementChild);
+  const box = document.createElement('dialog');
   box.id = 'fx';
-  box.innerHTML = '<select aria-label="Adjustment or effect"><option value="">Choose…</option>' + Object.entries(GROUPS).map(([group, list]) =>
-    `<optgroup label="${group}">${Object.keys(list).map(n => `<option>${n}</option>`).join('')}</optgroup>`).join('') +
-    '</select><div></div><p><button>Cancel</button><button>Apply</button></p>';
+  box.innerHTML = '<h3></h3><div class="fxgrid"></div><div></div><p><button>Cancel</button><button>Apply</button></p>';
   document.body.append(box);
-  const list = box.querySelector('select'), sliders = box.querySelector('div'), [no, yes] = box.querySelectorAll('button');
-  let job = null, waiting = 0;
-  const find = () => GROUPS.Adjustments[list.value] || GROUPS.Effects[list.value];
+  const title = box.querySelector('h3'), grid = box.querySelector('.fxgrid'), sliders = grid.nextElementSibling, [no, yes] = box.querySelectorAll('p button');
+  let job = null, waiting = 0, chosen = '';
+  const find = () => GROUPS.Adjustments[chosen] || GROUPS.Effects[chosen];
   const run = () => {
     waiting = 0;
     if (!job || !find()) return;
     const { data, width, height } = job.source;
-    const out = find()[1](data, width, height, [...sliders.querySelectorAll('input')].map(i => +i.value));
+    const out = find()[1](data, width, height, [...sliders.querySelectorAll('input[type=range]')].map(i => +i.value));
     editor.adjustShow(job, new ImageData(out, width, height));
   };
   const soon = () => { if (!waiting) waiting = setTimeout(run, 30); };
   const close = keep => {
     if (!job) return;
     clearTimeout(waiting); if (keep) run();
-    waiting = 0; editor.adjustEnd(job, keep && list.value); job = null; box.close();
+    waiting = 0; editor.adjustEnd(job, keep && chosen); job = null; box.close();
   };
-  open.onclick = () => {
-    job = editor.adjustStart();
-    if (!job) return say('Show the current layer first');
-    list.value = ''; sliders.replaceChildren(); yes.disabled = true; box.showModal();
-  };
-  list.onchange = () => {
-    sliders.innerHTML = (find()?.[0] || []).map(([label, min, max, start]) =>
-      `<label>${label} <output>${start}</output><input type="range" min="${min}" max="${max}" value="${start}"></label>`).join('');
-    for (const input of sliders.querySelectorAll('input')) input.oninput = () => { input.previousElementSibling.value = input.value; soon(); };
+  function row([label, min, max, start]) {
+    const el = document.createElement('div');
+    el.className = 'fxrow';
+    el.innerHTML = `<div><span>${label}</span><button class="step" aria-label="Decrease">−</button><input type="text" inputmode="${min < 0 ? 'text' : 'numeric'}" aria-label="${label}"><button class="step" aria-label="Increase">+</button></div>
+      <div><input type="range" min="${min}" max="${max}" aria-label="${label}"><button class="reset" aria-label="Reset ${label}">↺</button></div>`;
+    const [less, more, reset] = el.querySelectorAll('button'), [text, range] = el.querySelectorAll('input');
+    const set = v => {
+      const n = String(v).trim() === '' || !Number.isFinite(+v) ? +range.value : Math.max(min, Math.min(max, Math.round(+v)));
+      range.value = text.value = n; soon();
+    };
+    range.value = text.value = start;
+    if (SHADES[label]) { range.className = 'shade'; range.style.setProperty('--g', `linear-gradient(90deg,${SHADES[label]})`); }
+    range.oninput = () => set(range.value);
+    text.onchange = () => set(text.value);
+    less.onclick = () => set(+range.value - 1); more.onclick = () => set(+range.value + 1);
+    reset.onclick = () => set(start);
+    less.onmousedown = more.onmousedown = e => e.preventDefault(); // keeps the keyboard open
+    return el;
+  }
+  function choose(name) {
+    chosen = name;
+    for (const b of grid.children) b.setAttribute('aria-pressed', b.dataset.fx === name);
+    sliders.replaceChildren(...(find()?.[0] || []).map(row));
     yes.disabled = !find();
-    if (find()) soon(); else editor.adjustShow(job, job.source);
-  };
+    soon();
+  }
+  for (const [id, group, short, icon] of BUTTONS) {
+    const open = document.createElement('button');
+    open.id = id; open.dataset.tip = group; open.setAttribute('aria-label', group);
+    open.innerHTML = svg(icon) + `<span class="lbl">${short}</span>`;
+    into.append(open);
+    open.onclick = () => {
+      job = editor.adjustStart();
+      if (!job) return say('Show the current layer first');
+      title.textContent = group;
+      grid.replaceChildren(...Object.keys(GROUPS[group]).map(name => {
+        const b = document.createElement('button');
+        b.dataset.fx = name; b.innerHTML = svg(ICON[name]) + `<span>${name}</span>`;
+        b.onclick = () => choose(name);
+        return b;
+      }));
+      choose(''); box.showModal();
+    };
+  }
   no.onclick = () => close(false); yes.onclick = () => close(true);
   box.addEventListener('cancel', e => { e.preventDefault(); close(false); });
   // Shortcuts such as undo wait until the box is closed.

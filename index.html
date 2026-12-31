@@ -317,14 +317,27 @@ body:has(#press:not([hidden])) #quick>div{bottom:90px}
 html.dark #panelToggle{background:#7d7d7d}
 #edge:has(+aside[hidden]){width:0;border:0;background:none}
 #edge:has(+aside[hidden]) #panelToggle{left:-20px;opacity:.45}
-#fx{width:min(300px,90vw);margin:auto 12px 64px auto;padding:12px;border:1px solid #888;border-radius:10px;background:#333;color:#eee}
+#fx{box-sizing:border-box;width:min(320px,94vw);max-height:calc(100% - 24px);overflow:auto;margin:12px 12px auto auto;padding:12px;border:1px solid #888;border-radius:10px;background:#333;color:#eee}
 html:not(.dark) #fx{background:#fff;color:#111}
 #fx::backdrop{background:transparent}
-#fx select{width:100%;min-height:40px}
-#fx label{display:flex;flex-wrap:wrap;justify-content:space-between;margin-top:8px}
-#fx input[type=range]{width:100%}
+#fx h3{margin:0 0 8px}
+.fxgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.fxgrid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;padding:4px 2px;font-size:11px;line-height:1.15}
+.fxrow{margin-top:10px}
+.fxrow>div{display:flex;align-items:center;gap:6px}
+.fxrow span{flex:1}
+.fxrow button{min-width:0;width:36px;min-height:36px;padding:0;justify-content:center}
+.fxrow input[type=text]{width:56px;min-height:32px;font-size:16px;text-align:right;-webkit-user-select:text;user-select:text}
+#fx input[type=range]{flex:1;width:0;min-width:0}
+#fx .shade::-webkit-slider-runnable-track{background:var(--g);box-shadow:inset 0 0 0 1px #8888}
+#fx .shade::-moz-range-track{background:var(--g);box-shadow:inset 0 0 0 1px #8888}
 #fx p{display:flex;justify-content:flex-end;gap:8px;margin:12px 0 0}
 #fx button:disabled{opacity:.4}
+/* Header icons: Adjustments and Effects sit in a second row below Colors. */
+#winIcons{display:grid;grid-template-columns:repeat(4,auto);align-items:start}
+#cogColumn{display:contents}
+#setButton{grid-area:1/4}#darkButton{grid-area:2/4}
+#adjustButton{grid-area:2/1}#effectsButton{grid-area:2/2}
 </style></head><body>
 <header>
 <div class="group"><button id="new">New</button><button id="open">Open</button><button id="save">Save</button>
@@ -358,7 +371,7 @@ html:not(.dark) #fx{background:#fff;color:#111}
 <div id="setWin" hidden><div class="set"><label><input id="finger" type="checkbox" checked> Finger draws</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, both your finger and Pencil draw. When off, only the Pencil or trackpad draws. Turn it off if your resting hand leaves marks.</p><div class="set"><label><input id="keepZoom" type="checkbox"> Keep zoom</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, your zoom and position stay the same after rotating, switching apps or closing. When off, the whole picture is fitted again.</p><div class="set"><label><input id="snapCursor" type="checkbox"> Push pencil jumps by pixel</label><button class="help" aria-label="More information">?</button></div><p hidden>When off, the Push pencil glides smoothly and paints the pixel under its tip. When on, it jumps from one pixel to the next.</p><hr><div class="set"><label><input id="movable" type="checkbox"> Move, resize and rotate with Select</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, a selection gets handles as soon as you lift. Drag inside the box to move it, or outside it to start a new selection. When off, use the Move tool.</p><div class="set"><label><input id="anywhere" type="checkbox"> Deselect by tapping the canvas too</label><button class="help" aria-label="More information">?</button></div><p hidden>When off, only the gray space deselects: around the canvas or between the toolbar buttons. When on, with Select or Move, a tap outside the selection box also deselects, even on the canvas.</p><div class="set"><label><input id="dark" type="checkbox"> Dark mode</label><button class="help" aria-label="More information">?</button></div><p hidden>Switches from the light Paint.NET-style look to the dark one.</p><div class="set"><span>Buttons</span><span class="split" data-title=""><button></button><span class="arrow">▾<select id="style"><option value="icons">Icons only</option><option value="both">Icons and labels</option><option value="text">Text only</option></select></span></span></div><div class="set"><label>Grid size <select id="gridSetting"><option value="1">1 × 1</option><option value="5">5 × 5</option><option value="10">10 × 10</option><option value="20">20 × 20</option><option value="50">50 × 50</option></select></label></div><button id="restore">Restore defaults</button></div>
 <button id="press" hidden aria-label="Push to draw"></button>
 <div id="quick"><div><button id="quickUndo" aria-label="Undo"></button><button id="quickRedo" aria-label="Redo"></button></div></div>
-<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="foot"><span id="status">Ready</span> · paint-web v41 · <span id="offline">Preparing offline copy…</span></span></footer>
+<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="foot"><span id="status">Ready</span> · paint-web v42 · <span id="offline">Preparing offline copy…</span></span></footer>
 <script type="module" src="app.js"></script>
 <script type="module" src="sharp.js"></script>
 </body></html>

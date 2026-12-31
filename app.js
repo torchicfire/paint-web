@@ -24,6 +24,7 @@ function allowed(target) {
   const box = typingIn();
   if (target === box) return true;
   // While typing a size: the other size box, plus, minus and the aspect ratio box still work.
+  if (box.closest('#fx')) return !!target.closest('#fx input[type=range],#fx input[type=text],#fx .step');
   // While typing a color value: sliders, -/+, the wheel and swatches still work.
   if (box.closest('#colorWin')) return !!target.closest('#colorWin input[type=range],#colorWin input[type=text],#colorWin .val button,#wheel,#swatches');
   return ['newW', 'newH'].includes(box.id) && (!!target.closest('#newW,#newH,[data-step]') || $('lock').parentElement.contains(target));
