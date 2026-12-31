@@ -1,12 +1,12 @@
 // Grid, rulers and the on-screen Push button.
 import { svg } from './icons.js';
-export function createAids({ editor, main, stage, hit, say, pickTool, paint }) {
+export function createAids({ editor, main, stage, hit, say, pickTool, paint, pan }) {
   const $ = id => document.getElementById(id), on = id => localStorage.getItem('paint-' + id) === 'yes';
   const make = (tag, id, parent) => { const el = document.createElement(tag); el.id = id; el.hidden = true; parent.append(el); return el; };
   const grid = make('div', 'grid', stage), top = make('canvas', 'rulerTop', main), left = make('canvas', 'rulerLeft', main);
   const markX = make('i', 'markX', main), markY = make('i', 'markY', main), cross = make('i', 'cross', stage);
   let showGrid = on('grid'), showRulers = on('rulers'), art = false, size = +localStorage.getItem('paint-gridsize') || 1;
-  let cx = 0, cy = 0, drawing = false;
+  let cx = 0, cy = 0, drawing = false, moved = false, ctrl = false;
   const geometry = () => { const s = stage.getBoundingClientRect(), m = main.getBoundingClientRect(); return { z: s.width / hit.width || 1, x: s.left - m.left, y: s.top - m.top, m }; };
   function ruler(canvas, length, origin, z, pixels, across) {
     canvas.width = across ? length : 20; canvas.height = across ? 20 : length;
@@ -56,12 +56,35 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint }) {
   press.innerHTML = svg('artButton').replaceAll('ic-push', 'ic-push2') + '<b>Push</b>';
   const dot = () => { paint({ x: Math.floor(cx) + 0.5, y: Math.floor(cy) + 0.5, pressure: 1 }); };
   $('artButton').onclick = () => {
-    art = !art; $('artButton').setAttribute('aria-pressed', art); press.hidden = !art;
-    if (art) { cx = hit.width / 2; cy = hit.height / 2; say('Swipe to move, hold Push to paint'); }
+    stop(); art = !art; $('artButton').setAttribute('aria-pressed', art); press.hidden = !art;
+    if (art) { const g = geometry(), within = (v, size) => Math.max(0, Math.min(size - 1, Math.floor(v)));
+      cx = within((main.clientWidth / 2 - g.x) / g.z, hit.width); cy = within((main.clientHeight / 2 - g.y) / g.z, hit.height); say('Swipe to move, hold Push to paint'); }
     update();
   };
-  press.onpointerdown = e => { e.stopPropagation(); press.setPointerCapture(e.pointerId); drawing = true; dot(); };
-  press.onpointerup = press.onpointercancel = () => { if (drawing) editor.end(); drawing = false; };
+  // Move the view so the crosshair never slips off screen or under the Push button.
+  function follow() {
+    const { z, x, y } = geometry(), px = x + (cx + 0.5) * z, py = y + (cy + 0.5) * z;
+    const side = Math.min(70, main.clientWidth / 4), low = press.offsetHeight + 50;
+    const dx = px < side ? side - px : Math.min(0, main.clientWidth - side - px);
+    const dy = py < 70 ? 70 - py : Math.min(0, main.clientHeight - low - py);
+    if (dx || dy) pan(dx, dy);
+  }
+  const start = () => { if (drawing) return; follow(); drawing = true; moved = false; press.setAttribute('aria-pressed', true); dot(); };
+  const stop = (undo) => {
+    if (!drawing) return;
+    drawing = false; press.setAttribute('aria-pressed', false);
+    undo === true ? editor.cancel() : editor.end();
+  };
+  press.onpointerdown = e => { e.stopPropagation(); press.setPointerCapture(e.pointerId); start(); };
+  press.onpointerup = press.onpointercancel = () => stop();
+  // Holding Control is the same as holding Push.
+  addEventListener('keydown', e => {
+    if (e.key === 'Control') {
+      if (art && !e.repeat && !document.activeElement?.matches('input[type=text],textarea')) { ctrl = true; start(); }
+    } else if (ctrl) { ctrl = false; stop(!moved); } // a shortcut such as Ctrl+Z: take back the dot
+  }, true);
+  addEventListener('keyup', e => { if (e.key === 'Control' && ctrl) { ctrl = false; stop(); } }, true);
+  addEventListener('blur', () => { ctrl = false; stop(); });
   press.oncontextmenu = e => e.preventDefault();
   let finger = null;
   main.addEventListener('pointerdown', e => { if (art) finger = finger ? null : { id: e.pointerId, x: e.clientX, y: e.clientY }; });
@@ -70,12 +93,12 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint }) {
     const { z } = geometry();
     cx = Math.max(0, Math.min(hit.width - 1, cx + (e.clientX - finger.x) / z)); cy = Math.max(0, Math.min(hit.height - 1, cy + (e.clientY - finger.y) / z));
     finger.x = e.clientX; finger.y = e.clientY;
-    mark(cx, cy); if (drawing) dot(); update();
+    if (drawing) { moved = true; dot(); } follow(); mark(cx, cy); update();
   });
   for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { if (finger?.id === e.pointerId) finger = null; });
   function off() {
     if (!art) return;
-    art = false; $('artButton').setAttribute('aria-pressed', false); press.hidden = true; update();
+    stop(); art = false; $('artButton').setAttribute('aria-pressed', false); press.hidden = true; update();
   }
   return { update, off, get art() { return art; } };
 }

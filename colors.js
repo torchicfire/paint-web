@@ -117,7 +117,7 @@ export function createColors(say) {
   };
   $('colorWin').addEventListener('keydown', e => e.stopPropagation());
   $('swap').onclick = swap;
-  $('moreColor').onclick = () => { $('more').hidden = !$('more').hidden; $('moreColor').textContent = $('more').hidden ? '▾' : '▴'; $('moreColor').setAttribute('aria-label', $('more').hidden ? 'More' : 'Less'); };
+  $('moreColor').onclick = () => { $('more').hidden = !$('more').hidden; $('moreColor').classList.toggle('open', !$('more').hidden); $('moreColor').setAttribute('aria-label', $('more').hidden ? 'More' : 'Less'); };
   // The first 8 show in one row; the arrow opens the rest.
   for (const hex of ['#000000', '#ffffff', '#ff0000', '#ff8000', '#ffff00', '#00ff00', '#0000ff', '#8000ff',
     '#404040', '#808080', '#804000', '#80ff00', '#00ffff', '#0080ff', '#ff00ff', '#ff0080']) {

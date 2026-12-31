@@ -186,7 +186,7 @@ visualViewport?.addEventListener('resize', () => {
 });
 // Small "i" buttons that explain the toolbar options.
 const HELP = {
-  artButton: 'Push button, for exact drawing with Brush or Pencil. 1. Turn it on. 2. Swipe on the picture to move the small crosshair. 3. Hold Push to paint under the crosshair. To draw a line, keep holding Push and swipe with another finger. Tap the toolbar button again to turn it off.',
+  artButton: 'Push button, for exact drawing with Brush or Pencil. 1. Turn it on. 2. Swipe on the picture to move the small crosshair. 3. Hold Push to paint under the crosshair. To draw a line, keep holding Push and swipe with another finger. With a keyboard, holding Control works the same as holding Push. Tap the toolbar button again to turn it off.',
   helpClone: 'Clone Stamp copies one part of the picture onto another, for example to cover a mark. Tap once to set the spot to copy from, then paint somewhere else. Use Set source to choose a new spot.',
   helpRecolor: 'Recolor swaps one color for another and leaves the rest alone. Pick the new color as your main color, then start painting on the color you want to replace. Tolerance sets how close colors must be.',
   tolerance: 'Tolerance: how different a color can be and still be included by Fill or Magic Wand. Low means only very similar colors.',
@@ -309,7 +309,7 @@ const icons = document.createElement('div'); icons.id = 'winIcons';
 icons.append($('colorMore'), $('histButton'), $('editButton'), $('setButton'));
 document.querySelector('header').append(icons);
 new ResizeObserver(() => document.querySelector('header').style.paddingRight = icons.offsetWidth + 16 + 'px').observe(icons);
-aids = createAids({ editor, main, stage, hit, say, pickTool,
+aids = createAids({ editor, main, stage, hit, say, pickTool, pan: (x, y) => view.pan(x, y),
   paint: p => editor.add(p, $('color').value, +size.value, tool, colors.alpha(), {}) });
 pickTool(tool);
 lines = createLines({ editor, stage, hit, say, colors });
