@@ -212,7 +212,7 @@ const edits = createEditPanel(editor, hit, say, floating);
 // Tool options get their own row of fixed height. Tolerance always sits first.
 const optionBar = document.createElement('div');
 optionBar.id = 'options'; document.querySelector('header').after(optionBar);
-optionBar.append($('tolWrap'), $('shape').closest('.split'), $('outlineOnly').parentElement, $('all'), $('none'), $('after').closest('.split'));
+optionBar.append($('shape').closest('.split'), $('outlineOnly').parentElement, $('all'), $('none'), $('after').closest('.split'), $('tolWrap'));
 const extras = createExtras(editor, colors, say, floating);
 optionBar.append($('extraOptions'));
 const toolButtons = document.querySelectorAll('[data-tool]');
@@ -308,6 +308,33 @@ for (const id of ['form', 'paintStyle', 'grad', 'font', 'lineType', 'lineStyle']
 const icons = document.createElement('div'); icons.id = 'winIcons';
 icons.append($('colorMore'), $('histButton'), $('editButton'), $('setButton'));
 document.querySelector('header').append(icons);
+// Dark mode switch under the Settings cog.
+const column = document.createElement('div'), night = document.createElement('button');
+column.id = 'cogColumn'; night.id = 'darkButton'; column.append($('setButton'), night); icons.append(column);
+const face = () => {
+  const dark = $('dark').checked;
+  night.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${dark
+    ? '<circle cx="12" cy="12" r="4.5" fill="#f7cf2e" stroke="#e8a623"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="#e8a623"/>'
+    : '<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z" fill="#8e9fd6" stroke="#4b5a94"/>'}</svg>`;
+  night.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+};
+const applyDark = $('dark').onchange;
+$('dark').onchange = () => { applyDark(); face(); };
+night.onclick = () => { $('dark').checked = !$('dark').checked; $('dark').onchange(); };
+face();
+new ResizeObserver(() => document.querySelector('header').style.minHeight = icons.offsetHeight + 'px').observe(icons);
+// Tool icons beside the settings that belong to one tool.
+for (const [id, names] of [['movable', ['select']], ['anywhere', ['select', 'move']], ['snapCursor', ['artButton']], ['gridSetting', ['gridButton']]]) {
+  const mark = `<span class="seticon">${names.map(n => svg(n).replaceAll('ic-push', 'ic-push3')).join('')}</span>`;
+  if (id === 'gridSetting') $(id).parentElement.insertAdjacentHTML('afterbegin', mark);
+  else $(id).insertAdjacentHTML('afterend', mark);
+}
+// Second Undo/Redo above the zoom buttons: they press the main ones.
+for (const [quick, main_] of [['quickUndo', 'undo'], ['quickRedo', 'redo']]) {
+  const b = $(quick), source = $(main_), match = () => b.setAttribute('aria-disabled', source.getAttribute('aria-disabled'));
+  b.innerHTML = svg(main_); b.onclick = () => source.click();
+  new MutationObserver(match).observe(source, { attributes: true }); match();
+}
 new ResizeObserver(() => document.querySelector('header').style.paddingRight = icons.offsetWidth + 16 + 'px').observe(icons);
 aids = createAids({ editor, main, stage, hit, say, pickTool, pan: (x, y) => view.pan(x, y),
   paint: p => editor.add(p, $('color').value, +size.value, tool, colors.alpha(), {}) });
