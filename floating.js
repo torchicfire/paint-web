@@ -36,21 +36,31 @@ export function createFloating(editor, stage, hit, say) {
     box.onpointerup = box.onpointercancel = () => box.onpointermove = null;
   };
   $('placeIt').onclick = place; $('dropIt').onclick = close;
-  // Tapping elsewhere places it. Two-finger zoom and pan do not.
+  // Only a tap on the grey area sets it down (or Place, or Return). Tools and windows leave it alone.
   addEventListener('pointerdown', e => {
-    if (!item || box.contains(e.target) || bar.contains(e.target)) return;
-    if (!e.target.closest('main')) return place();
-    tap = tap ? null : e;
+    if (!item || !e.target.closest('main') || box.contains(e.target) || bar.contains(e.target)) return;
+    tap = tap ? null : e; // a second finger means zooming
   }, true);
   addEventListener('pointerup', e => {
-    if (tap && e.pointerId === tap.pointerId && Math.hypot(e.clientX - tap.clientX, e.clientY - tap.clientY) < 8) place();
+    if (item && tap && e.pointerId === tap.pointerId && Math.hypot(e.clientX - tap.clientX, e.clientY - tap.clientY) < 8) {
+      const r = stage.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) place();
+      else say('Tap the grey area or Place to set the picture down');
+    }
     tap = null;
+  }, true);
+  // Actions that change or save the picture include it first. Undo discards it.
+  addEventListener('click', e => {
+    if (!item) return;
+    if (e.target.closest('#undo')) { e.stopPropagation(); close(); }
+    else if (e.target.closest('#save,#new,#open,#copy,#cut,#crop,#resize,#canvasSize,#turnImage button,#turnLayer button')) place();
   }, true);
   addEventListener('keydown', e => {
     if (!item) return;
-    if (e.key === 'Escape') close(); else if (e.key === 'Enter' || e.metaKey || e.ctrlKey) place();
+    const key = e.key.toLowerCase(), command = e.metaKey || e.ctrlKey;
+    if (key === 'escape' || (command && key === 'z')) { e.preventDefault(); e.stopImmediatePropagation(); close(); }
+    else if (key === 'enter' || (command && 'cxsnov'.includes(key))) place();
   }, true);
-  addEventListener('visibilitychange', () => { if (document.hidden) place(); });
   return {
     start(image, x, y) {
       place();

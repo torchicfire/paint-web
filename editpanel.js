@@ -11,17 +11,48 @@ export function createEditPanel(editor, hit, say, floating) {
   $('unit').onchange = fill;
   win.onkeydown = e => e.stopPropagation();
 
-  // Drag the title to move the window, or the corner to resize it.
+  // Drag the title to move, or the top-left corner to resize. It stays anchored from the bottom right.
+  const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
   const grab = (handle, apply) => handle.onpointerdown = e => {
-    if (e.target.closest('button')) return;
-    handle.setPointerCapture(e.pointerId);
-    const b = { x: win.offsetLeft, y: win.offsetTop, w: win.offsetWidth, h: win.offsetHeight };
+    if (e.target.closest('button') || win.classList.contains('docked')) return;
+    e.stopPropagation(); handle.setPointerCapture(e.pointerId);
+    const w = win.offsetWidth, h = win.offsetHeight;
+    const b = { w, h, r: innerWidth - win.offsetLeft - w, b: innerHeight - win.offsetTop - h };
     handle.onpointermove = m => apply(b, m.clientX - e.clientX, m.clientY - e.clientY);
     handle.onpointerup = handle.onpointercancel = () => handle.onpointermove = null;
   };
-  const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
-  grab($('editTitle'), (b, x, y) => { win.style.left = clamp(b.x + x, 0, innerWidth - 100) + 'px'; win.style.top = clamp(b.y + y, 0, innerHeight - 60) + 'px'; });
-  grab($('editGrip'), (b, x, y) => { win.style.width = clamp(b.w + x, 280, innerWidth - b.x) + 'px'; win.style.height = clamp(b.h + y, 180, innerHeight - b.y) + 'px'; });
+  grab($('editTitle'), (b, x, y) => { win.style.right = clamp(b.r - x, 0, innerWidth - b.w) + 'px'; win.style.bottom = clamp(b.b - y, 0, innerHeight - b.h) + 'px'; });
+  grab($('editGrip'), (b, x, y) => { win.style.width = clamp(b.w - x, 260, innerWidth - b.r) + 'px'; win.style.height = clamp(b.h - y, 160, innerHeight - b.b) + 'px'; });
+
+  // Merge puts this window inside the Layers panel. Pop out floats it again.
+  function dock(on) {
+    win.classList.toggle('docked', on);
+    (on ? $('panel') : document.body).append(win);
+    $('editDock').textContent = on ? 'Pop out' : 'Merge';
+    localStorage.setItem('paint-edit-docked', on ? 'yes' : 'no');
+  }
+  $('editDock').onclick = () => { if ($('panel').hidden) return say('Open the Layers panel first'); dock(!win.classList.contains('docked')); };
+  dock(localStorage.getItem('paint-edit-docked') === 'yes');
+  $('editButton').addEventListener('click', () => { if (win.classList.contains('docked') && $('panel').hidden) { dock(false); win.hidden = false; } });
+
+  // Scroll by hand so there is no empty space or bounce at the ends.
+  const content = win.querySelector('.content');
+  let dragged = false;
+  content.addEventListener('pointerdown', e => {
+    dragged = false;
+    if (e.pointerType === 'mouse' || win.classList.contains('docked') || e.target.closest('input,select,[data-step]')) return;
+    let y = e.clientY;
+    const move = m => {
+      if (m.pointerId !== e.pointerId || (!dragged && Math.abs(m.clientY - e.clientY) < 8)) return;
+      dragged = true; content.scrollTop -= m.clientY - y; y = m.clientY;
+    };
+    const stop = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', stop); removeEventListener('pointercancel', stop); };
+    addEventListener('pointermove', move); addEventListener('pointerup', stop); addEventListener('pointercancel', stop);
+  });
+  content.addEventListener('click', e => { if (dragged) { dragged = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  content.addEventListener('wheel', e => {
+    if (!win.classList.contains('docked')) { e.preventDefault(); content.scrollTop += e.deltaY; }
+  }, { passive: false });
 
   const actions = {
     async copy() {
@@ -56,8 +87,8 @@ export function createEditPanel(editor, hit, say, floating) {
 
   // The same turn buttons for the whole image and for one layer.
   for (const [where, turn] of [['turnImage', k => editor.turn(k)], ['turnLayer', k => editor.turnLayer(k)]])
-    for (const [kind, text] of [['left', '↺ 90°'], ['right', '↻ 90°'], ['half', '180°'], ['flipx', 'Flip ↔'], ['flipy', 'Flip ↕']]) {
-      const b = document.createElement('button'); b.textContent = text; b.onclick = () => { turn(kind); fill(); }; $(where).append(b);
+    for (const [kind, text] of [['left', '↺ 90°'], ['right', '↻ 90°'], ['half', '180°'], ['flipx', 'Flip <svg width="18" height="18" viewBox="0 0 18 18" style="transform:rotate(0deg)"><path d="M1 9h16M5 5L1 9l4 4M13 5l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg>'], ['flipy', 'Flip <svg width="18" height="18" viewBox="0 0 18 18" style="transform:rotate(90deg)"><path d="M1 9h16M5 5L1 9l4 4M13 5l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg>']]) {
+      const b = document.createElement('button'); b.innerHTML = text; b.onclick = () => { turn(kind); fill(); }; $(where).append(b);
     }
   $('crop').onclick = () => { if (!editor.crop()) say('Select an area first'); fill(); };
 
@@ -68,13 +99,18 @@ export function createEditPanel(editor, hit, say, floating) {
     $(other).value = Math.round($(id).value * ratio * 100) / 100 || '';
   };
   $('newW').oninput = () => match('newW'); $('newH').oninput = () => match('newH');
-  // Plus and minus: tap for one step, hold to keep going.
+  // One pair of plus and minus buttons. "Steps of" switches between fine and fast.
+  let fast = true;
+  const step = () => STEP[$('unit').value] / (fast ? 1 : 10);
+  const showStep = () => $('stepSize').textContent = 'Steps of ' + step();
+  $('stepSize').onclick = () => { fast = !fast; showStep(); };
+  $('unit').addEventListener('change', showStep); showStep();
   for (const b of win.querySelectorAll('[data-step]')) {
     let wait, repeat;
     const stop = () => { clearTimeout(wait); clearInterval(repeat); };
     const once = () => {
       const [id, way] = b.dataset.step.split(':');
-      $(id).value = Math.max(0, Math.round((+$(id).value + way * STEP[$('unit').value]) * 100) / 100); match(id);
+      $(id).value = Math.max(0, Math.round((+$(id).value + way * step()) * 100) / 100); match(id);
     };
     b.onpointerdown = () => { stop(); once(); wait = setTimeout(() => repeat = setInterval(once, 70), 350); };
     b.onpointerup = b.onpointercancel = b.onpointerleave = stop;

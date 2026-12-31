@@ -19,7 +19,9 @@
 - Tab icon, quicker long press, slimmer handle, "After click" button, Edit window:
   copy/cut/paste, crop, rotate, flip, resize, canvas size (confirmed on device).
 - Split buttons, floating paste (resize, rotate, move), paste dialog, movable Edit
-  window, units, layer-only rotate/flip, Layers title (waiting for device test).
+  window, units, layer-only rotate/flip, Layers title (confirmed on device).
+- Paste stays selected until a grey-area tap, fixed tool options row, Edit window
+  bottom right with Merge / Pop out, step switch, no-bounce scroll (waiting for device test).
 ## Broken
 - No add/subtract selection yet. Pixels moved off the page are cut off. or limited
 - Saved PNGs are flat. Layers survive only in the recovery copy.

@@ -100,13 +100,18 @@ input = attachInput(hit, {
 });
 
 const edits = createEditPanel(editor, hit, say, createFloating(editor, stage, hit, say));
+// Tool options get their own row of fixed height. Tolerance always sits first.
+const optionBar = document.createElement('div');
+optionBar.id = 'options'; document.querySelector('header').after(optionBar);
+optionBar.append($('tolWrap'), $('shape').closest('.split'), $('outlineOnly').parentElement, $('all'), $('none'), $('after').closest('.split'));
 const toolButtons = document.querySelectorAll('[data-tool]');
 function pickTool(next) {
   if (next !== tool && tool !== 'picker') previous = tool;
   tool = next;
   document.querySelectorAll('[data-for]').forEach(el => el.hidden = !el.dataset.for.split(' ').includes(tool));
   labels();
-  $('tolWrap').hidden = !(tool === 'fill' || (tool === 'select' && $('shape').value === 'wand'));
+  $('tolWrap').hidden = !(tool === 'fill' || tool === 'select');
+  $('tolWrap').style.visibility = tool === 'select' && $('shape').value !== 'wand' ? 'hidden' : '';
   toolButtons.forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool));
   size.parentElement.style.opacity = tool === 'brush' || tool === 'eraser' ? 1 : 0.35; // the pencil is always 1 pixel
 }

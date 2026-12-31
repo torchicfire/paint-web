@@ -63,11 +63,10 @@ h4{margin:6px 0}
 .split button{background:none;border-radius:0}
 .arrow{position:relative;display:flex;align-items:center;padding:0 12px;border-left:1px solid #4a9eff}
 .arrow select{position:absolute;inset:0;width:100%;opacity:0}
-#editWin{display:flex;flex-direction:column;top:90px;bottom:auto;width:340px;height:440px;max-height:none;padding:0;overflow:hidden}
+#editWin{display:flex;flex-direction:column;left:auto;right:8px;top:auto;bottom:64px;width:300px;height:360px;max-height:none;padding:0;overflow:hidden}
 #editTitle{display:flex;justify-content:space-between;align-items:center;padding:0 4px 0 12px;background:#2b2b2b;cursor:move;touch-action:none}
 #editWin>.content{display:block;flex:1;overflow:auto;padding:10px;margin:0}
 .content>div{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
-#editGrip{position:absolute;right:0;bottom:0;width:32px;height:32px;text-align:right;line-height:40px;color:#aaa;touch-action:none}
 #editWin>#editTitle{margin:0}
 #ask{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#0008}
 #ask>div{max-width:320px;padding:16px;background:#3a3a3a;border-radius:14px;display:flex;flex-direction:column;gap:8px}
@@ -82,6 +81,20 @@ h4{margin:6px 0}
 .knob{left:calc(50% - 17px * var(--k));top:calc(-60px * var(--k))}
 .mover{left:calc(100% + 14px * var(--k));top:calc(100% + 14px * var(--k));border-radius:calc(6px * var(--k))}
 #floatBar{position:absolute;z-index:3;left:8px;bottom:8px;display:flex;gap:8px}
+#options{display:flex;flex:none;align-items:center;gap:8px;height:52px;padding:0 10px;overflow-x:auto;white-space:nowrap}
+#options>*{flex:none}
+.split button{white-space:nowrap}
+.split[data-for=select] button{width:130px}
+.split[data-for=picker] button{width:220px}
+#editTitle span{flex:1}
+#editTitle{gap:8px}
+#editGrip{font-style:normal;width:32px;height:44px;line-height:32px;margin-left:-10px;color:#aaa;cursor:nwse-resize;touch-action:none}
+.content>div{align-items:center}
+#editWin input[type=number]{width:70px}
+#editWin:not(.docked) .content,#editWin:not(.docked) .content *{touch-action:none}
+#editWin.docked{position:static;width:100%;height:auto;flex:none;box-shadow:none;margin:10px 0 0}
+#editWin.docked>.content{overflow:visible;padding:6px}
+#editWin.docked #editGrip{display:none}
 </style></head><body>
 <header>
 <div class="group"><button id="new">New</button><button id="open">Open</button><button id="save">Save</button>
@@ -104,15 +117,15 @@ h4{margin:6px 0}
 </aside></div>
 <div id="colorWin" hidden><div><label>Second <input id="color2" type="color" value="#ffffff"></label><button id="swap">Swap</button><input id="hex" type="text" aria-label="Hex code"></div>
 <div><label>Opacity <input id="alpha" type="range" min="1" max="100" value="100"></label></div><div id="swatches"></div></div>
-<div id="editWin" hidden><div id="editTitle"><b>Edit</b><button id="editClose" aria-label="Close">✕</button></div><div class="content">
+<div id="editWin" hidden><div id="editTitle"><i id="editGrip">◤</i><b>Edit</b><span></span><button id="editDock">Merge</button><button id="editClose" aria-label="Close">✕</button></div><div class="content">
 <div><button id="copy">Copy</button><button id="cut">Cut</button><button id="paste">Paste</button><button id="crop">Crop to selection</button></div>
-<h4>Whole image</h4><div id="turnImage"></div><h4>Selected layer only</h4><div id="turnLayer"></div>
-<h4>Size</h4><div><label>Width <button data-step="newW:-1">−</button><input id="newW" type="number" inputmode="decimal"><button data-step="newW:1">+</button></label>
-<label>Height <button data-step="newH:-1">−</button><input id="newH" type="number" inputmode="decimal"><button data-step="newH:1">+</button></label>
-<label>Units <select id="unit"><option value="px">pixels</option><option value="in">inches</option><option value="cm">cm</option></select></label>
+<h4>Image</h4><div id="turnImage"></div><h4>Layers</h4><div id="turnLayer"></div>
+<h4>Size</h4><div>Width <button data-step="newW:-1">−</button><input id="newW" type="number" inputmode="decimal"><button data-step="newW:1">+</button></div>
+<div>Height <button data-step="newH:-1">−</button><input id="newH" type="number" inputmode="decimal"><button data-step="newH:1">+</button></div>
+<div><button id="stepSize"></button><label>Units <select id="unit"><option value="px">pixels</option><option value="in">inches</option><option value="cm">cm</option></select></label>
 <label><input id="lock" type="checkbox" checked> Maintain aspect ratio</label></div>
-<div><button id="resize">Resize picture</button><button id="canvasSize">Canvas size</button></div></div><div id="editGrip">◢</div></div>
-<div id="ask" hidden><div><p>The pasted image is larger than the canvas size. Expand the canvas?</p><button id="askOk"><b>OK</b></button><button id="askKeep">Keep canvas size</button><button id="askCancel">Cancel</button></div></div>
-<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · Edit 2 · <span id="offline">Preparing offline copy…</span></footer>
+<div><button id="resize">Resize Image</button><button id="canvasSize">Canvas Size</button></div></div></div>
+<div id="ask" hidden><div><p>The pasted image is larger than the canvas size. What do you want to do?</p><button id="askOk">Expand canvas</button><button id="askKeep">Keep canvas size</button><button id="askCancel">Cancel</button></div></div>
+<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · Edit 3 · <span id="offline">Preparing offline copy…</span></footer>
 <script type="module" src="app.js"></script>
 </body></html>
