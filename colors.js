@@ -1,7 +1,16 @@
 // The color window: second color, swap, hex code, opacity and palette.
 import { makeWindow } from './windows.js';
 export function createColors(say) {
-  makeWindow(document.getElementById('colorWin'), document.getElementById('colorMore'), false, say);
+  const win = document.getElementById('colorWin'), open = document.getElementById('colorMore');
+  makeWindow(win, open, true, say);
+  // When it first floats, make it just tall enough for the whole first row of colors.
+  const fit = () => {
+    const first = document.querySelector('#swatches button');
+    if (win.hidden || win.style.height || win.classList.contains('docked') || !first) return;
+    win.style.height = Math.ceil(first.getBoundingClientRect().bottom - win.getBoundingClientRect().top) + 10 + 'px';
+  };
+  for (const el of [open, win.querySelector('.dock')]) el.addEventListener('click', fit);
+  requestAnimationFrame(fit);
   const $ = id => document.getElementById(id);
   const set = hex => { $('color').value = hex; $('hex').value = hex; };
   const swap = () => { const a = $('color').value; set($('color2').value); $('color2').value = a; };

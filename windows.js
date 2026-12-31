@@ -14,7 +14,7 @@ function arrange() {
 }
 export function makeWindow(win, button, startDocked, say) {
   const q = s => win.querySelector(s);
-  const key = 'paint-dock2-' + win.id;
+  const key = 'paint-dock2-' + win.id + (win.id === 'colorWin' ? '-b' : '');
   const icon = d => `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="${d}"/></svg>`;
   function dock(on) {
     win.classList.toggle('docked', on);
