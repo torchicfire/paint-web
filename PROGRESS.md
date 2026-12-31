@@ -29,8 +29,11 @@
 - Edit merged by default, locked steps add equally, bigger cog, settings drop down with
   help, deselect on gray space only (setting for canvas), window order (changes requested).
 - 70 ms long press, size box cursor and alignment, unit drop down, setting markers,
-  American spelling, bigger sliders, Colors window (waiting for device test).
+  American spelling, bigger sliders, Colors window (changes requested).
+- Movable and reorderable windows, layer swipe fix, restore defaults, keyboard fixes,
+  one-line Colors window (waiting for device test).
 ## Broken
+- Sometimes a button does not respond for a while (cause not confirmed).
 - No add/subtract selection yet. Pixels moved off the page are cut off. or limited
 - Saved PNGs are flat. Layers survive only in the recovery copy.
 - Blend modes missing: Reflect, Glow, Negation, Xor.
@@ -39,6 +42,7 @@
 - Save makes a new PNG copy; it does not overwrite the original.
 - Undo history is lost when the app closes.
 ## Next
+- Later (requested): several pictures open at once in tabs, like Paint.NET.
 - Stage 5: add missing features one at a time, starting with layers.
 - Stage 6: plugins.
 ## Rules

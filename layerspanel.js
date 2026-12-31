@@ -1,4 +1,5 @@
 // The Layers side panel: list, drag to reorder, rename, resize and collapse.
+import { HOLD } from './windows.js';
 export function createLayersPanel(editor, say) {
   const $ = id => document.getElementById(id);
   const list = $('layerList'), panel = $('panel'), edge = $('edge'), toggle = $('panelToggle');
@@ -52,7 +53,7 @@ export function createLayersPanel(editor, say) {
         if (down.pointerType === 'mouse') go(); else quit(); // a moving finger is scrolling
       };
       if (down.target === grip) return go();
-      timer = setTimeout(go, 70);
+      timer = setTimeout(go, HOLD);
       addEventListener('pointermove', moved); events.forEach(n => addEventListener(n, quit));
     };
   }
@@ -112,6 +113,8 @@ export function createLayersPanel(editor, say) {
   };
   size();
 
+  // Swiping on a short layer list must not scroll the panel behind it.
+  list.addEventListener('touchmove', e => { if (list.scrollHeight <= list.clientHeight + 1) e.preventDefault(); }, { passive: false });
   let tapped = {};
   function refresh() {
     list.replaceChildren(...editor.layers.map((layer, i) => {

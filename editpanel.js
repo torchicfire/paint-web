@@ -60,6 +60,27 @@ export function createEditPanel(editor, hit, say, floating) {
     $(other).value = Math.round($(id).value * ratio * 100) / 100 || '';
   };
   $('newW').oninput = () => match('newW'); $('newH').oninput = () => match('newH');
+  // While typing a size, the lock and the step buttons keep the keyboard open.
+  const typing = () => ['newW', 'newH'].includes(document.activeElement?.id);
+  const keepFocus = (el, act) => {
+    let at;
+    el.addEventListener('mousedown', e => { if (typing()) e.preventDefault(); });
+    el.addEventListener('touchstart', e => at = e.touches[0], { passive: true });
+    el.addEventListener('touchend', e => {
+      if (!typing() || !e.cancelable) return;
+      e.preventDefault();
+      const to = e.changedTouches[0];
+      if (Math.hypot(to.clientX - at.clientX, to.clientY - at.clientY) < 10) act();
+    });
+  };
+  keepFocus($('lock').parentElement, () => $('lock').checked = !$('lock').checked);
+  // A tap anywhere else closes the keyboard.
+  let press = null;
+  addEventListener('pointerdown', e => press = e, true);
+  addEventListener('pointerup', e => {
+    if (!typing() || !press || Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) > 8) return;
+    if (!press.target.closest('#newW,#newH,[data-step]') && !$('lock').parentElement.contains(press.target)) document.activeElement.blur();
+  }, true);
   // Steps of 1, 10 or 100 pixels (finer numbers for inches and cm).
   const FINE = { px: 1, in: 0.01, cm: 0.1 };
   const step = () => +$('stepSize').value * FINE[$('unit').value];
@@ -85,6 +106,7 @@ export function createEditPanel(editor, hit, say, floating) {
     b.onpointerdown = () => { stop(); held = false; wait = setTimeout(() => { held = true; repeat = setInterval(once, 70); }, 350); };
     b.onpointerup = b.onpointercancel = b.onpointerleave = stop;
     b.onclick = () => { if (!held) once(); };
+    keepFocus(b, () => { if (!held) once(); });
   }
   const change = stretch => {
     const w = pixels('newW'), h = pixels('newH');

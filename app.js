@@ -127,6 +127,14 @@ for (const b of document.querySelectorAll('.help')) b.onclick = () => {
 $('anywhere').checked = localStorage.getItem('paint-anywhere') === 'yes';
 $('anywhere').onchange = () => { localStorage.setItem('paint-anywhere', $('anywhere').checked ? 'yes' : 'no'); editor.setTapDeselect($('anywhere').checked); };
 editor.setTapDeselect($('anywhere').checked);
+$('restore').onclick = () => {
+  if (!confirm('Restore all settings to their defaults?')) return;
+  for (const [id, value] of [['movable', true], ['anywhere', false]]) { $(id).checked = value; $(id).onchange(); }
+};
+// iPad can leave the page nudged after the keyboard closes, so taps miss. Put it back.
+addEventListener('focusout', () => setTimeout(() => {
+  if (!document.activeElement?.matches('input[type=text],input[type=number]')) scrollTo(0, 0);
+}, 100));
 $('movable').checked = localStorage.getItem('paint-movable') !== 'no';
 $('movable').onchange = () => { localStorage.setItem('paint-movable', $('movable').checked ? 'yes' : 'no'); editor.setClear($('movable').checked); floating.sync(); };
 editor.setClear($('movable').checked);
