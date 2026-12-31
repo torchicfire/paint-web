@@ -25,7 +25,9 @@
 - History list, Select All with handles, merge icon and divider, gliding scroll,
   step and unit drop-downs, picker option position (confirmed on device).
 - Movable selections with moving border (setting), History window, window fixes,
-  layer list scroll, double-tap rename, native Edit scrolling (waiting for device test).
+  layer list scroll, double-tap rename, native Edit scrolling (changes requested).
+- Edit merged by default, locked steps add equally, bigger cog, settings drop down with
+  help, deselect on grey space only (setting for canvas), window order (waiting for device test).
 ## Broken
 - No add/subtract selection yet. Pixels moved off the page are cut off. or limited
 - Saved PNGs are flat. Layers survive only in the recovery copy.

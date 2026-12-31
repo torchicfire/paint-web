@@ -40,7 +40,7 @@ async function keep() {
   } catch { say('Recovery copy failed. Save your work.'); }
 }
 const later = () => { clearTimeout(timer); timer = setTimeout(keep, 1000); };
-const editor = createEditor($('layers'), hit, soft => { if (soft) return buttons(); dirty = true; buttons(); if (hit.width + 'x' + hit.height !== dims) { dims = hit.width + 'x' + hit.height; view.reset(); } refresh(); later(); });
+const editor = createEditor($('layers'), hit, soft => { if (soft) return buttons(); dirty = true; buttons(); if (hit.width + 'x' + hit.height !== dims) { dims = hit.width + 'x' + hit.height; view.reset(); edits.fill(); } refresh(); later(); });
 refresh = createLayersPanel(editor, say);
 
 $('keepZoom').checked = localStorage.getItem('paint-keep-zoom') !== 'no';
@@ -53,7 +53,7 @@ const view = createView(main, stage, hit, {
 });
 
 function start(w, h, sources, newName, index) {
-  editor.reset(w, h, sources, index); dims = w + 'x' + h; name = newName; dirty = false; buttons(); refresh();
+  editor.reset(w, h, sources, index); dims = w + 'x' + h; edits.fill(); name = newName; dirty = false; buttons(); refresh();
 }
 const okToReplace = () => !(dirty || editor.layers.length > 1) ||
   confirm('Unsaved changes and separate layers will be lost. Replace this picture?');
@@ -110,9 +110,23 @@ input = attachInput(hit, {
   cancel: () => { tap = null; editor.cancel(); }
 });
 
-const floating = createFloating(editor, stage, hit, () => tool === 'select' && $('movable').checked);
+const floating = createFloating(editor, stage, hit, () => tool === 'select' && $('movable').checked,
+  () => $('anywhere').checked && (tool === 'select' || tool === 'move'));
 makeWindow($('histWin'), $('histButton'), true, say);
-$('setButton').onclick = () => $('setWin').hidden = !$('setWin').hidden;
+// Settings drop down, right under the cog.
+$('setButton').onclick = () => {
+  const menu = $('setWin'), at = $('setButton').getBoundingClientRect();
+  menu.hidden = !menu.hidden;
+  menu.style.top = at.bottom + 4 + 'px';
+  menu.style.left = Math.max(8, Math.min(at.left, innerWidth - menu.offsetWidth - 8)) + 'px';
+};
+addEventListener('pointerdown', e => { if (!e.target.closest('#setWin,#setButton')) $('setWin').hidden = true; });
+for (const b of document.querySelectorAll('.help')) b.onclick = () => {
+  const info = b.parentElement.nextElementSibling; info.hidden = !info.hidden;
+};
+$('anywhere').checked = localStorage.getItem('paint-anywhere') === 'yes';
+$('anywhere').onchange = () => { localStorage.setItem('paint-anywhere', $('anywhere').checked ? 'yes' : 'no'); editor.setTapDeselect($('anywhere').checked); };
+editor.setTapDeselect($('anywhere').checked);
 $('movable').checked = localStorage.getItem('paint-movable') !== 'no';
 $('movable').onchange = () => { localStorage.setItem('paint-movable', $('movable').checked ? 'yes' : 'no'); editor.setClear($('movable').checked); floating.sync(); };
 editor.setClear($('movable').checked);

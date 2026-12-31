@@ -1,11 +1,13 @@
 // A small window that can be moved, resized, merged into the Layers panel, or closed.
 export function makeWindow(win, button, startDocked, say) {
   const $ = id => document.getElementById(id), q = s => win.querySelector(s);
-  const key = 'paint-dock-' + win.id, clamp = (v, a, b) => Math.max(a, Math.min(v, b));
+  const key = 'paint-dock2-' + win.id, clamp = (v, a, b) => Math.max(a, Math.min(v, b));
   const icon = d => `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="${d}"/></svg>`;
   function dock(on) {
     win.classList.toggle('docked', on);
     (on ? $('panel') : document.body).append(win);
+    // Merged windows always sit in this order below Layers: History, then Edit.
+    for (const id of ['histWin', 'editWin']) if ($(id).classList.contains('docked')) $('panel').append($(id));
     q('.dock').innerHTML = icon(on ? 'M7 3H3v12h12v-4M10 2h6v6M16 2l-7 7' : 'M2 3h14v12H2zM11 3v12M4 9h5M7 7l2 2-2 2');
     q('.dock').setAttribute('aria-label', on ? 'Pop out' : 'Merge into Layers');
     localStorage.setItem(key, on ? 'yes' : 'no');

@@ -8,7 +8,7 @@ export function createEditPanel(editor, hit, say, floating) {
   const pixels = id => Math.round($(id).value * PER[$('unit').value]);
   const fill = () => { $('newW').value = show(hit.width); $('newH').value = show(hit.height); };
   $('editButton').addEventListener('click', () => { $('colorWin').hidden = true; fill(); });
-  makeWindow(win, $('editButton'), false, say);
+  makeWindow(win, $('editButton'), true, say);
   win.onkeydown = e => e.stopPropagation();
 
   const actions = {
@@ -74,7 +74,9 @@ export function createEditPanel(editor, hit, say, floating) {
     const stop = () => { clearTimeout(wait); clearInterval(repeat); };
     const once = () => {
       const [id, way] = b.dataset.step.split(':');
-      $(id).value = Math.max(0, Math.round((+$(id).value + way * step()) * 100) / 100); match(id);
+      // With the aspect ratio locked, both sizes change by the same amount.
+      const add = i => $(i).value = Math.max(0, Math.round((+$(i).value + way * step()) * 100) / 100);
+      add(id); if ($('lock').checked) add(id === 'newW' ? 'newH' : 'newW');
     };
     let held = false;
     b.onpointerdown = () => { stop(); held = false; wait = setTimeout(() => { held = true; repeat = setInterval(once, 70); }, 350); };
@@ -88,5 +90,6 @@ export function createEditPanel(editor, hit, say, floating) {
   };
   $('resize').onclick = () => change(true);
   $('canvasSize').onclick = () => change(false);
+  actions.fill = fill;
   return actions;
 }

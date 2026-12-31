@@ -12,7 +12,7 @@ export function createEditor(holder, hit, changed) {
   mark.style.pointerEvents = 'none'; holder.after(mark);
   const ants = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   ants.setAttribute('class', 'sel'); ants.innerHTML = '<path/><path class="ants"/>'; mark.after(ants);
-  let clear = true;
+  let clear = true, anywhere = false;
   function outline(path, drawing) {
     mk.clearRect(0, 0, width, height);
     ants.setAttribute('viewBox', `0 0 ${width} ${height}`);
@@ -167,6 +167,7 @@ export function createEditor(holder, hit, changed) {
     jump(n) { while (past.length > n && !last) api.undo(); while (past.length < n && future.length && !last) api.redo(); },
     tint(on) { mark.style.visibility = ants.style.visibility = on ? '' : 'hidden'; },
     get selection() { return sel; },
+    setTapDeselect(on) { anywhere = on; },
     setClear(on) { clear = on; outline(sel); },
     frame() {
       const f = floatOf();
@@ -255,7 +256,8 @@ export function createEditor(holder, hit, changed) {
       const layer = layers[active];
       if (tool === 'rect' || tool === 'ellipse' || tool === 'lasso') {
         const tap = points.every(q => Math.hypot(q.x - origin.x, q.y - origin.y) < 3);
-        stop(); select(tap ? null : shape);
+        stop();
+        if (!tap) select(shape); else if (anywhere) select(null); else outline(sel);
       } else if (tool === 'movesel') {
         stop(); if (sel && (dx || dy)) select(shifted()); else outline(sel);
       } else if (tool === 'move') {

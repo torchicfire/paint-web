@@ -1,5 +1,5 @@
 // Handles around a selection: move, resize and rotate. Each drag is one history step.
-export function createFloating(editor, stage, hit, enabled) {
+export function createFloating(editor, stage, hit, enabled, anywhere) {
   const $ = id => document.getElementById(id);
   const box = $('float'), bar = $('floatBar'), view = box.querySelector('canvas');
   let item = null, forced = null, tap = null, lifted = false;
@@ -49,14 +49,14 @@ export function createFloating(editor, stage, hit, enabled) {
     };
   };
   $('placeIt').onclick = deselect;
-  // A tap on the grey area deselects. Two fingers zoom and pan.
-  addEventListener('pointerdown', e => {
-    if (e.target.closest('main') && !box.contains(e.target) && !bar.contains(e.target)) tap = tap ? null : e;
-  }, true);
+  // A tap on grey space deselects: around the canvas, or between the toolbar buttons.
+  const space = e => e.target.closest('main,header,#options') && !e.target.closest('button,input,select,label,.split') && !box.contains(e.target);
+  addEventListener('pointerdown', e => { if (space(e)) tap = tap ? null : e; }, true); // two fingers means zooming
   addEventListener('pointerup', e => {
     if (tap && e.pointerId === tap.pointerId && editor.selection && Math.hypot(e.clientX - tap.clientX, e.clientY - tap.clientY) < 8) {
       const r = stage.getBoundingClientRect();
-      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) deselect();
+      const onCanvas = tap.target.closest('main') && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      if (!onCanvas || anywhere()) deselect();
     }
     tap = null;
   }, true);

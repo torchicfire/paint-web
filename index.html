@@ -111,7 +111,11 @@ h3.history{margin-top:12px;padding-top:8px;border-top:1px solid #666}
 .sel path{fill:none;stroke:#fff;stroke-width:calc(2px * var(--k))}
 .sel .ants{stroke:#000;stroke-dasharray:calc(6px * var(--k));animation:march .6s linear infinite}
 #float.bare>svg{display:none}
-#setWin{position:absolute;z-index:6;right:8px;bottom:64px;padding:10px 14px;background:#3a3a3a;border-radius:10px;box-shadow:0 4px 20px #0008}
+#setWin{position:absolute;z-index:6;width:320px;padding:10px 14px;background:#3a3a3a;border-radius:10px;box-shadow:0 4px 20px #0008}
+#setButton{font-size:30px;line-height:1;min-width:52px;justify-content:center}
+.set{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.help{min-width:36px;width:36px;min-height:36px;height:36px;padding:0;border-radius:18px;flex:none;font-weight:bold}
+#setWin p{margin:0 0 8px;color:#bbb}
 </style></head><body>
 <header>
 <div class="group"><button id="new">New</button><button id="open">Open</button><button id="save">Save</button>
@@ -134,7 +138,7 @@ h3.history{margin-top:12px;padding-top:8px;border-top:1px solid #666}
 </aside></div>
 <div id="colorWin" hidden><div><label>Second <input id="color2" type="color" value="#ffffff"></label><button id="swap">Swap</button><input id="hex" type="text" aria-label="Hex code"></div>
 <div><label>Opacity <input id="alpha" type="range" min="1" max="100" value="100"></label></div><div id="swatches"></div></div>
-<div id="editWin" class="win" hidden><div class="title"><i class="wgrip">◤</i><b>Edit</b><span></span><button class="dock"></button><button class="close" aria-label="Close">✕</button></div><div class="content">
+<div id="editWin" class="win"><div class="title"><i class="wgrip">◤</i><b>Edit</b><span></span><button class="dock"></button><button class="close" aria-label="Close">✕</button></div><div class="content">
 <div><button id="copy">Copy</button><button id="cut">Cut</button><button id="paste">Paste</button><button id="crop">Crop to selection</button></div>
 <h4>Image</h4><div id="turnImage"></div><h4>Layers</h4><div id="turnLayer"></div>
 <h4>Size</h4><div>Width <button data-step="newW:-1">−</button><input id="newW" type="number" inputmode="decimal"><span class="unit">px</span><button data-step="newW:1">+</button></div>
@@ -144,7 +148,7 @@ h3.history{margin-top:12px;padding-top:8px;border-top:1px solid #666}
 <div><button id="resize">Resize Image</button><button id="canvasSize">Canvas Size</button></div></div></div>
 <div id="ask" hidden><div><p>The pasted image is larger than the canvas size. What do you want to do?</p><button id="askOk">Expand canvas</button><button id="askKeep">Keep canvas size</button><button id="askCancel">Cancel</button></div></div>
 <div id="histWin" class="win"><div class="title"><i class="wgrip">◤</i><b>History</b><span></span><button class="dock"></button><button class="close" aria-label="Close">✕</button></div><div class="content"><div id="historyList"></div></div></div>
-<div id="setWin" hidden><label><input id="movable" type="checkbox"> Move, resize and rotate with Select</label></div>
-<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · Windows · <span id="offline">Preparing offline copy…</span></footer>
+<div id="setWin" hidden><div class="set"><label><input id="movable" type="checkbox"> Move, resize and rotate with Select</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, a selection gets handles as soon as you lift. Drag inside the box to move it, or outside it to start a new selection. When off, use the Move tool.</p><div class="set"><label><input id="anywhere" type="checkbox"> Deselect by tapping the canvas too</label><button class="help" aria-label="More information">?</button></div><p hidden>When off, only the grey space deselects: around the canvas or between the toolbar buttons. When on, with Select or Move, a tap outside the selection box also deselects, even on the canvas.</p></div>
+<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · Settings · <span id="offline">Preparing offline copy…</span></footer>
 <script type="module" src="app.js"></script>
 </body></html>
