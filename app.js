@@ -83,7 +83,7 @@ const okToReplace = () => !(dirty || editor.layers.length > 1) ||
   confirm('Unsaved changes and separate layers will be lost. Replace this picture?');
 
 const actions = {
-  new() { if (okToReplace()) { start(1600, 1200, null, 'drawing.png'); view.reset(); later(); say('New picture'); } },
+  new() { if (okToReplace()) { start(800, 600, null, 'drawing.png'); view.reset(); later(); say('New picture'); } },
   async open() {
     const file = await files.pick();
     if (!file || !okToReplace()) return;
@@ -341,7 +341,7 @@ aids = createAids({ editor, main, stage, hit, say, pickTool, pan: (x, y) => view
 pickTool(tool);
 lines = createLines({ editor, stage, hit, say, colors });
 applyIcons(); labels();
-start(1600, 1200, null, 'drawing.png'); view.settle();
+start(800, 600, null, 'drawing.png'); view.settle();
 // Bring back the picture from last time (also reads the older one-layer copy).
 try {
   const saved = await files.recall();

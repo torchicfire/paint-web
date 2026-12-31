@@ -11,7 +11,19 @@ export function attachInput(el, { fingerDraws, penSeen, busy, point, end, cancel
       type: e.pointerType
     };
   };
-  const drop = () => { active = null; cancel(); };
+  // A finger stroke is held back briefly; if a second finger arrives it is never drawn.
+  let pending = null, gesture = false;
+  const fingers = new Set();
+  const forget = () => { clearTimeout(pending?.timer); pending = null; };
+  const begin = () => { const held = pending; if (!held) return; forget(); held.points.forEach(p => point(p)); };
+  const drop = () => { const drawn = !pending; forget(); active = null; if (drawn) cancel(); };
+  addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch' || !e.target.closest('main')) return;
+    if (e.isPrimary) { fingers.clear(); gesture = false; }
+    fingers.add(e.pointerId);
+    if (fingers.size > 1) { gesture = true; if (active?.type === 'touch') drop(); }
+  }, true);
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => fingers.delete(e.pointerId), true);
   const dropTouch = () => { if (active?.type === 'touch') drop(); };
 
   el.addEventListener('pointerdown', e => {
@@ -19,21 +31,23 @@ export function attachInput(el, { fingerDraws, penSeen, busy, point, end, cancel
     if (e.pointerType === 'pen') { dropTouch(); penSeen(); }
     else if (e.pointerType === 'touch') {
       if (active?.type === 'touch') return drop(); // second finger: a gesture
-      if (!fingerDraws() || e.timeStamp - penUp < 500) return;
+      if (gesture || !fingerDraws() || e.timeStamp - penUp < 500) return;
     }
     if (active || (e.pointerType !== 'pen' && busy())) return;
     active = { id: e.pointerId, type: e.pointerType };
     el.setPointerCapture(e.pointerId);
-    point(toPoint(e));
+    if (e.pointerType !== 'touch') return point(toPoint(e));
+    pending = { x: e.clientX, y: e.clientY, points: [toPoint(e)], timer: setTimeout(begin, 110) };
   });
   el.addEventListener('pointermove', e => {
     if (!active || e.pointerId !== active.id) return;
     const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
-    for (const ev of (list.length ? list : [e])) point(toPoint(ev));
+    for (const ev of (list.length ? list : [e])) pending ? pending.points.push(toPoint(ev)) : point(toPoint(ev));
+    if (pending && Math.hypot(e.clientX - pending.x, e.clientY - pending.y) > 16) begin();
   });
   el.addEventListener('pointerup', e => {
     if (e.pointerType === 'pen') penUp = e.timeStamp;
-    if (active && e.pointerId === active.id) { active = null; end(); }
+    if (active && e.pointerId === active.id) { begin(); active = null; end(); }
   });
   el.addEventListener('pointercancel', e => {
     if (active && e.pointerId === active.id) drop();

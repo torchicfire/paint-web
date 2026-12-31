@@ -16,20 +16,37 @@ export function makeWindow(win, button, startDocked, say) {
   const q = s => win.querySelector(s);
   const key = 'paint-dock2-' + win.id + (win.id === 'colorWin' ? '-b' : '');
   const icon = d => `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="${d}"/></svg>`;
-  function dock(on) {
+  function dock(on, save = true) {
     win.classList.toggle('docked', on);
     (on ? $('panel') : document.body).append(win);
     arrange();
     q('.dock').innerHTML = icon(on ? 'M7 3H3v12h12v-4M10 2h6v6M16 2l-7 7' : 'M2 3h14v12H2zM11 3v12M4 9h5M7 7l2 2-2 2');
     q('.dock').setAttribute('aria-label', on ? 'Pop out' : 'Merge into Layers');
-    localStorage.setItem(key, on ? 'yes' : 'no');
+    if (save) localStorage.setItem(key, on ? 'yes' : 'no');
   }
   q('.dock').onclick = () => { if ($('panel').hidden) return say('Open the Layers panel first'); dock(!win.classList.contains('docked')); };
-  q('.close').onclick = () => win.hidden = true;
+  // With the panel collapsed, a merged window pops out only for now, unless it is pinned.
+  let temp = null;
+  const pin = document.createElement('button');
+  pin.className = 'pin'; pin.hidden = true; pin.innerHTML = icon('M6 2h6l-1 5 3 3H4l3-3zM9 10v6');
+  pin.setAttribute('aria-label', 'Keep this window popped out');
+  const pinned = () => pin.getAttribute('aria-pressed') === 'true';
+  const setPin = on => pin.setAttribute('aria-pressed', on);
+  const finish = () => { temp = null; pin.hidden = true; setPin(false); };
+  const back = () => { const { was } = temp; finish(); dock(true); win.hidden = was; };
+  q('.close').before(pin);
+  pin.onclick = () => { setPin(!pinned()); localStorage.setItem(key, pinned() ? 'no' : 'yes'); };
+  q('.close').onclick = () => temp ? back() : win.hidden = true;
   button.addEventListener('click', () => {
-    if (win.classList.contains('docked') && $('panel').hidden) { dock(false); win.hidden = false; }
-    else win.hidden = !win.hidden;
+    if (temp) back();
+    else if (win.classList.contains('docked') && $('panel').hidden) {
+      temp = { was: win.hidden }; dock(false, false); win.hidden = false; pin.hidden = false; setPin(false);
+    } else win.hidden = !win.hidden;
   });
+  new MutationObserver(() => {
+    if (!temp || $('panel').hidden) return;
+    pinned() ? finish() : back();
+  }).observe($('panel'), { attributes: true, attributeFilter: ['hidden'] });
   // Follow one finger until it lifts.
   function track(start, move, end) {
     const mine = f => e => { if (e.pointerId === start.pointerId) f(e); };
