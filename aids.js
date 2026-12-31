@@ -7,6 +7,8 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint, pan
   const markX = make('i', 'markX', main), markY = make('i', 'markY', main), cross = make('i', 'cross', stage);
   let showGrid = on('grid'), showRulers = on('rulers'), art = false, size = +localStorage.getItem('paint-gridsize') || 1;
   let cx = 0, cy = 0, drawing = false, moved = false, ctrl = false;
+  let seen = null, following = false, byTouch = false;
+  const limit = (v, size) => Math.max(0, Math.min(size - 1, v));
   const geometry = () => { const s = stage.getBoundingClientRect(), m = main.getBoundingClientRect(); return { z: s.width / hit.width || 1, x: s.left - m.left, y: s.top - m.top, m }; };
   function ruler(canvas, length, origin, z, pixels, across) {
     canvas.width = across ? length : 20; canvas.height = across ? 20 : length;
@@ -21,6 +23,11 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint, pan
   }
   function update() {
     const { z, x, y } = geometry();
+    if (art && seen && !following && (Math.abs(z - seen.z) > 0.001 || Math.abs(x - seen.x) > 0.5 || Math.abs(y - seen.y) > 0.5)) {
+      cx = limit((seen.x + (cx + 0.5) * seen.z - x) / z - 0.5, hit.width);
+      cy = limit((seen.y + (cy + 0.5) * seen.z - y) / z - 0.5, hit.height);
+    }
+    seen = art ? { z, x, y } : null;
     grid.hidden = !showGrid || size * z < 4; grid.style.setProperty('--n', size + 'px');
     top.hidden = left.hidden = !showRulers;
     if (showRulers) { ruler(top, main.clientWidth, x, z, hit.width, true); ruler(left, main.clientHeight, y, z, hit.height, false); }
@@ -67,9 +74,9 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint, pan
     const side = Math.min(70, main.clientWidth / 4), low = press.offsetHeight + 50;
     const dx = px < side ? side - px : Math.min(0, main.clientWidth - side - px);
     const dy = py < 70 ? 70 - py : Math.min(0, main.clientHeight - low - py);
-    if (dx || dy) pan(dx, dy);
+    if (dx || dy) { following = true; pan(dx, dy); following = false; }
   }
-  const start = () => { if (drawing) return; follow(); drawing = true; moved = false; press.setAttribute('aria-pressed', true); dot(); };
+  const start = () => { if (drawing) return; if (byTouch) follow(); drawing = true; moved = false; press.setAttribute('aria-pressed', true); dot(); };
   const stop = (undo) => {
     if (!drawing) return;
     drawing = false; press.setAttribute('aria-pressed', false);
@@ -87,15 +94,24 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint, pan
   addEventListener('blur', () => { ctrl = false; stop(); });
   press.oncontextmenu = e => e.preventDefault();
   let finger = null;
-  main.addEventListener('pointerdown', e => { if (art) finger = finger ? null : { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+  main.addEventListener('pointerdown', e => { if (art && e.pointerType === 'touch') finger = finger ? null : { id: e.pointerId, x: e.clientX, y: e.clientY }; });
   main.addEventListener('pointermove', e => {
     if (!finger || e.pointerId !== finger.id) return;
-    const { z } = geometry();
+    const { z } = geometry(); byTouch = true;
     cx = Math.max(0, Math.min(hit.width - 1, cx + (e.clientX - finger.x) / z)); cy = Math.max(0, Math.min(hit.height - 1, cy + (e.clientY - finger.y) / z));
     finger.x = e.clientX; finger.y = e.clientY;
     if (drawing) { moved = true; dot(); } follow(); mark(cx, cy); update();
   });
   for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { if (finger?.id === e.pointerId) finger = null; });
+  // Trackpad, mouse and Pencil: the crosshair goes where the pointer is, hovering included.
+  function point(e) {
+    if (!art || e.pointerType === 'touch' || press.contains(e.target)) return;
+    const { z, x, y, m } = geometry(); byTouch = false;
+    cx = limit((e.clientX - m.left - x) / z, hit.width); cy = limit((e.clientY - m.top - y) / z, hit.height);
+    if (drawing) { moved = true; dot(); }
+    mark(cx, cy); update();
+  }
+  for (const type of ['pointermove', 'pointerdown']) main.addEventListener(type, point);
   function off() {
     if (!art) return;
     stop(); art = false; $('artButton').setAttribute('aria-pressed', false); press.hidden = true; update();
