@@ -149,12 +149,12 @@ const BUTTONS = [
 export function createEffects({ editor, say, into }) {
   const box = document.createElement('dialog');
   box.id = 'fx';
-  box.innerHTML = '<h3></h3><small>Orange border = new icon, waiting for your OK</small><div class="fxgrid"></div><div></div><p class="note" hidden></p><p><button class="about" aria-label="What does this do?">?</button><button>Cancel</button><button>Apply</button></p>';
+  box.innerHTML = '<h3></h3><small>Orange border = new icon, waiting for your OK</small><div class="fxgrid"></div><div></div><div class="fxfoot"><p class="note" hidden></p><p><button class="about" aria-label="What does this do?" aria-pressed="false">?</button><button>Cancel</button><button>Apply</button></p></div>';
   document.body.append(box);
   const title = box.querySelector('h3'), grid = box.querySelector('.fxgrid'), sliders = grid.nextElementSibling, [why, no, yes] = box.querySelectorAll('p button'), note = box.querySelector('.note');
   let graph = null, view = 'graph';
   const explain = () => note.textContent = ABOUT[chosen] || 'Pick an icon first, then tap ? to read about it.';
-  why.onclick = () => { note.hidden = !note.hidden; explain(); };
+  why.onclick = () => { note.hidden = !note.hidden; why.setAttribute('aria-pressed', !note.hidden); explain(); };
   let job = null, waiting = 0, chosen = '';
   const find = () => all.Adjustments[chosen] || all.Effects[chosen];
   const run = () => {

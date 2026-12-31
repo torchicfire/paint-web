@@ -350,6 +350,14 @@ html:not(.dark) #fx{background:#fff;color:#111}
 #fx .note{display:block}
 #fx .note[hidden]{display:none}
 #fx .about{margin-right:auto;width:44px;border-radius:22px;font-weight:700}
+/* The page-wide canvas rule stretches canvases over their box: undo that for the graphs. */
+#fx .fxcanvas{position:static;inset:auto;height:auto;width:100%;max-width:240px}
+/* Info, Cancel and Apply stay in view, under a pale line. */
+#fx .fxfoot{position:sticky;bottom:-12px;z-index:1;margin:10px -12px -12px;padding:0 12px 12px;background:inherit;border-top:1px solid #8886}
+#fx .fxfoot p{margin:8px 0 0}
+#fx .note{padding:8px 10px;border-radius:8px;background:#eaf3fd;color:#174a7c}
+html.dark #fx .note{background:#22384f;color:#d3e7ff}
+#fx .about[aria-pressed=true]{background:#2f7ed8;border-color:#2f7ed8;color:#fff}
 </style></head><body>
 <header>
 <div class="group"><button id="new">New</button><button id="open">Open</button><button id="save">Save</button>
@@ -383,7 +391,7 @@ html:not(.dark) #fx{background:#fff;color:#111}
 <div id="setWin" hidden><div class="set"><label><input id="finger" type="checkbox" checked> Finger draws</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, both your finger and Pencil draw. When off, only the Pencil or trackpad draws. Turn it off if your resting hand leaves marks.</p><div class="set"><label><input id="keepZoom" type="checkbox"> Keep zoom</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, your zoom and position stay the same after rotating, switching apps or closing. When off, the whole picture is fitted again.</p><div class="set"><label><input id="snapCursor" type="checkbox"> Push pencil jumps by pixel</label><button class="help" aria-label="More information">?</button></div><p hidden>When off, the Push pencil glides smoothly and paints the pixel under its tip. When on, it jumps from one pixel to the next.</p><hr><div class="set"><label><input id="movable" type="checkbox"> Move, resize and rotate with Select</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, a selection gets handles as soon as you lift. Drag inside the box to move it, or outside it to start a new selection. When off, use the Move tool.</p><div class="set"><label><input id="anywhere" type="checkbox"> Deselect by tapping the canvas too</label><button class="help" aria-label="More information">?</button></div><p hidden>When off, only the gray space deselects: around the canvas or between the toolbar buttons. When on, with Select or Move, a tap outside the selection box also deselects, even on the canvas.</p><div class="set"><label><input id="dark" type="checkbox"> Dark mode</label><button class="help" aria-label="More information">?</button></div><p hidden>Switches from the light Paint.NET-style look to the dark one.</p><div class="set"><span>Buttons</span><span class="split" data-title=""><button></button><span class="arrow">▾<select id="style"><option value="icons">Icons only</option><option value="both">Icons and labels</option><option value="text">Text only</option></select></span></span></div><div class="set"><label>Grid size <select id="gridSetting"><option value="1">1 × 1</option><option value="5">5 × 5</option><option value="10">10 × 10</option><option value="20">20 × 20</option><option value="50">50 × 50</option></select></label></div><button id="restore">Restore defaults</button></div>
 <button id="press" hidden aria-label="Push to draw"></button>
 <div id="quick"><div><button id="quickUndo" aria-label="Undo"></button><button id="quickRedo" aria-label="Redo"></button></div></div>
-<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="foot"><span id="status">Ready</span> · paint-web v44 · <span id="offline">Preparing offline copy…</span></span></footer>
+<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="foot"><span id="status">Ready</span> · paint-web v45 · <span id="offline">Preparing offline copy…</span></span></footer>
 <script type="module" src="app.js"></script>
 <script type="module" src="sharp.js"></script>
 </body></html>
