@@ -33,7 +33,9 @@
 - Movable and reorderable windows, layer swipe fix, restore defaults, keyboard fixes,
   one-line Colors window (changes requested).
 - v19: window long press 300 ms (layers stay 70 ms), shorter Colors window,
-  taps blocked while the keyboard is open (waiting for device test).
+  taps blocked while the keyboard is open (changes requested).
+- v20: swipe over window titles, 200 ms window long press, frozen button safeguards,
+  compact Colors window, toolbar help, app named paint-web (waiting for device test).
 ## Broken
 - Sometimes a button does not respond for a while (cause not confirmed).
 - No add/subtract selection yet. Pixels moved off the page are cut off. or limited

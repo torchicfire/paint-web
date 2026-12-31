@@ -1,5 +1,5 @@
 // Small windows: move, resize, merge into the Layers panel, reorder there, or close.
-const HOLD = 300; // long press on a window title, in milliseconds
+const HOLD = 200; // long press on a window title, in milliseconds
 const WINDOWS = ['colorWin', 'histWin', 'editWin']; // default order under Layers
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
@@ -62,6 +62,8 @@ export function makeWindow(win, button, startDocked, say) {
     });
   }
   // Long-press anywhere on the top bar (not its buttons) to move.
+  // Swiping over a title scrolls the panel; only a long press picks the window up.
+  q('.title').addEventListener('touchmove', e => { if (win.classList.contains('lift')) e.preventDefault(); }, { passive: false });
   q('.title').oncontextmenu = e => e.preventDefault();
   q('.title').onpointerdown = e => {
     if (e.button || e.target.closest('button,.wgrip')) return;

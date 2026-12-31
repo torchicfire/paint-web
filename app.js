@@ -9,7 +9,12 @@ import { createColors } from './colors.js';
 import { files } from './files.js';
 const $ = id => document.getElementById(id);
 let blocked = false;
-const typingIn = () => document.activeElement?.matches('input[type=text]') ? document.activeElement : null;
+const typingIn = () => {
+  const box = document.activeElement;
+  if (!box?.matches('input[type=text]')) return null;
+  if (box.getClientRects().length) return box;
+  box.blur(); return null; // a hidden box must never keep buttons blocked
+};
 function allowed(target) {
   const box = typingIn();
   if (target === box) return true;
@@ -18,7 +23,7 @@ function allowed(target) {
 }
 const swallow = e => { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); };
 addEventListener('pointerdown', e => { blocked = !!typingIn() && !allowed(e.target); if (blocked) swallow(e); }, true);
-addEventListener('pointerup', e => { if (blocked) { swallow(e); typingIn()?.blur(); } }, true);
+addEventListener('pointerup', e => { if (blocked) { swallow(e); typingIn()?.blur(); setTimeout(() => blocked = false, 400); } }, true);
 for (const type of ['mousedown', 'touchend', 'click']) addEventListener(type, e => { if (blocked) swallow(e); }, { capture: true, passive: false });
 const stage = $('stage'), hit = $('live'), size = $('size'), main = document.querySelector('main');
 const names = { pen: 'Stylus', touch: 'Finger', mouse: 'Trackpad/mouse' };
@@ -143,10 +148,38 @@ $('restore').onclick = () => {
   if (!confirm('Restore all settings to their defaults?')) return;
   for (const [id, value] of [['movable', true], ['anywhere', false]]) { $(id).checked = value; $(id).onchange(); }
 };
-// iPad can leave the page nudged after the keyboard closes, so taps miss. Put it back.
-addEventListener('focusout', () => setTimeout(() => {
-  if (!document.activeElement?.matches('input[type=text],input[type=number]')) scrollTo(0, 0);
-}, 100));
+// iPad can leave the page nudged after the keyboard closes, so taps miss. Put it back,
+// several times because the keyboard takes a moment to slide away.
+const settle = () => [50, 350, 800].forEach(t => setTimeout(() => {
+  if (!typingIn()) { scrollTo(0, 0); document.documentElement.scrollTop = document.body.scrollTop = 0; }
+}, t));
+addEventListener('focusout', settle);
+let keyboardGone = true;
+visualViewport?.addEventListener('resize', () => {
+  const gone = visualViewport.height > innerHeight * 0.85;
+  if (gone && !keyboardGone) { typingIn()?.blur(); settle(); }
+  keyboardGone = gone;
+});
+// Small "i" buttons that explain the toolbar options.
+const HELP = {
+  finger: 'Finger draws: when ticked, one finger draws. When unticked, only the Pencil or trackpad draws, so a resting hand leaves no marks. It unticks itself the first time a Pencil is used.',
+  keepZoom: 'Keep zoom: when ticked, your zoom and position stay the same after rotating, switching apps or closing. When unticked, the whole picture is fitted to the screen again.',
+  tolerance: 'Tolerance: how different a color can be and still be included by Fill or Magic Wand. Low means only very similar colors.',
+  outlineOnly: 'Outline only: move the selection border without moving the picture inside it.'
+};
+const tip = document.createElement('div'); tip.id = 'tip'; tip.hidden = true; document.body.append(tip);
+for (const [id, text] of Object.entries(HELP)) {
+  const b = document.createElement('button'); b.className = 'info'; b.textContent = 'i'; b.setAttribute('aria-label', 'What is this?');
+  b.onclick = e => {
+    e.preventDefault(); e.stopPropagation();
+    const same = !tip.hidden && tip.textContent === text, at = b.getBoundingClientRect();
+    tip.textContent = text; tip.hidden = same;
+    tip.style.top = at.bottom + 6 + 'px';
+    tip.style.left = Math.max(8, Math.min(at.left - 130, innerWidth - 288)) + 'px';
+  };
+  $(id).parentElement.append(b);
+}
+addEventListener('pointerdown', e => { if (!e.target.closest('.info,#tip')) tip.hidden = true; });
 $('movable').checked = localStorage.getItem('paint-movable') !== 'no';
 $('movable').onchange = () => { localStorage.setItem('paint-movable', $('movable').checked ? 'yes' : 'no'); editor.setClear($('movable').checked); floating.sync(); };
 editor.setClear($('movable').checked);
