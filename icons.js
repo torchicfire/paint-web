@@ -11,10 +11,10 @@ const wheel = ['#e5393a', '#f59a23', '#f7e02e', '#3a9d4a', '#2f7ed8', '#8e4fc4']
   `<path d="M12 12L${at(10, i * Math.PI / 3)}A10 10 0 0 1 ${at(10, (i + 1) * Math.PI / 3)}Z" fill="${c}" stroke="none"/>`).join('');
 const ICONS = {
   new: [page, 'New'], open: [`<path d="M3 6h6l2 3h10v10H3z" fill="${Y}"/>`, 'Open'],
-  save: [`<path d="M4 4h13l3 3v13H4z" fill="#7b4fc4" stroke="#5a358f"/><path d="M8 4v6h8V4M7 20v-6h10v6" stroke="#fff"/>`, 'Save'],
+  save: [`<path d="M4 4h13l3 3v13H4z" fill="${B}" stroke="#1c5a9e"/><path d="M8 4v6h8V4M7 20v-6h10v6" stroke="#fff"/>`, 'Save'],
   undo: [`<path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12" stroke="${B}"/>`, 'Undo'],
   redo: [`<path d="M15 5l5 5-5 5M20 10H10a6 6 0 0 0 0 12" stroke="${B}"/>`, 'Redo'],
-  clear: [`<rect x="3" y="3" width="18" height="18" stroke-dasharray="3 2"/><path d="M7 14l7-7 4 4-6 6H10z" fill="#f4a6b8"/>`, 'Clear layer'],
+  clear: [`${page}<path d="M9 11l6 6M15 11l-6 6" stroke="${R}"/>`, 'Clear layer'],
   brush: [`<path d="M20 3L10 13l2 2 9-10z" fill="${Y}"/><path d="M9 14c-4 0-2 5-6 6 5 2 9 0 8-4z" fill="${B}"/>`, 'Paintbrush'],
   eraser: [`<path d="M4 15l9-9 7 7-7 7H9z" fill="#f4a6b8"/><path d="M13 20h8"/>`, 'Eraser'],
   pencil: [`<path d="M4 20l1-5L16 4l4 4L9 19z" fill="${Y}"/><path d="M4 20l4-1-3-3z" fill="#333"/>`, 'Pencil'],
