@@ -58,16 +58,16 @@ export function createLayersPanel(editor, say) {
   }
   function lift(start, row, index) {
     const rows = [...list.children], from = rows.indexOf(row);
-    const top = () => list.getBoundingClientRect().top;
+    const top = () => list.getBoundingClientRect().top - list.scrollTop;
     const mids = rows.map(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2 - top(); });
     const gap = row.offsetHeight + 4, y0 = start.clientY - top();
     let to = from;
     dragging = true; row.classList.add('lift');
     const move = e => {
       if (e.pointerId !== start.pointerId) return;
-      const box = panel.getBoundingClientRect();
-      if (e.clientY < box.top + 40) panel.scrollTop -= 8;
-      if (e.clientY > box.bottom - 40) panel.scrollTop += 8;
+      const box = list.getBoundingClientRect();
+      if (e.clientY < box.top + 30) list.scrollTop -= 8;
+      if (e.clientY > box.bottom - 30) list.scrollTop += 8;
       const y = e.clientY - top();
       row.style.transform = `translateY(${y - y0}px)`;
       to = mids.filter((m, i) => i !== from && m < y).length;
@@ -112,6 +112,7 @@ export function createLayersPanel(editor, say) {
   };
   size();
 
+  let tapped = {};
   function refresh() {
     list.replaceChildren(...editor.layers.map((layer, i) => {
       const row = document.createElement('div'), grip = document.createElement('span');
@@ -121,7 +122,11 @@ export function createLayersPanel(editor, say) {
       thumb.getContext('2d').drawImage(layer.canvas, 0, 0, thumb.width, thumb.height);
       grip.className = 'grip'; grip.textContent = '≡'; drag(grip, row, i);
       label.textContent = layer.name; pick.append(thumb, label);
-      pick.onclick = () => editor.select(i);
+      pick.onclick = () => {
+        const twice = tapped.i === i && Date.now() - tapped.time < 400;
+        tapped = { i, time: twice ? 0 : Date.now() };
+        if (twice) $('layerName').onclick(); else editor.select(i);
+      };
       eye.type = 'checkbox'; eye.checked = layer.visible; eye.setAttribute('aria-label', 'Show layer');
       eye.onchange = () => { editor.select(i); editor.set({ visible: eye.checked }); };
       row.className = i === editor.active ? 'row on' : 'row'; row.append(grip, pick, eye);

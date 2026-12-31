@@ -10,15 +10,28 @@ export function createEditor(holder, hit, changed) {
   let sel = null, origin, points, shape, lifted, dx = 0, dy = 0;
   const mark = document.createElement('canvas'), mk = mark.getContext('2d');
   mark.style.pointerEvents = 'none'; holder.after(mark);
-  function outline(path) {
+  const ants = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  ants.setAttribute('class', 'sel'); ants.innerHTML = '<path/><path class="ants"/>'; mark.after(ants);
+  let clear = true;
+  function outline(path, drawing) {
     mk.clearRect(0, 0, width, height);
-    if (!path) return;
-    const t = Math.max(2, Math.round(width / 700));
-    mk.fillStyle = '#1e90ff';
-    for (const [x, y] of [[t, 0], [-t, 0], [0, t], [0, -t]]) { mk.setTransform(1, 0, 0, 1, x, y); mk.fill(path); }
-    mk.setTransform(1, 0, 0, 1, 0, 0);
-    mk.globalCompositeOperation = 'destination-out'; mk.fill(path);
-    mk.globalCompositeOperation = 'source-over'; mk.globalAlpha = 0.25; mk.fill(path); mk.globalAlpha = 1;
+    ants.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    for (const p of ants.children) {
+      p.setAttribute('d', path?.d || '');
+      p.setAttribute('transform', path?.m ? path.m.toString() : '');
+    }
+    if (path && (drawing || !clear)) { mk.fillStyle = '#1e90ff'; mk.globalAlpha = 0.25; mk.fill(path); mk.globalAlpha = 1; }
+  }
+  const moved = (base, m) => { const p = new Path2D(); p.addPath(base, m); p.d = base.d; p.m = m.multiply(base.m || new DOMMatrix()); return p; };
+  const rectangle = (x, y, w, h) => { const p = new Path2D(); p.rect(x, y, w, h); p.d = `M${x} ${y}h${w}v${h}h${-w}z`; return p; };
+  const copyTo = (ctx, image) => { ctx.globalCompositeOperation = 'copy'; ctx.drawImage(image, 0, 0); ctx.globalCompositeOperation = 'source-over'; };
+  const floatOf = () => sel.float && sel.float.layer === layers[active] && past[past.length - 1] === sel.float.stamp ? sel.float : null;
+  const boxOf = () => sel.box || (sel.box = bounds() || { x: 0, y: 0, w: 1, h: 1 });
+  // Keep the right selection when a step is undone or redone.
+  function tie(was, now) {
+    const step = past[past.length - 1], { undo, redo } = step;
+    step.undo = () => { undo(); sel = was; }; step.redo = () => { redo(); sel = now; };
+    return step;
   }
   function select(next) {
     if (!next && !sel) return outline(null);
@@ -28,8 +41,8 @@ export function createEditor(holder, hit, changed) {
     outline(sel); changed(true);
   }
   const clipped = (ctx, draw) => { ctx.save(); if (sel) ctx.clip(sel); draw(ctx); ctx.restore(); };
-  const shifted = () => { const p = new Path2D(); p.addPath(sel, new DOMMatrix([1, 0, 0, 1, dx, dy])); return p; };
-  const everything = () => { const p = new Path2D(); p.rect(0, 0, width, height); return p; };
+  const shifted = () => moved(sel, new DOMMatrix([1, 0, 0, 1, dx, dy]));
+  const everything = () => rectangle(0, 0, width, height);
   const restore = () => {
     const ctx = layers[active].ctx;
     ctx.globalCompositeOperation = 'copy'; ctx.drawImage(backup, 0, 0); ctx.globalCompositeOperation = 'source-over';
@@ -152,20 +165,38 @@ export function createEditor(holder, hit, changed) {
   const api = {
     get history() { return { first, done: past.map(s => s.name), undone: future.map(s => s.name).reverse() }; },
     jump(n) { while (past.length > n && !last) api.undo(); while (past.length < n && future.length && !last) api.redo(); },
-    tint(on) { mark.style.visibility = on ? '' : 'hidden'; },
-    // Pick up the whole layer so it can be moved, then put it back down.
-    lift() {
-      const layer = layers[active]; held = { layer, copy: make('', layer.canvas).canvas };
-      layer.ctx.clearRect(0, 0, width, height); return held.copy;
+    tint(on) { mark.style.visibility = ants.style.visibility = on ? '' : 'hidden'; },
+    get selection() { return sel; },
+    setClear(on) { clear = on; outline(sel); },
+    frame() {
+      const f = floatOf();
+      if (f) return { x: f.x, y: f.y, w: f.w, h: f.h, a: f.a };
+      const b = boxOf(); return { x: b.x + b.w / 2, y: b.y + b.h / 2, w: b.w, h: b.h, a: 0 };
     },
-    unlift() { if (held) { held.layer.ctx.drawImage(held.copy, 0, 0); held = null; } },
-    drop(image, x, y, w, h, angle) {
-      const { layer } = held; api.unlift(); label = 'Move Pixels'; sel = null;
-      pixels(layer, 0, 0, width, height, ctx => {
-        ctx.clearRect(0, 0, width, height); ctx.translate(x, y); ctx.rotate(angle);
-        ctx.drawImage(image, -w / 2, -h / 2, w, h); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // Pick up the selected pixels, leaving the rest of the layer as it was underneath.
+    lift() {
+      const layer = layers[active];
+      let f = floatOf();
+      if (!f) {
+        const box = boxOf(), image = document.createElement('canvas'); image.width = box.w; image.height = box.h;
+        const ctx = image.getContext('2d'); ctx.translate(-box.x, -box.y); clipped(ctx, c => c.drawImage(layer.canvas, 0, 0));
+        const under = make('', layer.canvas); clipped(under.ctx, c => c.clearRect(0, 0, width, height));
+        f = { layer, image, under: under.canvas, box, shape: sel, x: box.x + box.w / 2, y: box.y + box.h / 2, w: box.w, h: box.h, a: 0 };
+      }
+      held = { f, before: make('', layer.canvas).canvas };
+      copyTo(layer.ctx, f.under); api.tint(false); return f;
+    },
+    unlift() { if (held) { copyTo(held.f.layer.ctx, held.before); held = null; api.tint(true); } },
+    drop(x, y, w, h, a) {
+      const { f, before } = held, was = sel; held = null;
+      copyTo(f.layer.ctx, before); label = 'Move Pixels';
+      const m = new DOMMatrix().translate(x, y).rotate(a * 180 / Math.PI).scale(w / f.box.w, h / f.box.h).translate(-f.box.x - f.box.w / 2, -f.box.y - f.box.h / 2);
+      const now = moved(f.shape, m); now.float = { ...f, x, y, w, h, a }; sel = now;
+      pixels(f.layer, 0, 0, width, height, ctx => {
+        copyTo(ctx, f.under); ctx.translate(x, y); ctx.rotate(a);
+        ctx.drawImage(f.image, -w / 2, -h / 2, w, h); ctx.setTransform(1, 0, 0, 1, 0, 0);
       });
-      outline(null);
+      now.float.stamp = tie(was, now); api.tint(true); outline(sel);
     },
     get layers() { return layers; }, get active() { return active; },
     get canUndo() { return past.length > 0; }, get canRedo() { return future.length > 0; },
@@ -173,7 +204,7 @@ export function createEditor(holder, hit, changed) {
       width = stroke.width = hit.width = w; height = stroke.height = hit.height = h;
       if (sources) layers = sources.map(s => make(s.name, s.image, s.props));
       else { layers = [make('Background')]; layers[0].ctx.fillStyle = '#fff'; layers[0].ctx.fillRect(0, 0, w, h); }
-      active = Math.min(index, layers.length - 1); past = []; future = []; before = null; sel = null; held = null; first = sources ? 'Open Image' : 'New Image'; mark.width = w; mark.height = h; stop(); show();
+      active = Math.min(index, layers.length - 1); past = []; future = []; before = null; sel = null; held = null; first = sources ? 'Open Image' : 'New Image'; mark.width = w; mark.height = h; stop(); outline(null); show();
     },
     add(p, color, size, kind, alpha) {
       if (!last) {
@@ -201,7 +232,10 @@ export function createEditor(holder, hit, changed) {
         if (tool === 'rect') shape.rect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
         else if (tool === 'ellipse') shape.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 7);
         else { points.forEach(q => shape.lineTo(q.x, q.y)); shape.closePath(); }
-        outline(shape);
+        shape.d = tool === 'rect' ? `M${Math.round(x)} ${Math.round(y)}h${Math.round(w)}v${Math.round(h)}h${-Math.round(w)}z`
+          : tool === 'ellipse' ? `M${x} ${y + h / 2}a${w / 2} ${h / 2} 0 1 0 ${w} 0a${w / 2} ${h / 2} 0 1 0 ${-w} 0`
+          : 'M' + points.map(q => q.x + ' ' + q.y).join('L') + 'Z';
+        outline(shape, true);
       } else {
         const wide = Math.max(1, size * p.pressure), pad = wide / 2 + 2;
         clipped(tool === 'eraser' ? layers[active].ctx : pen, ctx => {
@@ -269,11 +303,15 @@ export function createEditor(holder, hit, changed) {
       clipped(ctx, c => c.drawImage(layers[active].canvas, 0, 0));
       return out;
     },
-    paste(image, x, y, w, h, angle) {
+    paste(image, x, y) {
       if (last || !room()) return false;
-      const layer = make('Pasted'), ctx = layer.ctx;
-      ctx.translate(x, y); ctx.rotate(angle); ctx.drawImage(image, -w / 2, -h / 2, w, h); ctx.setTransform(1, 0, 0, 1, 0, 0);
-      sel = null; insert(layer); return true;
+      const layer = make('Pasted'), w = image.naturalWidth, h = image.naturalHeight, was = sel;
+      const box = { x: Math.round(x - w / 2), y: Math.round(y - h / 2), w, h };
+      layer.ctx.drawImage(image, box.x, box.y);
+      const now = rectangle(box.x, box.y, w, h); now.box = box; sel = now;
+      insert(layer);
+      now.float = { layer, image, under: make('').canvas, box, shape: now, x: box.x + w / 2, y: box.y + h / 2, w, h, a: 0, stamp: tie(was, now) };
+      return true;
     },
     // Rotate or flip only the selected layer, around the middle of the canvas.
     turnLayer(kind) {
@@ -315,7 +353,22 @@ export function createEditor(holder, hit, changed) {
         while (px < f.x1 && f.hit[py * width + px + 1]) px++;
         path.rect(from, py, px - from + 1, 1);
       }
-      select(path);
+      // Border: join neighbouring edge pixels into straight lines.
+      let d = '';
+      const on = (x, y) => x >= 0 && y >= 0 && x < width && y < height && f.hit[y * width + x];
+      const edges = (outer, inner, test, line) => {
+        for (let a = outer[0]; a <= outer[1]; a++) for (let b = inner[0]; b <= inner[1]; b++) {
+          if (!test(a, b)) continue;
+          const start = b; while (b < inner[1] && test(a, b + 1)) b++;
+          d += line(a, start, b - start + 1);
+        }
+      };
+      const xs = [f.x0, f.x1], ys = [f.y0, f.y1];
+      edges(ys, xs, (y, x) => on(x, y) && !on(x, y - 1), (y, x, n) => `M${x} ${y}h${n}`);
+      edges(ys, xs, (y, x) => on(x, y) && !on(x, y + 1), (y, x, n) => `M${x} ${y + 1}h${n}`);
+      edges(xs, ys, (x, y) => on(x, y) && !on(x - 1, y), (x, y, n) => `M${x} ${y}v${n}`);
+      edges(xs, ys, (x, y) => on(x, y) && !on(x + 1, y), (x, y, n) => `M${x + 1} ${y}v${n}`);
+      path.d = d; select(path);
     },
     undo() { const s = !last && past.pop(); if (s) { s.undo(); future.push(s); update(); } },
     redo() { const s = !last && future.pop(); if (s) { s.redo(); past.push(s); update(); } },

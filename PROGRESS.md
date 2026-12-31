@@ -23,7 +23,9 @@
 - Paste stays selected until a grey-area tap, fixed tool options row, Edit window
   bottom right with Merge / Pop out, step switch, no-bounce scroll (confirmed on device).
 - History list, Select All with handles, merge icon and divider, gliding scroll,
-  step and unit drop-downs, picker option position (waiting for device test).
+  step and unit drop-downs, picker option position (confirmed on device).
+- Movable selections with moving border (setting), History window, window fixes,
+  layer list scroll, double-tap rename, native Edit scrolling (waiting for device test).
 ## Broken
 - No add/subtract selection yet. Pixels moved off the page are cut off. or limited
 - Saved PNGs are flat. Layers survive only in the recovery copy.

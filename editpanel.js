@@ -1,4 +1,5 @@
 // The Edit window: clipboard, crop, rotate, flip and sizes.
+import { makeWindow } from './windows.js';
 import { files, clipboard } from './files.js';
 export function createEditPanel(editor, hit, say, floating) {
   const $ = id => document.getElementById(id);
@@ -6,64 +7,9 @@ export function createEditPanel(editor, hit, say, floating) {
   const show = px => Math.round(px / PER[$('unit').value] * 100) / 100;
   const pixels = id => Math.round($(id).value * PER[$('unit').value]);
   const fill = () => { $('newW').value = show(hit.width); $('newH').value = show(hit.height); };
-  $('editButton').onclick = () => { $('colorWin').hidden = true; win.hidden = !win.hidden; fill(); };
-  $('editClose').onclick = () => win.hidden = true;
+  $('editButton').addEventListener('click', () => { $('colorWin').hidden = true; fill(); });
+  makeWindow(win, $('editButton'), false, say);
   win.onkeydown = e => e.stopPropagation();
-
-  // Drag the title to move, or the top-left corner to resize. It stays anchored from the bottom right.
-  const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
-  const grab = (handle, apply) => handle.onpointerdown = e => {
-    if (e.target.closest('button') || win.classList.contains('docked')) return;
-    e.stopPropagation(); handle.setPointerCapture(e.pointerId);
-    const w = win.offsetWidth, h = win.offsetHeight;
-    const b = { w, h, r: innerWidth - win.offsetLeft - w, b: innerHeight - win.offsetTop - h };
-    handle.onpointermove = m => apply(b, m.clientX - e.clientX, m.clientY - e.clientY);
-    handle.onpointerup = handle.onpointercancel = () => handle.onpointermove = null;
-  };
-  grab($('editTitle'), (b, x, y) => { win.style.right = clamp(b.r - x, 0, innerWidth - b.w) + 'px'; win.style.bottom = clamp(b.b - y, 0, innerHeight - b.h) + 'px'; });
-  grab($('editGrip'), (b, x, y) => { win.style.width = clamp(b.w - x, 260, innerWidth - b.r) + 'px'; win.style.height = clamp(b.h - y, 160, innerHeight - b.b) + 'px'; });
-
-  // Merge puts this window inside the Layers panel. Pop out floats it again.
-  const icon = d => `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="${d}"/></svg>`;
-  function dock(on) {
-    win.classList.toggle('docked', on);
-    (on ? $('panel') : document.body).append(win);
-    $('editDock').innerHTML = icon(on ? 'M7 3H3v12h12v-4M10 2h6v6M16 2l-7 7' : 'M2 3h14v12H2zM11 3v12M4 9h5M7 7l2 2-2 2');
-    $('editDock').setAttribute('aria-label', on ? 'Pop out' : 'Merge into Layers');
-    localStorage.setItem('paint-edit-docked', on ? 'yes' : 'no');
-  }
-  $('editDock').onclick = () => { if ($('panel').hidden) return say('Open the Layers panel first'); dock(!win.classList.contains('docked')); };
-  dock(localStorage.getItem('paint-edit-docked') === 'yes');
-  $('editButton').addEventListener('click', () => { if (win.classList.contains('docked') && $('panel').hidden) { dock(false); win.hidden = false; } });
-
-  // Scroll by hand: it glides after a swipe and stops firmly at both ends.
-  const content = win.querySelector('.content');
-  let dragged = false, glide = 0;
-  content.addEventListener('pointerdown', e => {
-    dragged = !!glide; cancelAnimationFrame(glide); glide = 0; // touching a gliding list only stops it
-    if (e.pointerType === 'mouse' || win.classList.contains('docked') || e.target.closest('input,select,[data-step]')) return;
-    let y = e.clientY, time = e.timeStamp, speed = 0, moving = false;
-    const move = m => {
-      if (m.pointerId !== e.pointerId || (!moving && Math.abs(m.clientY - e.clientY) < 8)) return;
-      moving = dragged = true;
-      speed = (y - m.clientY) / Math.max(1, m.timeStamp - time);
-      content.scrollTop += y - m.clientY; y = m.clientY; time = m.timeStamp;
-    };
-    const coast = () => {
-      const before = content.scrollTop;
-      content.scrollTop += speed * 16; speed *= 0.95;
-      glide = Math.abs(speed) > 0.05 && content.scrollTop !== before ? requestAnimationFrame(coast) : 0;
-    };
-    const stop = u => {
-      removeEventListener('pointermove', move); removeEventListener('pointerup', stop); removeEventListener('pointercancel', stop);
-      if (moving && u.timeStamp - time < 80) coast();
-    };
-    addEventListener('pointermove', move); addEventListener('pointerup', stop); addEventListener('pointercancel', stop);
-  });
-  content.addEventListener('click', e => { if (dragged) { dragged = false; e.preventDefault(); e.stopPropagation(); } }, true);
-  content.addEventListener('wheel', e => {
-    if (!win.classList.contains('docked')) { e.preventDefault(); content.scrollTop += e.deltaY; }
-  }, { passive: false });
 
   const actions = {
     async copy() {
@@ -85,7 +31,8 @@ export function createEditPanel(editor, hit, say, floating) {
           const W = Math.max(w, hit.width), H = Math.max(h, hit.height);
           if (answer === 'ok') { if (W * H > 16e6) say('Too big to expand the canvas'); else editor.resize(W, H, false); }
         }
-        floating.start(image, bigger ? w / 2 : hit.width / 2, bigger ? h / 2 : hit.height / 2);
+        if (!editor.paste(image, bigger ? w / 2 : hit.width / 2, bigger ? h / 2 : hit.height / 2)) return say('No room for more layers');
+        floating.force();
       } catch { say('Paste was not allowed'); }
     }
   };
@@ -114,6 +61,7 @@ export function createEditPanel(editor, hit, say, floating) {
   const FINE = { px: 1, in: 0.01, cm: 0.1 };
   const step = () => +$('stepSize').value * FINE[$('unit').value];
   const relabel = () => {
+    for (const u of win.querySelectorAll('.unit')) u.textContent = $('unit').value;
     for (const o of $('stepSize').options) o.text = +(o.value * FINE[$('unit').value]).toFixed(2);
     for (const el of win.querySelectorAll('.split')) el.querySelector('button').textContent = el.dataset.title + el.querySelector('select').selectedOptions[0].text;
   };
@@ -128,8 +76,10 @@ export function createEditPanel(editor, hit, say, floating) {
       const [id, way] = b.dataset.step.split(':');
       $(id).value = Math.max(0, Math.round((+$(id).value + way * step()) * 100) / 100); match(id);
     };
-    b.onpointerdown = () => { stop(); once(); wait = setTimeout(() => repeat = setInterval(once, 70), 350); };
+    let held = false;
+    b.onpointerdown = () => { stop(); held = false; wait = setTimeout(() => { held = true; repeat = setInterval(once, 70); }, 350); };
     b.onpointerup = b.onpointercancel = b.onpointerleave = stop;
+    b.onclick = () => { if (!held) once(); };
   }
   const change = stretch => {
     const w = pixels('newW'), h = pixels('newH');

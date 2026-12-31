@@ -2,6 +2,7 @@ import { createEditor } from './editor.js';
 import { createLayersPanel } from './layerspanel.js';
 import { attachInput } from './input.js';
 import { createView } from './view.js';
+import { makeWindow } from './windows.js';
 import { createFloating } from './floating.js';
 import { createEditPanel } from './editpanel.js';
 import { createColors } from './colors.js';
@@ -24,7 +25,8 @@ const buttons = () => {
     b.onclick = () => editor.jump(i);
     return b;
   }));
-  const now = list.querySelector('.now'); list.scrollTop = now.offsetTop - list.offsetTop - 80;
+  const now = list.querySelector('.now'); list.scrollTop = now.offsetTop - list.offsetTop - 50;
+  floating.sync();
 };
 const blobOf = canvas => new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error('empty'))));
 async function keep() {
@@ -108,7 +110,12 @@ input = attachInput(hit, {
   cancel: () => { tap = null; editor.cancel(); }
 });
 
-const floating = createFloating(editor, stage, hit, say);
+const floating = createFloating(editor, stage, hit, () => tool === 'select' && $('movable').checked);
+makeWindow($('histWin'), $('histButton'), true, say);
+$('setButton').onclick = () => $('setWin').hidden = !$('setWin').hidden;
+$('movable').checked = localStorage.getItem('paint-movable') !== 'no';
+$('movable').onchange = () => { localStorage.setItem('paint-movable', $('movable').checked ? 'yes' : 'no'); editor.setClear($('movable').checked); floating.sync(); };
+editor.setClear($('movable').checked);
 const edits = createEditPanel(editor, hit, say, floating);
 // Tool options get their own row of fixed height. Tolerance always sits first.
 const optionBar = document.createElement('div');
@@ -119,7 +126,7 @@ function pickTool(next) {
   if (next !== tool && tool !== 'picker') previous = tool;
   tool = next;
   document.querySelectorAll('[data-for]').forEach(el => el.hidden = !el.dataset.for.split(' ').includes(tool));
-  labels();
+  labels(); floating.sync();
   $('tolWrap').hidden = !['fill', 'select', 'picker'].includes(tool);
   $('tolWrap').style.visibility = tool === 'fill' || (tool === 'select' && $('shape').value === 'wand') ? '' : 'hidden';
   toolButtons.forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool));
@@ -139,7 +146,7 @@ $('after').value = localStorage.getItem('paint-after-click') || 'stay';
 if (!$('after').value) $('after').value = 'stay';
 $('after').onchange = () => { localStorage.setItem('paint-after-click', $('after').value); labels(); };
 labels();
-$('all').onclick = () => floating.all();
+$('all').onclick = () => { editor.selectAll(); floating.force(); };
 $('none').onclick = () => editor.deselect();
 const showSize = () => $('sizeOut').textContent = size.value;
 size.oninput = showSize;
@@ -152,7 +159,7 @@ addEventListener('keydown', e => {
     }
     const clip = { c: 'copy', x: 'cut', v: 'paste' }[key];
     if (clip) { e.preventDefault(); return edits[clip](); }
-    if (key === 'a' || (key === 'd' && !e.shiftKey)) { e.preventDefault(); return key === 'a' ? floating.all() : editor.deselect(); }
+    if (key === 'a' || (key === 'd' && !e.shiftKey)) { e.preventDefault(); return key === 'a' ? $('all').onclick() : editor.deselect(); }
     const layer = e.shiftKey && { n: 'layerAdd', d: 'layerCopy' }[key];
     const action = { z: e.shiftKey ? 'redo' : 'undo', y: 'redo', o: 'open', s: 'save', n: 'new' }[key];
     if (layer) { e.preventDefault(); $(layer).click(); }
