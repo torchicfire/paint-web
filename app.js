@@ -23,6 +23,8 @@ function allowed(target) {
   const box = typingIn();
   if (target === box) return true;
   // While typing a size: the other size box, plus, minus and the aspect ratio box still work.
+  // While typing a color value: sliders, -/+, the wheel and swatches still work.
+  if (box.closest('#colorWin')) return !!target.closest('#colorWin input[type=range],#colorWin input[type=text],#colorWin .val button,#wheel,#swatches');
   return ['newW', 'newH'].includes(box.id) && (!!target.closest('#newW,#newH,[data-step]') || $('lock').parentElement.contains(target));
 }
 const swallow = e => { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); };
@@ -184,6 +186,7 @@ visualViewport?.addEventListener('resize', () => {
 });
 // Small "i" buttons that explain the toolbar options.
 const HELP = {
+  artButton: 'Push button, for exact drawing with Brush or Pencil. 1. Turn it on. 2. Swipe on the picture to move the small crosshair. 3. Hold Push to paint under the crosshair. To draw a line, keep holding Push and swipe with another finger. Tap the toolbar button again to turn it off.',
   helpClone: 'Clone Stamp copies one part of the picture onto another, for example to cover a mark. Tap once to set the spot to copy from, then paint somewhere else. Use Set source to choose a new spot.',
   helpRecolor: 'Recolor swaps one color for another and leaves the rest alone. Pick the new color as your main color, then start painting on the color you want to replace. Tolerance sets how close colors must be.',
   tolerance: 'Tolerance: how different a color can be and still be included by Fill or Magic Wand. Low means only very similar colors.',

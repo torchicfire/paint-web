@@ -40,6 +40,11 @@ export function createColors(say) {
     ['rgbR', 'rgbG', 'rgbB'].forEach((id, i) => $(id).value = rgb[i]);
     ['hsvH', 'hsvS', 'hsvV'].forEach((id, i) => $(id).value = Math.round(hsv[i]));
     for (const id of ['rgbR', 'rgbG', 'rgbB', 'hsvH', 'hsvS', 'hsvV']) $(id + 'S').value = $(id).value;
+    const shade = (el, list) => $(el).style.setProperty('--g', `linear-gradient(90deg,${list})`);
+    ['rgbR', 'rgbG', 'rgbB'].forEach((id, i) => shade(id + 'S', [0, 255].map(v => hexOf(rgb.map((old, j) => j === i ? v : old)))));
+    shade('hsvHS', [0, 1, 2, 3, 4, 5, 6].map(n => hexOf(fromHsv(n * 60, 100, 100))));
+    shade('hsvSS', [0, 100].map(s => hexOf(fromHsv(hsv[0], s, hsv[2]))));
+    for (const el of ['hsvVS', 'value']) shade(el, [0, 100].map(v => hexOf(fromHsv(hsv[0], hsv[1], v))));
     draw(); squares();
     $(target).dispatchEvent(new Event('change')); // lets a line or text being edited update
   }
@@ -63,16 +68,25 @@ export function createColors(say) {
     slider.oninput = () => use(+slider.value);
     for (const b of row.querySelectorAll('button')) b.onclick = () => use(+field.value + +b.dataset.by);
   }
+  // Tap selects a square. Hold, then lift, opens the system color window.
   for (const [sq, id] of [['sq1', 'color'], ['sq2', 'color2']]) {
+    const button = $(sq), picker = $('colorNow');
     let down = null;
-    $(sq).oncontextmenu = e => e.preventDefault();
-    $(sq).onpointerdown = e => down = e.timeStamp;
-    $(sq).onclick = e => {
-      target = id; set($(id).value);
-      if (down !== null && e.timeStamp - down >= 200) { $('colorNow').value = $(id).value; $('colorNow').click(); }
-      down = null;
+    const act = time => {
+      const held = down !== null && time - down >= 250;
+      down = null; target = id; set($(id).value);
+      if (!held) return;
+      Object.assign(picker.style, { left: button.offsetLeft + 'px', top: button.offsetTop + 'px' });
+      picker.value = $(id).value; picker.click();
     };
+    button.oncontextmenu = e => e.preventDefault();
+    button.onpointerdown = e => down = e.timeStamp;
+    // iPad drops the click after a long press, so finger and Pencil act as they lift.
+    button.ontouchend = e => { if (e.cancelable) e.preventDefault(); act(e.timeStamp); };
+    button.onclick = e => act(e.timeStamp);
   }
+  // Keep the keyboard open when pressing -/+.
+  for (const b of document.querySelectorAll('.val button')) b.onmousedown = e => e.preventDefault();
   $('value').oninput = () => setHsv([hsv[0], hsv[1], +$('value').value]);
   wheel.onpointerdown = wheel.onpointermove = e => {
     if (e.type === 'pointerdown') wheel.setPointerCapture(e.pointerId); else if (!wheel.hasPointerCapture(e.pointerId)) return;
@@ -82,12 +96,18 @@ export function createColors(say) {
   $('colorWin').addEventListener('keydown', e => e.stopPropagation());
   $('swap').onclick = swap;
   $('moreColor').onclick = () => { $('more').hidden = !$('more').hidden; $('moreColor').textContent = $('more').hidden ? 'More' : 'Less'; };
-  for (const hex of ['#000000', '#404040', '#808080', '#ffffff', '#ff0000', '#ff8000', '#ffff00', '#80ff00',
-    '#00ff00', '#00ffff', '#0080ff', '#0000ff', '#8000ff', '#ff00ff', '#ff0080', '#804000']) {
+  // The first 8 show in one row; the arrow opens the rest.
+  for (const hex of ['#000000', '#ffffff', '#ff0000', '#ff8000', '#ffff00', '#00ff00', '#0000ff', '#8000ff',
+    '#404040', '#808080', '#804000', '#80ff00', '#00ffff', '#0080ff', '#ff00ff', '#ff0080']) {
     const b = document.createElement('button');
     b.style.background = hex; b.setAttribute('aria-label', hex); b.onclick = () => set(hex);
     $('swatches').append(b);
   }
+  const arrow = document.createElement('button');
+  arrow.id = 'palMore';
+  const show = open => { $('swatches').classList.toggle('open', open); arrow.textContent = open ? '▴' : '▾'; arrow.setAttribute('aria-label', open ? 'Fewer colors' : 'More colors'); };
+  arrow.onclick = () => show(!$('swatches').classList.contains('open'));
+  $('swatches').append(arrow); show(false);
   set($('color').value);
   return { set: hex => { target = 'color'; set(hex); }, swap, alpha: () => $('alpha').value / 100 };
 }

@@ -12,7 +12,7 @@ const wheel = ['#e5393a', '#f59a23', '#f7e02e', '#3a9d4a', '#2f7ed8', '#8e4fc4']
 const ICONS = {
   gridButton: [`<path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"/>`, 'Pixel Grid'],
   rulerButton: [`<path d="M3 3h18v5H8v13H3z" fill="#bfddf5"/><path d="M11 3v3M15 3v3M3 11h3M3 15h3"/>`, 'Rulers'],
-  artButton: [`<rect x="2" y="15" width="20" height="7" rx="2" fill="${B}"/><path d="M10 14V4.5a1.6 1.6 0 0 1 3.2 0V9.5l4.3 1.2v3.8"/>`, 'On-screen Draw button'],
+  artButton: [`<defs><linearGradient id="ic-push" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#e5393a"/><stop offset="0.25" stop-color="#f59a23"/><stop offset="0.5" stop-color="#3a9d4a"/><stop offset="0.75" stop-color="#2f7ed8"/><stop offset="1" stop-color="#8e4fc4"/></linearGradient></defs><path d="M7 15l1-4.500L16.500 2l4 4L12 14.500z" fill="url(#ic-push)"/><path d="M7 15l1-4.500 4 4z" fill="#333" stroke="none"/><path d="M2 21c2-4 4-4 5-1s3 2 5 0 3-2 4 0 4 1 6-2" stroke="url(#ic-push)" stroke-width="2.200"/>`, 'On-screen Push button'],
   pan: [`<path d="M7 13V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7c0 4-3 7-7 7s-5-2-8-8c-1-3 2-3 3-1z" fill="#f7cf2e" stroke="#8a6d0a" stroke-width="1.3"/>`, 'Pan'],
   line: [`<path d="M3 4l9 16" stroke="${B}" stroke-width="2.4"/><path d="M19 4c-6 4 6 8-1 16" stroke="${B}" stroke-width="2.4"/>`, 'Line'],
   shapes: [`<path d="M2 3h10v8H2z" fill="#2f7ed8"/><circle cx="17" cy="8" r="5" fill="#8e4fc4"/><path d="M10 12l7 10H3z" fill="#8fd96b"/>`, 'Shapes'],

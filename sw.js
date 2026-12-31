@@ -1,5 +1,5 @@
 // Network first, saved copy when offline. Only touches this app's own files.
-const CACHE = 'paint-v6';
+const CACHE = 'paint-v7';
 const FILES = ['./', 'index.html', 'app.js', 'editor.js', 'input.js', 'files.js', 'view.js', 'icons.js', 'windows.js', 'floating.js', 'editpanel.js', 'colors.js', 'layerspanel.js', 'manifest.webmanifest', 'icon.png', 'icon-180.png', 'icon-32.png', 'favicon.ico', 'figures.js', 'aids.js', 'lines.js', 'extras.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));

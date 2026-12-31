@@ -1,4 +1,5 @@
-// Grid, rulers and the on-screen draw button.
+// Grid, rulers and the on-screen Push button.
+import { svg } from './icons.js';
 export function createAids({ editor, main, stage, hit, say, pickTool, paint }) {
   const $ = id => document.getElementById(id), on = id => localStorage.getItem('paint-' + id) === 'yes';
   const make = (tag, id, parent) => { const el = document.createElement(tag); el.id = id; el.hidden = true; parent.append(el); return el; };
@@ -50,12 +51,13 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint }) {
   }
   $('gridButton').setAttribute('aria-pressed', showGrid); $('rulerButton').setAttribute('aria-pressed', showRulers);
 
-  // Pixel art: swipe to move the crosshair, hold Draw to paint under it.
+  // Pixel art: swipe to move the crosshair, hold Push to paint under it.
   const press = $('press'); main.append(press);
+  press.innerHTML = svg('artButton').replaceAll('ic-push', 'ic-push2') + '<b>Push</b>';
   const dot = () => { paint({ x: Math.floor(cx) + 0.5, y: Math.floor(cy) + 0.5, pressure: 1 }); };
   $('artButton').onclick = () => {
     art = !art; $('artButton').setAttribute('aria-pressed', art); press.hidden = !art;
-    if (art) { cx = hit.width / 2; cy = hit.height / 2; say('Swipe to move, hold Draw to paint'); }
+    if (art) { cx = hit.width / 2; cy = hit.height / 2; say('Swipe to move, hold Push to paint'); }
     update();
   };
   press.onpointerdown = e => { e.stopPropagation(); press.setPointerCapture(e.pointerId); drawing = true; dot(); };
