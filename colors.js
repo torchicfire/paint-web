@@ -28,17 +28,28 @@ export function createColors(say) {
     const a = hsv[0] * Math.PI / 180, d = hsv[1] / 100 * r;
     c.lineWidth = 2; c.strokeStyle = '#000'; c.beginPath(); c.arc(mid + Math.cos(a) * d, mid + Math.sin(a) * d, 5, 0, 7); c.stroke();
   }
+  let target = 'color';
+  function squares() {
+    for (const [sq, id] of [['sq1', 'color'], ['sq2', 'color2']]) {
+      $(sq).style.background = $(id).value; $(sq).setAttribute('aria-pressed', id === target);
+    }
+  }
   function set(hex, keep) {
     const rgb = rgbOf(hex); hsv = keep || hsvOf(rgb);
-    $('color').value = $('colorNow').value = hex; $('hex').value = hex; $('value').value = hsv[2];
+    $(target).value = hex; $('hex').value = hex; $('value').value = hsv[2];
     ['rgbR', 'rgbG', 'rgbB'].forEach((id, i) => $(id).value = rgb[i]);
     ['hsvH', 'hsvS', 'hsvV'].forEach((id, i) => $(id).value = Math.round(hsv[i]));
     for (const id of ['rgbR', 'rgbG', 'rgbB', 'hsvH', 'hsvS', 'hsvV']) $(id + 'S').value = $(id).value;
-    draw();
+    draw(); squares();
+    $(target).dispatchEvent(new Event('change')); // lets a line or text being edited update
   }
   const setHsv = next => set(hexOf(fromHsv(...next)), next);
-  const swap = () => { const a = $('color').value; set($('color2').value); $('color2').value = a; };
-  for (const id of ['color', 'colorNow']) $(id).oninput = () => set($(id).value);
+  const swap = () => {
+    const a = $('color').value; $('color').value = $('color2').value; $('color2').value = a;
+    set($(target).value);
+  };
+  $('color').oninput = () => target === 'color' ? set($('color').value) : squares();
+  $('colorNow').oninput = () => set($('colorNow').value);
   $('hex').onchange = () => {
     const found = $('hex').value.trim().match(/^#?([0-9a-f]{6})$/i);
     set(found ? '#' + found[1].toLowerCase() : $('color').value);
@@ -52,16 +63,15 @@ export function createColors(say) {
     slider.oninput = () => use(+slider.value);
     for (const b of row.querySelectorAll('button')) b.onclick = () => use(+field.value + +b.dataset.by);
   }
-  // Main and second color open the system picker only after a 0.2 s hold.
-  for (const id of ['colorNow', 'color2']) {
-    const input = $(id), cover = input.parentElement;
+  for (const [sq, id] of [['sq1', 'color'], ['sq2', 'color2']]) {
     let down = null;
-    cover.addEventListener('contextmenu', e => e.preventDefault());
-    cover.addEventListener('pointerdown', e => down = e.timeStamp);
-    cover.addEventListener('pointerup', e => {
-      if (down !== null && e.timeStamp - down >= 200) { try { input.showPicker(); } catch { input.click(); } }
+    $(sq).oncontextmenu = e => e.preventDefault();
+    $(sq).onpointerdown = e => down = e.timeStamp;
+    $(sq).onclick = e => {
+      target = id; set($(id).value);
+      if (down !== null && e.timeStamp - down >= 200) { $('colorNow').value = $(id).value; $('colorNow').click(); }
       down = null;
-    });
+    };
   }
   $('value').oninput = () => setHsv([hsv[0], hsv[1], +$('value').value]);
   wheel.onpointerdown = wheel.onpointermove = e => {
@@ -79,5 +89,5 @@ export function createColors(say) {
     $('swatches').append(b);
   }
   set($('color').value);
-  return { set, swap, alpha: () => $('alpha').value / 100 };
+  return { set: hex => { target = 'color'; set(hex); }, swap, alpha: () => $('alpha').value / 100 };
 }
