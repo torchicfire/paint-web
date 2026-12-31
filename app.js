@@ -5,6 +5,7 @@ import { createView } from './view.js';
 import { makeWindow } from './windows.js';
 import { applyIcons, svg } from './icons.js';
 import { createExtras } from './extras.js';
+import { createLines } from './lines.js';
 import { createAids } from './aids.js';
 import { createFloating } from './floating.js';
 import { createEditPanel } from './editpanel.js';
@@ -33,7 +34,7 @@ const names = { pen: 'Stylus', touch: 'Finger', mouse: 'Trackpad/mouse' };
 const say = text => $('status').textContent = text;
 const colors = createColors(say);
 const KEYS = { b: 'brush', e: 'eraser', p: 'pencil', f: 'fill', k: 'picker', s: 'select', m: 'move', t: 'text', g: 'gradient', l: 'clone', r: 'recolor', o: 'shapes', h: 'pan' };
-let aids, dims = '', tap = null, previous = 'brush', tool = 'brush', input, refresh, name = 'drawing.png', dirty = false, timer;
+let aids, lines, dims = '', tap = null, previous = 'brush', tool = 'brush', input, refresh, name = 'drawing.png', dirty = false, timer;
 
 const buttons = () => {
   $('undo').setAttribute('aria-disabled', !editor.canUndo);
@@ -115,11 +116,13 @@ input = attachInput(hit, {
   point: p => {
     const kind = tool === 'select' ? $('shape').value : tool === 'move' && $('outlineOnly').checked ? 'movesel' : tool;
     if (kind === 'pan') return;
+    if (kind === 'line') return lines.point(p);
     if (['fill', 'picker', 'wand', 'text'].includes(kind) || (kind === 'clone' && extras.needsSource())) tap = tap || { ...p, kind }; // acts on lifting, so pinching never fills
     else if (!editor.add(p, $('color').value, +size.value, kind, colors.alpha(), extras.options(p, kind))) return say('This layer is hidden');
     say(names[p.type]);
   },
   end: () => {
+    lines.end();
     if (!tap) return editor.end();
     const { x, y, kind } = tap; tap = null;
     if (kind === 'fill') editor.fill(x, y, $('color').value, colors.alpha(), +$('tolerance').value);
@@ -131,7 +134,7 @@ input = attachInput(hit, {
       pickTool({ stay: 'picker', previous, pencil: 'pencil', fill: 'fill' }[$('after').value]);
     }
   },
-  cancel: () => { tap = null; editor.cancel(); }
+  cancel: () => { lines.cancel(); tap = null; editor.cancel(); }
 });
 
 const floating = createFloating(editor, stage, hit, () => tool === 'select' && $('movable').checked,
@@ -214,6 +217,7 @@ function pickTool(next) {
   if (next !== tool && tool !== 'picker') previous = tool;
   if (next !== 'text') extras.finish(true);
   if (next !== 'brush' && next !== 'pencil') aids?.off();
+  if (next !== 'line') lines?.finish(true);
   tool = next;
   document.querySelectorAll('[data-for]').forEach(el => el.hidden = !el.dataset.for.split(' ').includes(tool));
   labels(); floating.sync();
@@ -223,7 +227,7 @@ function pickTool(next) {
   size.parentElement.style.opacity = ['brush', 'eraser', 'line', 'shapes', 'clone', 'recolor'].includes(tool) ? 1 : 0.35; // the pencil is always 1 pixel
 }
 // Tapping the tool you are already on cycles through its options.
-const CYCLE = { select: 'shape', picker: 'after', shapes: 'form', gradient: 'grad' };
+const CYCLE = { select: 'shape', picker: 'after', shapes: 'form', gradient: 'grad', line: 'lineStyle' };
 toolButtons.forEach(b => b.onclick = () => {
   const next = b.dataset.tool;
   if (next !== tool) return pickTool(next);
@@ -296,7 +300,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('visibilitychange', () => { if (document.hidden && timer) keep(); });
 
-for (const id of ['form', 'paintStyle', 'grad', 'font', 'fontSize']) { const list = $(id); list.onchange = () => { labels(); list.dispatchEvent(new Event('input')); }; }
+for (const id of ['form', 'paintStyle', 'grad', 'font', 'lineType', 'lineStyle']) { const list = $(id); list.onchange = () => { labels(); list.dispatchEvent(new Event('input')); }; }
 // Window buttons sit together at the top right, with Settings always last.
 const icons = document.createElement('div'); icons.id = 'winIcons';
 icons.append($('colorMore'), $('histButton'), $('editButton'), $('setButton'));
@@ -305,6 +309,7 @@ new ResizeObserver(() => document.querySelector('header').style.paddingRight = i
 aids = createAids({ editor, main, stage, hit, say, pickTool,
   paint: p => editor.add(p, $('color').value, +size.value, tool, colors.alpha(), {}) });
 pickTool(tool);
+lines = createLines({ editor, stage, hit, say, colors });
 applyIcons(); labels();
 start(1600, 1200, null, 'drawing.png'); view.settle();
 // Bring back the picture from last time (also reads the older one-layer copy).

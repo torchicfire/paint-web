@@ -12,7 +12,7 @@ const wheel = ['#e5393a', '#f59a23', '#f7e02e', '#3a9d4a', '#2f7ed8', '#8e4fc4']
 const ICONS = {
   gridButton: [`<path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"/>`, 'Pixel Grid'],
   rulerButton: [`<path d="M3 3h18v5H8v13H3z" fill="#bfddf5"/><path d="M11 3v3M15 3v3M3 11h3M3 15h3"/>`, 'Rulers'],
-  artButton: [`<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="${B}"/>`, 'On-screen Draw button'],
+  artButton: [`<rect x="2" y="15" width="20" height="7" rx="2" fill="${B}"/><path d="M10 14V4.5a1.6 1.6 0 0 1 3.2 0V9.5l4.3 1.2v3.8"/>`, 'On-screen Draw button'],
   pan: [`<path d="M7 13V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7c0 4-3 7-7 7s-5-2-8-8c-1-3 2-3 3-1z" fill="#f7cf2e" stroke="#8a6d0a" stroke-width="1.3"/>`, 'Pan'],
   line: [`<path d="M3 4l9 16" stroke="${B}" stroke-width="2.4"/><path d="M19 4c-6 4 6 8-1 16" stroke="${B}" stroke-width="2.4"/>`, 'Line'],
   shapes: [`<path d="M2 3h10v8H2z" fill="#2f7ed8"/><circle cx="17" cy="8" r="5" fill="#8e4fc4"/><path d="M10 12l7 10H3z" fill="#8fd96b"/>`, 'Shapes'],

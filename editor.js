@@ -183,12 +183,17 @@ export function createEditor(holder, hit, changed) {
       const ctx = image.getContext('2d'); ctx.globalAlpha = t.alpha; ctx.drawImage(stroke, pad - t.x, pad - t.y); stop();
       return { image, x: t.x - pad + image.width / 2, y: t.y - pad + image.height / 2 };
     },
+    sketch(draw, box, alpha, name) {
+      pen.clearRect(0, 0, width, height); stroke.style.opacity = alpha;
+      clipped(pen, draw);
+      writing = { x: box.x, y: box.y, wide: box.w, high: box.h, size: 2, alpha, name };
+    },
     textDone(keep) {
       const t = writing; writing = null;
       if (t && keep) {
         const x = Math.max(0, Math.floor(t.x - t.size)), y = Math.max(0, Math.floor(t.y - t.size));
         const w = Math.min(width, Math.ceil(t.x + t.wide + t.size)) - x, h = Math.min(height, Math.ceil(t.y + t.high + t.size)) - y;
-        label = 'Text';
+        label = t.name || 'Text';
         if (w > 0 && h > 0) pixels(layers[active], x, y, w, h, ctx => { ctx.globalAlpha = t.alpha; ctx.drawImage(stroke, 0, 0); ctx.globalAlpha = 1; });
       }
       stop();

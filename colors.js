@@ -14,18 +14,19 @@ export function createColors(say) {
   let hsv = [0, 0, 0];
   for (const [rows, list] of [['rgbRows', [['rgbR', 'R', 255], ['rgbG', 'G', 255], ['rgbB', 'B', 255]]], ['hsvRows', [['hsvH', 'H', 359], ['hsvS', 'S', 100], ['hsvV', 'V', 100]]]]) {
     for (const [id, name, max] of list) {
-      $(rows).insertAdjacentHTML('beforeend', `<div class="val"><span>${name}</span><button data-by="-1">−</button><input id="${id}S" type="range" min="0" max="${max}"><input id="${id}" type="text" inputmode="numeric"><button data-by="1">+</button></div>`);
+      $(rows).insertAdjacentHTML('beforeend', `<div class="val"><span>${name}</span><input id="${id}S" type="range" min="0" max="${max}"><input id="${id}" type="text" inputmode="numeric"><button data-by="-1">−</button><button data-by="1">+</button></div>`);
     }
   }
   function draw() {
-    const r = 65;
-    const hues = c.createConicGradient(0, r, r);
+    const r = 65, mid = 72;
+    c.clearRect(0, 0, wheel.width, wheel.height);
+    const hues = c.createConicGradient(0, mid, mid);
     for (let i = 0; i <= 6; i++) hues.addColorStop(i / 6, `hsl(${i * 60},100%,50%)`);
-    c.fillStyle = hues; c.beginPath(); c.arc(r, r, r, 0, 7); c.fill();
-    const white = c.createRadialGradient(r, r, 0, r, r, r); white.addColorStop(0, '#fff'); white.addColorStop(1, '#fff0');
+    c.fillStyle = hues; c.beginPath(); c.arc(mid, mid, r, 0, 7); c.fill();
+    const white = c.createRadialGradient(mid, mid, 0, mid, mid, r); white.addColorStop(0, '#fff'); white.addColorStop(1, '#fff0');
     c.fillStyle = white; c.fill();
     const a = hsv[0] * Math.PI / 180, d = hsv[1] / 100 * r;
-    c.lineWidth = 2; c.strokeStyle = '#000'; c.beginPath(); c.arc(r + Math.cos(a) * d, r + Math.sin(a) * d, 6, 0, 7); c.stroke();
+    c.lineWidth = 2; c.strokeStyle = '#000'; c.beginPath(); c.arc(mid + Math.cos(a) * d, mid + Math.sin(a) * d, 5, 0, 7); c.stroke();
   }
   function set(hex, keep) {
     const rgb = rgbOf(hex); hsv = keep || hsvOf(rgb);
@@ -51,21 +52,26 @@ export function createColors(say) {
     slider.oninput = () => use(+slider.value);
     for (const b of row.querySelectorAll('button')) b.onclick = () => use(+field.value + +b.dataset.by);
   }
-  // Main and second color open the system picker only after a short hold (0.1 s).
+  // Main and second color open the system picker only after a 0.2 s hold.
   for (const id of ['colorNow', 'color2']) {
-    let down = 0;
-    $(id).addEventListener('pointerdown', e => down = e.timeStamp);
-    $(id).addEventListener('click', e => { if (e.timeStamp - down < 100) e.preventDefault(); });
+    const input = $(id), cover = input.parentElement;
+    let down = null;
+    cover.addEventListener('contextmenu', e => e.preventDefault());
+    cover.addEventListener('pointerdown', e => down = e.timeStamp);
+    cover.addEventListener('pointerup', e => {
+      if (down !== null && e.timeStamp - down >= 200) { try { input.showPicker(); } catch { input.click(); } }
+      down = null;
+    });
   }
   $('value').oninput = () => setHsv([hsv[0], hsv[1], +$('value').value]);
   wheel.onpointerdown = wheel.onpointermove = e => {
     if (e.type === 'pointerdown') wheel.setPointerCapture(e.pointerId); else if (!wheel.hasPointerCapture(e.pointerId)) return;
     const box = wheel.getBoundingClientRect(), x = e.clientX - box.left - box.width / 2, y = e.clientY - box.top - box.height / 2;
-    setHsv([(Math.atan2(y, x) * 180 / Math.PI + 360) % 360, Math.min(100, Math.hypot(x, y) / (box.width / 2) * 100), hsv[2] || 100]);
+    setHsv([(Math.atan2(y, x) * 180 / Math.PI + 360) % 360, Math.min(100, Math.hypot(x, y) / (box.width * 65 / 144) * 100), hsv[2] || 100]);
   };
   $('colorWin').addEventListener('keydown', e => e.stopPropagation());
   $('swap').onclick = swap;
-  $('moreColor').onclick = () => $('more').hidden = !$('more').hidden;
+  $('moreColor').onclick = () => { $('more').hidden = !$('more').hidden; $('moreColor').textContent = $('more').hidden ? 'More' : 'Less'; };
   for (const hex of ['#000000', '#404040', '#808080', '#ffffff', '#ff0000', '#ff8000', '#ffff00', '#80ff00',
     '#00ff00', '#00ffff', '#0080ff', '#0000ff', '#8000ff', '#ff00ff', '#ff0080', '#804000']) {
     const b = document.createElement('button');
