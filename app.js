@@ -153,7 +153,7 @@ theme();
 const look = () => { document.body.classList.remove('btn-icons', 'btn-both', 'btn-text'); document.body.classList.add('btn-' + $('style').value); };
 $('style').value = localStorage.getItem('paint-style') || 'icons';
 if (!$('style').value) $('style').value = 'icons';
-$('style').onchange = () => { localStorage.setItem('paint-style', $('style').value); look(); };
+$('style').onchange = () => { localStorage.setItem('paint-style', $('style').value); look(); labels(); };
 look();
 $('histUndo').onclick = () => editor.undo();
 $('histRedo').onclick = () => editor.redo();
@@ -260,6 +260,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('visibilitychange', () => { if (document.hidden && timer) keep(); });
 
+document.querySelector('header').append($('setButton'));
 applyIcons(); labels();
 start(1600, 1200, null, 'drawing.png'); view.settle();
 // Bring back the picture from last time (also reads the older one-layer copy).

@@ -45,7 +45,9 @@
 - v24: centered wrench, new rename icon, dark mode layer icons inverted, uneven flip
   triangles, Blend tap to cycle and drop down (changes requested).
 - v25: blue save icon, clear icon restored, smaller History undo/redo, long centered
-  rename button, smaller Settings text, medium blue duplicate in dark (waiting for device test).
+  rename button, smaller Settings text, medium blue duplicate in dark (changes requested).
+- v26: new icon files everywhere, full-width rename, bolder left-aligned History
+  undo/redo, Buttons setting cycles, settings cog top right (waiting for device test).
 ## Broken
 - Sometimes a button does not respond for a while (cause not confirmed).
 - No add/subtract selection yet. Pixels moved off the page are cut off. or limited

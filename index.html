@@ -4,7 +4,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="paint-web">
 <title>paint-web</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="app-icon.png"><link rel="apple-touch-icon" href="app-icon.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="icon-v26-32.png"><link rel="icon" type="image/png" sizes="512x512" href="icon-v26.png"><link rel="apple-touch-icon" sizes="180x180" href="icon-v26-180.png">
 <style>
 *{touch-action:manipulation}
 :root{color-scheme:dark}
@@ -172,8 +172,8 @@ button .lbl{display:none}
 .btn-both .tools button,.btn-text .tools button{flex:none;padding:2px 6px}
 #props{display:flex;flex-direction:column;gap:4px}
 .histbar{display:flex;gap:4px;padding:2px 6px;margin:0}
-#setWin #style{outline:3px solid #3fbf5f;outline-offset:2px}
-#setWin #style:has(option[value=icons]:not(:checked)){outline-color:#ff5252}
+#setWin .split{outline:3px solid #3fbf5f;outline-offset:2px}
+#setWin .split:has(option[value=icons]:not(:checked)){outline-color:#ff5252}
 #props .split button{flex:1;justify-content:center}
 #layerName{align-self:center;width:60%;min-height:36px;justify-content:center}
 /* Dark mode: swap light and dark on these, keeping them blue. */
@@ -183,6 +183,12 @@ html.dark :is(#layerMerge,#layerUp,#layerDown) svg{filter:invert(1) hue-rotate(1
 .histbar button[data-tip] svg{width:18px;height:18px}
 .btn-text #setButton{font-size:14px;font-weight:bold}
 html.dark #layerCopy svg [fill="#bfddf5"]{fill:#2f7ed8}
+header{position:relative;padding-right:66px}
+#setButton{position:absolute;top:6px;right:8px}
+.btn-text header{padding-right:104px}
+#layerName{align-self:stretch;width:100%}
+.histbar{justify-content:flex-start}
+.histbar button[data-tip] svg{stroke-width:3}
 </style></head><body>
 <header>
 <div class="group"><button id="new">New</button><button id="open">Open</button><button id="save">Save</button>
@@ -214,7 +220,7 @@ html.dark #layerCopy svg [fill="#bfddf5"]{fill:#2f7ed8}
 <div><button id="resize">Resize Image</button><button id="canvasSize">Canvas Size</button></div></div></div>
 <div id="ask" hidden><div><p>The pasted image is larger than the canvas size. What do you want to do?</p><button id="askOk">Expand canvas</button><button id="askKeep">Keep canvas size</button><button id="askCancel">Cancel</button></div></div>
 <div id="histWin" class="win"><div class="title"><i class="wgrip">◤</i><b>History</b><span></span><button class="dock"></button><button class="close" aria-label="Close">✕</button></div><div class="content"><div id="historyList"></div></div><div class="histbar"><button id="histUndo">Undo</button><button id="histRedo">Redo</button></div></div>
-<div id="setWin" hidden><div class="set"><label><input id="finger" type="checkbox" checked> Finger draws</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, both your finger and Pencil draw. When off, only the Pencil or trackpad draws. Turn it off if your resting hand leaves marks.</p><div class="set"><label><input id="keepZoom" type="checkbox"> Keep zoom</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, your zoom and position stay the same after rotating, switching apps or closing. When off, the whole picture is fitted again.</p><hr><div class="set"><label><input id="movable" type="checkbox"> Move, resize and rotate with Select</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, a selection gets handles as soon as you lift. Drag inside the box to move it, or outside it to start a new selection. When off, use the Move tool.</p><div class="set"><label><input id="anywhere" type="checkbox"> Deselect by tapping the canvas too</label><button class="help" aria-label="More information">?</button></div><p hidden>When off, only the gray space deselects: around the canvas or between the toolbar buttons. When on, with Select or Move, a tap outside the selection box also deselects, even on the canvas.</p><div class="set"><label><input id="dark" type="checkbox"> Dark mode</label><button class="help" aria-label="More information">?</button></div><p hidden>Switches from the light Paint.NET-style look to the dark one.</p><div class="set"><label>Buttons <select id="style"><option value="icons">Icons only</option><option value="both">Icons and labels</option><option value="text">Text only</option></select></label></div><button id="restore">Restore defaults</button></div>
-<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · paint-web v25 · <span id="offline">Preparing offline copy…</span></footer>
+<div id="setWin" hidden><div class="set"><label><input id="finger" type="checkbox" checked> Finger draws</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, both your finger and Pencil draw. When off, only the Pencil or trackpad draws. Turn it off if your resting hand leaves marks.</p><div class="set"><label><input id="keepZoom" type="checkbox"> Keep zoom</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, your zoom and position stay the same after rotating, switching apps or closing. When off, the whole picture is fitted again.</p><hr><div class="set"><label><input id="movable" type="checkbox"> Move, resize and rotate with Select</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, a selection gets handles as soon as you lift. Drag inside the box to move it, or outside it to start a new selection. When off, use the Move tool.</p><div class="set"><label><input id="anywhere" type="checkbox"> Deselect by tapping the canvas too</label><button class="help" aria-label="More information">?</button></div><p hidden>When off, only the gray space deselects: around the canvas or between the toolbar buttons. When on, with Select or Move, a tap outside the selection box also deselects, even on the canvas.</p><div class="set"><label><input id="dark" type="checkbox"> Dark mode</label><button class="help" aria-label="More information">?</button></div><p hidden>Switches from the light Paint.NET-style look to the dark one.</p><div class="set"><span>Buttons</span><span class="split" data-title=""><button></button><span class="arrow">▾<select id="style"><option value="icons">Icons only</option><option value="both">Icons and labels</option><option value="text">Text only</option></select></span></span></div><button id="restore">Restore defaults</button></div>
+<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · paint-web v26 · <span id="offline">Preparing offline copy…</span></footer>
 <script type="module" src="app.js"></script>
 </body></html>
