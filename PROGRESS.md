@@ -15,7 +15,9 @@
 - Tool picker, eraser, 1-pixel pencil (confirmed on device).
 - Long-press layer drag, smoother panel resize, smaller arrow, clearer thumbnails,
   paint bucket, color picker, colour window (confirmed on device).
-- Picker "Then" option, centre panel handle, selections and move (waiting for device test).
+- Picker "Then" option, centre panel handle, selections and move (confirmed on device).
+- Tab icon, quicker long press, slimmer handle, "After click" button, Edit window:
+  copy/cut/paste, crop, rotate, flip, resize, canvas size (waiting for device test).
 ## Broken
 - No add/subtract selection yet. Pixels moved off the page are cut off. or limited
 - Saved PNGs are flat. Layers survive only in the recovery copy.

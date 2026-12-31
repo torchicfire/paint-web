@@ -10,7 +10,7 @@ export function createColors() {
   };
   $('hex').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') $('hex').blur(); };
   $('swap').onclick = swap;
-  $('colorMore').onclick = () => $('colorWin').hidden = !$('colorWin').hidden;
+  $('colorMore').onclick = () => { $('editWin').hidden = true; $('colorWin').hidden = !$('colorWin').hidden; };
   for (const hex of ['#000000', '#404040', '#808080', '#ffffff', '#ff0000', '#ff8000', '#ffff00', '#80ff00',
     '#00ff00', '#00ffff', '#0080ff', '#0000ff', '#8000ff', '#ff00ff', '#ff0080', '#804000']) {
     const b = document.createElement('button');

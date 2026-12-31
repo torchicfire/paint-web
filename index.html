@@ -4,7 +4,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Paint">
 <title>Paint</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="app-icon.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="app-icon.png"><link rel="apple-touch-icon" href="app-icon.png">
 <style>
 *{touch-action:manipulation}
 :root{color-scheme:dark}
@@ -44,7 +44,7 @@ aside,aside *{touch-action:pan-y}
 aside{box-sizing:border-box;flex:none;overscroll-behavior:contain}
 #edge{width:14px;flex:none;position:relative;z-index:2;background:#333;border-left:1px solid #484848;cursor:col-resize;touch-action:none}
 #edge::before{content:'';position:absolute;inset:0 -8px}
-#panelToggle{position:absolute;top:calc(50% - 36px);left:-8px;z-index:1;min-width:0;width:22px;height:72px;padding:0;border-radius:11px;background:#5a5a5a;color:#fff;font-size:22px;touch-action:none}
+#panelToggle{position:absolute;top:calc(50% - 30px);left:0;z-index:1;min-width:0;width:14px;height:60px;padding:0;border-radius:7px;background:#5a5a5a;color:#fff;font-size:17px;touch-action:none}
 #panelToggle::after{content:'';position:absolute;inset:-6px -10px}
 .grip{width:28px;height:44px;display:flex;flex:none;align-items:center;justify-content:center;font-size:22px;cursor:grab;touch-action:none}
 .row{position:relative}
@@ -52,10 +52,11 @@ aside{box-sizing:border-box;flex:none;overscroll-behavior:contain}
 .row input[type=text]{flex:1;min-width:0;min-height:44px;font-size:16px;-webkit-user-select:text;user-select:text}
 button[aria-pressed=true]{background:#2f6fb5}
 [hidden]{display:none!important}
-#colorWin{position:absolute;z-index:5;left:8px;bottom:64px;width:272px;padding:10px;background:#3a3a3a;border-radius:10px;box-shadow:0 4px 20px #0008}
-#colorWin>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#colorWin,#editWin{max-height:70%;overflow:auto;position:absolute;z-index:5;left:8px;bottom:64px;width:272px;padding:10px;background:#3a3a3a;border-radius:10px;box-shadow:0 4px 20px #0008}
+#colorWin>div,#editWin>div{margin-bottom:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #swatches button{min-width:0;width:26px;height:44px;padding:0;border:1px solid #888}
 #hex{width:90px;min-height:44px;font-size:16px;-webkit-user-select:text;user-select:text}
+#editWin input[type=number]{width:80px;min-height:44px;font-size:16px;-webkit-user-select:text;user-select:text}
 </style></head><body>
 <header>
 <div class="group"><button id="new">New</button><button id="open">Open</button><button id="save">Save</button>
@@ -64,9 +65,9 @@ button[aria-pressed=true]{background:#2f6fb5}
 <select id="shape" data-for="select" hidden aria-label="Selection shape"><option value="rect">Rectangle</option><option value="ellipse">Ellipse</option><option value="lasso">Lasso</option><option value="wand">Magic wand</option></select>
 <label data-for="move" hidden><input id="outlineOnly" type="checkbox"> Outline only</label>
 <button id="all" data-for="select move" hidden>All</button><button id="none" data-for="select move" hidden>None</button>
-<label data-for="picker" hidden>Then <select id="after"><option value="previous">Previous tool</option><option value="stay">Keep picker</option><option value="pencil">Pencil</option><option value="fill">Fill</option></select></label>
+<button id="after" data-for="picker" hidden></button>
 <label id="tolWrap" hidden>Tolerance <input id="tolerance" type="range" min="0" max="100" value="20"></label><label>Colour <input id="color" type="color" value="#1565c0"></label>
-<button id="colorMore">Colours</button><label>Size <input id="size" type="range" min="1" max="100" value="16"><output id="sizeOut">16</output></label>
+<button id="editButton">Edit</button><button id="colorMore">Colours</button><label>Size <input id="size" type="range" min="1" max="100" value="16"><output id="sizeOut">16</output></label>
 <label><input id="finger" type="checkbox" checked> Finger draws</label><label><input id="keepZoom" type="checkbox"> Keep zoom</label></div>
 </header>
 <div class="work"><main><div id="stage"><div id="layers"></div><canvas id="live"></canvas></div></main>
@@ -78,6 +79,10 @@ button[aria-pressed=true]{background:#2f6fb5}
 </aside></div>
 <div id="colorWin" hidden><div><label>Second <input id="color2" type="color" value="#ffffff"></label><button id="swap">Swap</button><input id="hex" type="text" aria-label="Hex code"></div>
 <div><label>Opacity <input id="alpha" type="range" min="1" max="100" value="100"></label></div><div id="swatches"></div></div>
-<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · Selections · <span id="offline">Preparing offline copy…</span></footer>
+<div id="editWin" hidden><div><button id="copy">Copy</button><button id="cut">Cut</button><button id="paste">Paste</button><button id="crop">Crop to selection</button></div>
+<div><button data-turn="left">Rotate left</button><button data-turn="right">Rotate right</button><button data-turn="half">Rotate 180°</button><button data-turn="flipx">Flip sideways</button><button data-turn="flipy">Flip up/down</button></div>
+<div><label>Width <input id="newW" type="number" inputmode="numeric"></label><label>Height <input id="newH" type="number" inputmode="numeric"></label><label><input id="lock" type="checkbox" checked> Keep proportions</label></div>
+<div><button id="resize">Resize picture</button><button id="canvasSize">Canvas size</button></div></div>
+<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · Edit · <span id="offline">Preparing offline copy…</span></footer>
 <script type="module" src="app.js"></script>
 </body></html>

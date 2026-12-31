@@ -58,6 +58,34 @@ export function createEditor(holder, hit, changed) {
     }
     return { hit, x0, x1, y0, y1 };
   }
+  function setSize(w, h) {
+    width = stroke.width = hit.width = mark.width = w; height = stroke.height = hit.height = mark.height = h;
+  }
+  // Rebuild every layer at a new size (crop, rotate, flip, resize).
+  function reshape(w, h, paint) {
+    const a = { layers, width, height, sel };
+    setSize(w, h);
+    const next = a.layers.map(l => {
+      const n = make(l.name, null, { visible: l.visible, opacity: l.opacity, mode: l.mode });
+      paint(n.ctx, l.canvas); return n;
+    });
+    const b = { layers: next, width: w, height: h, sel: null };
+    const set = s => { setSize(s.width, s.height); layers = s.layers; sel = s.sel; };
+    set(b); push({ bytes: a.layers.length * a.width * a.height * 4, undo: () => set(a), redo: () => set(b) }); update();
+  }
+  // The box around the selection.
+  function bounds() {
+    if (!sel) return { x: 0, y: 0, w: width, h: height };
+    const c = document.createElement('canvas'); c.width = width; c.height = height;
+    const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.fill(sel);
+    const d = ctx.getImageData(0, 0, width, height).data;
+    let x0 = width, y0 = height, x1 = -1, y1 = -1;
+    for (let i = 3, p = 0; i < d.length; i += 4, p++) if (d[i] > 127) {
+      const x = p % width, y = (p - x) / width;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  }
   // One-pixel, hard-edged line.
   function dots(a, b, color) {
     let x = Math.floor(a.x), y = Math.floor(a.y);
@@ -211,6 +239,38 @@ export function createEditor(holder, hit, changed) {
         ctx.clearRect(0, 0, width, height);
         if (!sel && active === 0) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, width, height); }
       }));
+    },
+    copy() {
+      const b = !last && bounds();
+      if (!b) return null;
+      const out = document.createElement('canvas'); out.width = b.w; out.height = b.h;
+      const ctx = out.getContext('2d'); ctx.translate(-b.x, -b.y);
+      clipped(ctx, c => c.drawImage(layers[active].canvas, 0, 0));
+      return out;
+    },
+    paste(image) {
+      const w = image.naturalWidth, h = image.naturalHeight;
+      if (last || !room()) return false;
+      if ((w > width || h > height) && w * h <= 16e6 && confirm('The pasted picture is bigger. Make the canvas bigger?'))
+        reshape(Math.max(w, width), Math.max(h, height), (ctx, old) => ctx.drawImage(old, 0, 0));
+      const layer = make('Pasted'), x = Math.floor((width - w) / 2), y = Math.floor((height - h) / 2);
+      layer.ctx.drawImage(image, x, y);
+      sel = new Path2D(); sel.rect(x, y, w, h); insert(layer); return true;
+    },
+    crop() {
+      const b = !last && sel && bounds();
+      if (!b) return false;
+      reshape(b.w, b.h, (ctx, old) => ctx.drawImage(old, -b.x, -b.y)); return true;
+    },
+    turn(kind) {
+      if (last) return;
+      const w = width, h = height, side = kind === 'left' || kind === 'right';
+      const m = { right: [0, 1, -1, 0, h, 0], left: [0, -1, 1, 0, 0, w], half: [-1, 0, 0, -1, w, h], flipx: [-1, 0, 0, 1, w, 0], flipy: [1, 0, 0, -1, 0, h] }[kind];
+      reshape(side ? h : w, side ? w : h, (ctx, old) => { ctx.setTransform(...m); ctx.drawImage(old, 0, 0); ctx.setTransform(1, 0, 0, 1, 0, 0); });
+    },
+    // stretch = resize the picture; otherwise change only the canvas around it.
+    resize(w, h, stretch) {
+      if (!last) reshape(w, h, (ctx, old) => stretch ? ctx.drawImage(old, 0, 0, w, h) : ctx.drawImage(old, 0, 0));
     },
     get selected() { return !!sel; },
     selectAll() { if (!last) select(everything()); },

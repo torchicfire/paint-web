@@ -52,7 +52,7 @@ export function createLayersPanel(editor, say) {
         if (down.pointerType === 'mouse') go(); else quit(); // a moving finger is scrolling
       };
       if (down.target === grip) return go();
-      timer = setTimeout(go, 200);
+      timer = setTimeout(go, 150);
       addEventListener('pointermove', moved); events.forEach(n => addEventListener(n, quit));
     };
   }

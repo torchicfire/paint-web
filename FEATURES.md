@@ -5,7 +5,7 @@
 - [x] New, undo, redo
 - [~] Open (flat images; no .pdn, no layers)
 - [~] Save (PNG only)
-- [ ] Cut, copy, paste, select all, deselect, fill and erase selection
+- [~] Cut, copy, paste (new layer), select all, deselect, erase selection
 - [ ] History list
 - [ ] Multiple pictures open at once
 
@@ -14,8 +14,8 @@
 - [ ] Rulers, pixel grid, units
 
 ## Image
-- [ ] Resize, canvas size, crop to selection
-- [ ] Flip, rotate, flatten
+- [x] Resize, canvas size (top-left anchor only), crop to selection
+- [~] Flip, rotate (whole picture); no flatten yet
 
 ## Layers
 - [x] Add, delete, duplicate, reorder, merge

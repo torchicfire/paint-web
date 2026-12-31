@@ -41,3 +41,15 @@ function store(mode, action) {
     };
   });
 }
+
+// The iPad clipboard. Kept here with the other ways in and out of the app.
+export const clipboard = {
+  write: canvas => navigator.clipboard.write([new ClipboardItem({ 'image/png': new Promise(done => canvas.toBlob(done)) })]),
+  async read() {
+    for (const item of await navigator.clipboard.read()) {
+      const type = item.types.find(t => t.startsWith('image/'));
+      if (type) return item.getType(type);
+    }
+    return null;
+  }
+};

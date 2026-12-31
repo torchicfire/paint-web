@@ -2,6 +2,7 @@ import { createEditor } from './editor.js';
 import { createLayersPanel } from './layerspanel.js';
 import { attachInput } from './input.js';
 import { createView } from './view.js';
+import { createEditPanel } from './editpanel.js';
 import { createColors } from './colors.js';
 import { files } from './files.js';
 const $ = id => document.getElementById(id);
@@ -10,7 +11,7 @@ const names = { pen: 'Stylus', touch: 'Finger', mouse: 'Trackpad/mouse' };
 const say = text => $('status').textContent = text;
 const colors = createColors();
 const KEYS = { b: 'brush', e: 'eraser', p: 'pencil', f: 'fill', k: 'picker', s: 'select', m: 'move' };
-let tap = null, previous = 'brush', tool = 'brush', input, refresh, name = 'drawing.png', dirty = false, hadPen = false, timer;
+let dims = '', tap = null, previous = 'brush', tool = 'brush', input, refresh, name = 'drawing.png', dirty = false, hadPen = false, timer;
 
 const buttons = () => {
   $('undo').setAttribute('aria-disabled', !editor.canUndo);
@@ -27,7 +28,7 @@ async function keep() {
   } catch { say('Recovery copy failed. Save your work.'); }
 }
 const later = () => { clearTimeout(timer); timer = setTimeout(keep, 1000); };
-const editor = createEditor($('layers'), hit, soft => { if (soft) return buttons(); dirty = true; buttons(); refresh(); later(); });
+const editor = createEditor($('layers'), hit, soft => { if (soft) return buttons(); dirty = true; buttons(); if (hit.width + 'x' + hit.height !== dims) { dims = hit.width + 'x' + hit.height; view.reset(); } refresh(); later(); });
 refresh = createLayersPanel(editor, say);
 
 $('keepZoom').checked = localStorage.getItem('paint-keep-zoom') !== 'no';
@@ -40,7 +41,7 @@ const view = createView(main, stage, hit, {
 });
 
 function start(w, h, sources, newName, index) {
-  editor.reset(w, h, sources, index); name = newName; dirty = false; buttons(); refresh();
+  editor.reset(w, h, sources, index); dims = w + 'x' + h; name = newName; dirty = false; buttons(); refresh();
 }
 const okToReplace = () => !(dirty || editor.layers.length > 1) ||
   confirm('Unsaved changes and separate layers will be lost. Replace this picture?');
@@ -91,12 +92,13 @@ input = attachInput(hit, {
     else if (kind === 'wand') editor.wand(x, y, +$('tolerance').value);
     else {
       const hex = editor.pick(x, y); if (hex) colors.set(hex);
-      pickTool({ stay: 'picker', previous, pencil: 'pencil', fill: 'fill' }[$('after').value]);
+      pickTool({ stay: 'picker', previous, pencil: 'pencil', fill: 'fill' }[after]);
     }
   },
   cancel: () => { tap = null; editor.cancel(); }
 });
 
+const edits = createEditPanel(editor, hit, say, next => pickTool(next));
 const toolButtons = document.querySelectorAll('[data-tool]');
 function pickTool(next) {
   if (next !== tool && tool !== 'picker') previous = tool;
@@ -108,8 +110,16 @@ function pickTool(next) {
 }
 toolButtons.forEach(b => b.onclick = () => pickTool(b.dataset.tool));
 $('shape').onchange = () => pickTool('select');
-$('after').value = localStorage.getItem('paint-after-pick') || 'previous';
-$('after').onchange = () => localStorage.setItem('paint-after-pick', $('after').value);
+const AFTER = { stay: 'Do not switch', previous: 'Previous tool', pencil: 'Pencil', fill: 'Fill' };
+let after = localStorage.getItem('paint-after-click');
+if (!AFTER[after]) after = 'stay';
+const showAfter = () => $('after').textContent = 'After click: ' + AFTER[after];
+$('after').onclick = () => {
+  const all = Object.keys(AFTER);
+  after = all[(all.indexOf(after) + 1) % all.length];
+  localStorage.setItem('paint-after-click', after); showAfter();
+};
+showAfter();
 $('all').onclick = () => editor.selectAll();
 $('none').onclick = () => editor.deselect();
 const showSize = () => $('sizeOut').textContent = size.value;
@@ -121,6 +131,8 @@ addEventListener('keydown', e => {
       e.preventDefault();
       return key === '0' ? view.reset() : view.zoom(key === '-' ? 1 / 1.5 : 1.5);
     }
+    const clip = { c: 'copy', x: 'cut', v: 'paste' }[key];
+    if (clip) { e.preventDefault(); return edits[clip](); }
     if (key === 'a' || (key === 'd' && !e.shiftKey)) { e.preventDefault(); return key === 'a' ? editor.selectAll() : editor.deselect(); }
     const layer = e.shiftKey && { n: 'layerAdd', d: 'layerCopy' }[key];
     const action = { z: e.shiftKey ? 'redo' : 'undo', y: 'redo', o: 'open', s: 'save', n: 'new' }[key];
