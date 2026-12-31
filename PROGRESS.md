@@ -35,7 +35,9 @@
 - v19: window long press 300 ms (layers stay 70 ms), shorter Colors window,
   taps blocked while the keyboard is open (changes requested).
 - v20: swipe over window titles, 200 ms window long press, frozen button safeguards,
-  compact Colors window, toolbar help, app named paint-web (waiting for device test).
+  compact Colors window, toolbar help, app named paint-web (changes requested).
+- v21: light Paint.NET-style theme with dark option, own icons with name bubbles,
+  Finger draws and Keep zoom moved to Settings (waiting for device test).
 ## Broken
 - Sometimes a button does not respond for a while (cause not confirmed).
 - No add/subtract selection yet. Pixels moved off the page are cut off. or limited
@@ -46,6 +48,8 @@
 - Save makes a new PNG copy; it does not overwrite the original.
 - Undo history is lost when the app closes.
 ## Next
+- At the very end: fit other devices, starting with iPhone 15 Pro Max (window and text
+  sizes, more compact layout).
 - Later (requested): several pictures open at once in tabs, like Paint.NET.
 - Stage 5: add missing features one at a time, starting with layers.
 - Stage 6: plugins.

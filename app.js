@@ -3,6 +3,7 @@ import { createLayersPanel } from './layerspanel.js';
 import { attachInput } from './input.js';
 import { createView } from './view.js';
 import { makeWindow } from './windows.js';
+import { applyIcons, svg } from './icons.js';
 import { createFloating } from './floating.js';
 import { createEditPanel } from './editpanel.js';
 import { createColors } from './colors.js';
@@ -107,7 +108,7 @@ $('zoomFit').onclick = () => view.reset();
 input = attachInput(hit, {
   busy: view.busy,
   fingerDraws: () => $('finger').checked,
-  penSeen: () => { view.release(); if (!hadPen) { hadPen = true; $('finger').checked = false; } },
+  penSeen: () => { view.release(); if (!hadPen) { hadPen = true; $('finger').checked = false; say('Pencil found: finger drawing is off (see Settings)'); } },
   point: p => {
     const kind = tool === 'select' ? $('shape').value : tool === 'move' && $('outlineOnly').checked ? 'movesel' : tool;
     if (['fill', 'picker', 'wand'].includes(kind)) tap = tap || { ...p, kind }; // acts on lifting, so pinching never fills
@@ -144,9 +145,13 @@ for (const b of document.querySelectorAll('.help')) b.onclick = () => {
 $('anywhere').checked = localStorage.getItem('paint-anywhere') === 'yes';
 $('anywhere').onchange = () => { localStorage.setItem('paint-anywhere', $('anywhere').checked ? 'yes' : 'no'); editor.setTapDeselect($('anywhere').checked); };
 editor.setTapDeselect($('anywhere').checked);
+const theme = () => document.documentElement.classList.toggle('dark', $('dark').checked);
+$('dark').checked = localStorage.getItem('paint-dark') === 'yes';
+$('dark').onchange = () => { localStorage.setItem('paint-dark', $('dark').checked ? 'yes' : 'no'); theme(); };
+theme();
 $('restore').onclick = () => {
   if (!confirm('Restore all settings to their defaults?')) return;
-  for (const [id, value] of [['movable', true], ['anywhere', false]]) { $(id).checked = value; $(id).onchange(); }
+  for (const [id, value] of [['finger', true], ['keepZoom', true], ['movable', true], ['anywhere', false], ['dark', false]]) { $(id).checked = value; $(id).onchange?.(); }
 };
 // iPad can leave the page nudged after the keyboard closes, so taps miss. Put it back,
 // several times because the keyboard takes a moment to slide away.
@@ -162,8 +167,6 @@ visualViewport?.addEventListener('resize', () => {
 });
 // Small "i" buttons that explain the toolbar options.
 const HELP = {
-  finger: 'Finger draws: when ticked, one finger draws. When unticked, only the Pencil or trackpad draws, so a resting hand leaves no marks. It unticks itself the first time a Pencil is used.',
-  keepZoom: 'Keep zoom: when ticked, your zoom and position stay the same after rotating, switching apps or closing. When unticked, the whole picture is fitted to the screen again.',
   tolerance: 'Tolerance: how different a color can be and still be included by Fill or Magic Wand. Low means only very similar colors.',
   outlineOnly: 'Outline only: move the selection border without moving the picture inside it.'
 };
@@ -203,7 +206,10 @@ toolButtons.forEach(b => b.onclick = () => pickTool(b.dataset.tool));
 $('shape').onchange = () => pickTool('select');
 function labels() {
   for (const el of document.querySelectorAll('.split'))
-    el.querySelector('button').textContent = el.dataset.title + el.querySelector('select').selectedOptions[0].text;
+  {
+      const list = el.querySelector('select'), text = el.dataset.title + list.selectedOptions[0].text, b = el.querySelector('button');
+      if (list.id === 'shape') b.innerHTML = svg(list.value) + ' ' + text; else b.textContent = text;
+    }
 }
 for (const el of document.querySelectorAll('.split')) el.querySelector('button').onclick = () => {
   const list = el.querySelector('select');
@@ -245,6 +251,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('visibilitychange', () => { if (document.hidden && timer) keep(); });
 
+applyIcons(); labels();
 start(1600, 1200, null, 'drawing.png'); view.settle();
 // Bring back the picture from last time (also reads the older one-layer copy).
 try {

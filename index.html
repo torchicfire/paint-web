@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
+<!doctype html><html lang="en"><head><meta name="theme-color" content="#ffffff"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -142,6 +142,24 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;heigh
 .info{min-width:0;width:18px;height:18px;min-height:18px;padding:0;justify-content:center;border-radius:9px;background:none;border:1px solid #888;color:#aaa;font:italic 12px Georgia,serif;position:relative}
 .info::after{content:'';position:absolute;inset:-8px}
 #tip{position:absolute;z-index:8;width:280px;box-sizing:border-box;padding:10px 12px;background:#3a3a3a;border:1px solid #666;border-radius:10px;box-shadow:0 4px 20px #0008}
+.title .close{min-width:28px;width:28px;min-height:28px;height:28px;padding:0;justify-content:center;border-radius:3px;background:#e04343;color:#fff;border:0}
+#hint{position:fixed;z-index:30;padding:5px 9px;background:#222;color:#fff;border-radius:6px;font-size:13px;white-space:nowrap;pointer-events:none}
+button[data-tip]{justify-content:center;gap:6px}
+#setWin hr{width:100%;border:0;border-top:1px solid #999}
+#setWin #finger:not(:checked),#setWin #keepZoom:not(:checked),#setWin #dark:checked{outline-color:#ff5252}
+#setWin label:has(#finger:not(:checked))::after,#setWin label:has(#keepZoom:not(:checked))::after,#setWin label:has(#dark:checked)::after{content:'changed';color:#e05555;font-size:12px}
+/* Light theme (default) */
+html:not(.dark){color-scheme:light}
+html:not(.dark) body{background:#cfcfcf;color:#111}
+html:not(.dark) :is(header,#options,footer,aside,#edge,.win,#setWin,#tip,#ask>div){background:#fff;color:#111}
+html:not(.dark) button{background:#fff;color:#111;border:1px solid #c4c4c4}
+html:not(.dark) .split button{border:0}
+html:not(.dark) .title{background:#7a7a7a;color:#fff}
+html:not(.dark) .title .close{background:#e04343;color:#fff;border:0}
+html:not(.dark) :is(button[aria-pressed=true],#historyList button.now,.row.on,.row.on button){background:#bfddf5}
+html:not(.dark) #setWin,html:not(.dark) .win{border:1px solid #999}
+html:not(.dark) #setWin p{color:#444}
+html:not(.dark) .row.lift{background:#bfddf5}
 </style></head><body>
 <header>
 <div class="group"><button id="new">New</button><button id="open">Open</button><button id="save">Save</button>
@@ -153,7 +171,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;heigh
 <span class="split" data-for="picker" data-title="After click: " hidden><button></button><span class="arrow">▾<select id="after" aria-label="After click"><option value="stay">Do not switch</option><option value="previous">Previous tool</option><option value="pencil">Pencil tool</option><option value="fill">Fill tool</option></select></span></span>
 <label id="tolWrap" hidden>Tolerance <input id="tolerance" type="range" min="0" max="100" value="20"></label><label>Color <input id="color" type="color" value="#1565c0"></label>
 <button id="editButton">Edit</button><button id="histButton">History</button><button id="setButton" aria-label="Settings">⚙︎</button><button id="colorMore">Colors</button><label>Size <input id="size" type="range" min="1" max="100" value="16"><output id="sizeOut">16</output></label>
-<label><input id="finger" type="checkbox" checked> Finger draws</label><label><input id="keepZoom" type="checkbox"> Keep zoom</label></div>
+</div>
 </header>
 <div class="work"><main><div id="stage"><div id="layers"></div><canvas id="live"></canvas><div id="float" hidden><canvas></canvas><svg width="100%" height="100%"><rect width="100%" height="100%"/><rect class="ants" width="100%" height="100%"/></svg><b class="knob">↻</b><b class="mover">✥</b></div></div><div id="floatBar" hidden><button id="placeIt">Deselect</button></div></main>
 <div id="edge"><button id="panelToggle"></button></div>
@@ -174,7 +192,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;heigh
 <div><button id="resize">Resize Image</button><button id="canvasSize">Canvas Size</button></div></div></div>
 <div id="ask" hidden><div><p>The pasted image is larger than the canvas size. What do you want to do?</p><button id="askOk">Expand canvas</button><button id="askKeep">Keep canvas size</button><button id="askCancel">Cancel</button></div></div>
 <div id="histWin" class="win"><div class="title"><i class="wgrip">◤</i><b>History</b><span></span><button class="dock"></button><button class="close" aria-label="Close">✕</button></div><div class="content"><div id="historyList"></div></div></div>
-<div id="setWin" hidden><div class="set"><label><input id="movable" type="checkbox"> Move, resize and rotate with Select</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, a selection gets handles as soon as you lift. Drag inside the box to move it, or outside it to start a new selection. When off, use the Move tool.</p><div class="set"><label><input id="anywhere" type="checkbox"> Deselect by tapping the canvas too</label><button class="help" aria-label="More information">?</button></div><p hidden>When off, only the gray space deselects: around the canvas or between the toolbar buttons. When on, with Select or Move, a tap outside the selection box also deselects, even on the canvas.</p><button id="restore">Restore defaults</button></div>
-<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · paint-web v20 · <span id="offline">Preparing offline copy…</span></footer>
+<div id="setWin" hidden><div class="set"><label><input id="finger" type="checkbox" checked> Finger draws</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, one finger draws. When off, only the Pencil or trackpad draws, so a resting hand leaves no marks. It turns off the first time a Pencil is used.</p><div class="set"><label><input id="keepZoom" type="checkbox"> Keep zoom</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, your zoom and position stay the same after rotating, switching apps or closing. When off, the whole picture is fitted again.</p><hr><div class="set"><label><input id="movable" type="checkbox"> Move, resize and rotate with Select</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, a selection gets handles as soon as you lift. Drag inside the box to move it, or outside it to start a new selection. When off, use the Move tool.</p><div class="set"><label><input id="anywhere" type="checkbox"> Deselect by tapping the canvas too</label><button class="help" aria-label="More information">?</button></div><p hidden>When off, only the gray space deselects: around the canvas or between the toolbar buttons. When on, with Select or Move, a tap outside the selection box also deselects, even on the canvas.</p><div class="set"><label><input id="dark" type="checkbox"> Dark mode</label><button class="help" aria-label="More information">?</button></div><p hidden>Switches from the light Paint.NET-style look to the dark one.</p><button id="restore">Restore defaults</button></div>
+<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · paint-web v21 · <span id="offline">Preparing offline copy…</span></footer>
 <script type="module" src="app.js"></script>
 </body></html>
