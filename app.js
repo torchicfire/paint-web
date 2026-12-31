@@ -8,6 +8,18 @@ import { createEditPanel } from './editpanel.js';
 import { createColors } from './colors.js';
 import { files } from './files.js';
 const $ = id => document.getElementById(id);
+let blocked = false;
+const typingIn = () => document.activeElement?.matches('input[type=text]') ? document.activeElement : null;
+function allowed(target) {
+  const box = typingIn();
+  if (target === box) return true;
+  // While typing a size: the other size box, plus, minus and the aspect ratio box still work.
+  return ['newW', 'newH'].includes(box.id) && (!!target.closest('#newW,#newH,[data-step]') || $('lock').parentElement.contains(target));
+}
+const swallow = e => { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); };
+addEventListener('pointerdown', e => { blocked = !!typingIn() && !allowed(e.target); if (blocked) swallow(e); }, true);
+addEventListener('pointerup', e => { if (blocked) { swallow(e); typingIn()?.blur(); } }, true);
+for (const type of ['mousedown', 'touchend', 'click']) addEventListener(type, e => { if (blocked) swallow(e); }, { capture: true, passive: false });
 const stage = $('stage'), hit = $('live'), size = $('size'), main = document.querySelector('main');
 const names = { pen: 'Stylus', touch: 'Finger', mouse: 'Trackpad/mouse' };
 const say = text => $('status').textContent = text;

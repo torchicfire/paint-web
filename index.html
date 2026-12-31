@@ -116,8 +116,7 @@ h3.history{margin-top:12px;padding-top:8px;border-top:1px solid #666}
 .set{display:flex;gap:8px;align-items:center;justify-content:space-between}
 .help{min-width:36px;width:36px;min-height:36px;height:36px;padding:0;border-radius:18px;flex:none;font-weight:bold}
 #setWin p{margin:0 0 8px;color:#bbb}
-#colorWin{width:370px;height:210px;left:8px;right:auto;bottom:56px}
-#swatches{flex-wrap:nowrap;gap:2px}
+#colorWin{width:250px;height:auto;max-height:none;left:8px;right:auto;bottom:56px}
 .content>.size{display:grid;grid-template-columns:44px 30px minmax(0,1fr) 30px 18px;gap:3px;align-items:center}
 .size button{min-width:0;width:30px;padding:0;justify-content:center}
 .size input{min-width:0;width:100%;box-sizing:border-box;min-height:44px;font-size:16px;text-align:right;-webkit-user-select:text;user-select:text}
@@ -129,7 +128,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;heigh
 #setWin #movable:not(:checked),#setWin #anywhere:checked{outline-color:#ff5252}
 #setWin label:has(#movable:not(:checked))::after,#setWin label:has(#anywhere:checked)::after{content:'changed';color:#ff8a8a;font-size:12px}
 #setWin label{gap:10px}
-#swatches button{flex:1;width:auto}
+#colorWin:not([style*="height"]) #swatches{max-height:44px;overflow-y:auto}
 .win.lift{z-index:9;opacity:.85;outline:2px solid #4a9eff}
 #restore{margin-top:8px}
 </style></head><body>
@@ -152,8 +151,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;heigh
 <label>Opacity <input id="opacity" type="range" min="0" max="100" style="min-width:0;flex:1"></label>
 <label>Blend <select id="mode"><option value="source-over">Normal</option><option value="multiply">Multiply</option><option value="lighter">Additive</option><option value="color-burn">Color Burn</option><option value="color-dodge">Color Dodge</option><option value="overlay">Overlay</option><option value="difference">Difference</option><option value="lighten">Lighten</option><option value="darken">Darken</option><option value="screen">Screen</option></select></label>
 </aside></div>
-<div id="colorWin" class="win" hidden><div class="title"><i class="wgrip">◤</i><b>Colors</b><span></span><button class="dock"></button><button class="close" aria-label="Close">✕</button></div><div class="content"><div id="swatches"></div><div><label>Second <input id="color2" type="color" value="#ffffff"></label><button id="swap">Swap</button><input id="hex" type="text" aria-label="Hex code"></div>
-<div><label>Opacity <input id="alpha" type="range" min="1" max="100" value="100"></label></div></div></div>
+<div id="colorWin" class="win" hidden><div class="title"><i class="wgrip">◤</i><b>Colors</b><span></span><button class="dock"></button><button class="close" aria-label="Close">✕</button></div><div class="content"><div><label>Second <input id="color2" type="color" value="#ffffff"></label><button id="swap">Swap</button><input id="hex" type="text" aria-label="Hex code"></div>
+<div><label>Opacity <input id="alpha" type="range" min="1" max="100" value="100"></label></div><div id="swatches"></div></div></div>
 <div id="editWin" class="win"><div class="title"><i class="wgrip">◤</i><b>Edit</b><span></span><button class="dock"></button><button class="close" aria-label="Close">✕</button></div><div class="content">
 <div><button id="copy">Copy</button><button id="cut">Cut</button><button id="paste">Paste</button><button id="crop">Crop to selection</button></div>
 <h4>Image</h4><div id="turnImage"></div><h4>Layers</h4><div id="turnLayer"></div>
@@ -165,6 +164,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;heigh
 <div id="ask" hidden><div><p>The pasted image is larger than the canvas size. What do you want to do?</p><button id="askOk">Expand canvas</button><button id="askKeep">Keep canvas size</button><button id="askCancel">Cancel</button></div></div>
 <div id="histWin" class="win"><div class="title"><i class="wgrip">◤</i><b>History</b><span></span><button class="dock"></button><button class="close" aria-label="Close">✕</button></div><div class="content"><div id="historyList"></div></div></div>
 <div id="setWin" hidden><div class="set"><label><input id="movable" type="checkbox"> Move, resize and rotate with Select</label><button class="help" aria-label="More information">?</button></div><p hidden>When on, a selection gets handles as soon as you lift. Drag inside the box to move it, or outside it to start a new selection. When off, use the Move tool.</p><div class="set"><label><input id="anywhere" type="checkbox"> Deselect by tapping the canvas too</label><button class="help" aria-label="More information">?</button></div><p hidden>When off, only the gray space deselects: around the canvas or between the toolbar buttons. When on, with Select or Move, a tap outside the selection box also deselects, even on the canvas.</p><button id="restore">Restore defaults</button></div>
-<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · Move · <span id="offline">Preparing offline copy…</span></footer>
+<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="status">Ready</span> · Paint v19 · <span id="offline">Preparing offline copy…</span></footer>
 <script type="module" src="app.js"></script>
 </body></html>

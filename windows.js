@@ -1,5 +1,5 @@
 // Small windows: move, resize, merge into the Layers panel, reorder there, or close.
-export const HOLD = 70; // long press in milliseconds, shared with layer dragging
+const HOLD = 300; // long press on a window title, in milliseconds
 const WINDOWS = ['colorWin', 'histWin', 'editWin']; // default order under Layers
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b));

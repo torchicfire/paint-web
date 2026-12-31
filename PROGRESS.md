@@ -31,7 +31,9 @@
 - 70 ms long press, size box cursor and alignment, unit drop down, setting markers,
   American spelling, bigger sliders, Colors window (changes requested).
 - Movable and reorderable windows, layer swipe fix, restore defaults, keyboard fixes,
-  one-line Colors window (waiting for device test).
+  one-line Colors window (changes requested).
+- v19: window long press 300 ms (layers stay 70 ms), shorter Colors window,
+  taps blocked while the keyboard is open (waiting for device test).
 ## Broken
 - Sometimes a button does not respond for a while (cause not confirmed).
 - No add/subtract selection yet. Pixels moved off the page are cut off. or limited
