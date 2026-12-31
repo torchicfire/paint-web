@@ -1,5 +1,5 @@
 // Options for the newer tools: clone source and the text box.
-export function createExtras(editor, colors, say) {
+export function createExtras(editor, colors, say, floating) {
   const $ = id => document.getElementById(id), box = $('textBox'), field = box.querySelector('textarea');
   let source = null, offset = null, setting = false, at = null;
   const preview = () => at && editor.text({ ...at, value: field.value, size: +$('fontSize').value, color: $('color').value, alpha: colors.alpha(),
@@ -8,6 +8,11 @@ export function createExtras(editor, colors, say) {
     if (!at) return;
     editor.textDone(keep && field.value.trim() !== ''); at = null; box.hidden = true; field.blur(); field.value = '';
   }
+  $('textAdjust').onclick = () => {
+    const made = field.value.trim() && editor.textLift();
+    finish(false);
+    if (made && editor.paste(made.image, made.x, made.y)) floating.force();
+  };
   field.oninput = preview;
   field.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') finish(false); };
   $('textPlace').onclick = () => finish(true); $('textCancel').onclick = () => finish(false);

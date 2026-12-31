@@ -175,6 +175,14 @@ export function createEditor(holder, hit, changed) {
       });
       writing = { ...t, wide, high: lines.length * t.size * 1.2 };
     },
+    textLift() {
+      const t = writing; writing = null;
+      if (!t) return null;
+      const pad = t.size / 4, image = document.createElement('canvas');
+      image.width = image.naturalWidth = Math.ceil(t.wide + pad * 2); image.height = image.naturalHeight = Math.ceil(t.high + pad * 2);
+      const ctx = image.getContext('2d'); ctx.globalAlpha = t.alpha; ctx.drawImage(stroke, pad - t.x, pad - t.y); stop();
+      return { image, x: t.x - pad + image.width / 2, y: t.y - pad + image.height / 2 };
+    },
     textDone(keep) {
       const t = writing; writing = null;
       if (t && keep) {

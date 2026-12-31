@@ -5,6 +5,7 @@ import { createView } from './view.js';
 import { makeWindow } from './windows.js';
 import { applyIcons, svg } from './icons.js';
 import { createExtras } from './extras.js';
+import { createAids } from './aids.js';
 import { createFloating } from './floating.js';
 import { createEditPanel } from './editpanel.js';
 import { createColors } from './colors.js';
@@ -32,7 +33,7 @@ const names = { pen: 'Stylus', touch: 'Finger', mouse: 'Trackpad/mouse' };
 const say = text => $('status').textContent = text;
 const colors = createColors(say);
 const KEYS = { b: 'brush', e: 'eraser', p: 'pencil', f: 'fill', k: 'picker', s: 'select', m: 'move', t: 'text', g: 'gradient', l: 'clone', r: 'recolor', o: 'shapes', h: 'pan' };
-let dims = '', tap = null, previous = 'brush', tool = 'brush', input, refresh, name = 'drawing.png', dirty = false, timer;
+let aids, dims = '', tap = null, previous = 'brush', tool = 'brush', input, refresh, name = 'drawing.png', dirty = false, timer;
 
 const buttons = () => {
   $('undo').setAttribute('aria-disabled', !editor.canUndo);
@@ -69,7 +70,7 @@ const view = createView(main, stage, hit, {
   onStart: () => input.dropTouch(),
   penDown: () => input?.penDown(),
   keepZoom: () => $('keepZoom').checked,
-  label: text => $('zoom').textContent = text
+  label: text => { $('zoom').textContent = text; aids?.update(); }
 });
 
 function start(w, h, sources, newName, index) {
@@ -108,7 +109,7 @@ $('zoomOut').onclick = () => view.zoom(1 / 1.5);
 $('zoomFit').onclick = () => view.reset();
 
 input = attachInput(hit, {
-  busy: view.busy,
+  busy: () => view.busy() || !!aids?.art,
   fingerDraws: () => $('finger').checked,
   penSeen: () => view.release(),
   point: p => {
@@ -206,7 +207,7 @@ const edits = createEditPanel(editor, hit, say, floating);
 const optionBar = document.createElement('div');
 optionBar.id = 'options'; document.querySelector('header').after(optionBar);
 optionBar.append($('tolWrap'), $('shape').closest('.split'), $('outlineOnly').parentElement, $('all'), $('none'), $('after').closest('.split'));
-const extras = createExtras(editor, colors, say);
+const extras = createExtras(editor, colors, say, floating);
 optionBar.append($('extraOptions'));
 const toolButtons = document.querySelectorAll('[data-tool]');
 function pickTool(next) {
@@ -300,6 +301,8 @@ const icons = document.createElement('div'); icons.id = 'winIcons';
 icons.append($('colorMore'), $('histButton'), $('editButton'), $('setButton'));
 document.querySelector('header').append(icons);
 new ResizeObserver(() => document.querySelector('header').style.paddingRight = icons.offsetWidth + 16 + 'px').observe(icons);
+aids = createAids({ editor, main, stage, hit, say, pickTool,
+  paint: p => editor.add(p, $('color').value, +size.value, 'pencil', colors.alpha(), {}) });
 applyIcons(); labels();
 start(1600, 1200, null, 'drawing.png'); view.settle();
 // Bring back the picture from last time (also reads the older one-layer copy).

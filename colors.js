@@ -1,26 +1,52 @@
-// The color window: second color, swap, hex code, opacity and palette.
+// The Colors window: main and second color, wheel, palette, and exact values under More.
 import { makeWindow } from './windows.js';
 export function createColors(say) {
-  const win = document.getElementById('colorWin'), open = document.getElementById('colorMore');
-  makeWindow(win, open, true, say);
-  // When it first floats, make it just tall enough for the whole first row of colors.
-  const fit = () => {
-    const first = document.querySelector('#swatches button');
-    if (win.hidden || win.style.height || win.classList.contains('docked') || !first) return;
-    win.style.height = Math.ceil(first.getBoundingClientRect().bottom - win.getBoundingClientRect().top) + 10 + 'px';
+  const $ = id => document.getElementById(id), wheel = $('wheel'), c = wheel.getContext('2d');
+  makeWindow($('colorWin'), $('colorMore'), true, say);
+  const rgbOf = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const hexOf = rgb => '#' + rgb.map(v => Math.round(Math.max(0, Math.min(255, v || 0))).toString(16).padStart(2, '0')).join('');
+  const hsvOf = ([r, g, b]) => {
+    const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+    const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h * 60, max ? d / max * 100 : 0, max / 2.55];
   };
-  for (const el of [open, win.querySelector('.dock')]) el.addEventListener('click', fit);
-  requestAnimationFrame(fit);
-  const $ = id => document.getElementById(id);
-  const set = hex => { $('color').value = hex; $('hex').value = hex; };
+  const fromHsv = (h, s, v) => [5, 3, 1].map(n => { const k = (n + h / 60) % 6; return v * 2.55 * (1 - s / 100 * Math.max(0, Math.min(k, 4 - k, 1))); });
+  let hsv = [0, 0, 0];
+  function draw() {
+    const r = 65;
+    const hues = c.createConicGradient(0, r, r);
+    for (let i = 0; i <= 6; i++) hues.addColorStop(i / 6, `hsl(${i * 60},100%,50%)`);
+    c.fillStyle = hues; c.beginPath(); c.arc(r, r, r, 0, 7); c.fill();
+    const white = c.createRadialGradient(r, r, 0, r, r, r); white.addColorStop(0, '#fff'); white.addColorStop(1, '#fff0');
+    c.fillStyle = white; c.fill();
+    const a = hsv[0] * Math.PI / 180, d = hsv[1] / 100 * r;
+    c.lineWidth = 2; c.strokeStyle = '#000'; c.beginPath(); c.arc(r + Math.cos(a) * d, r + Math.sin(a) * d, 6, 0, 7); c.stroke();
+  }
+  function set(hex, keep) {
+    const rgb = rgbOf(hex); hsv = keep || hsvOf(rgb);
+    $('color').value = $('colorNow').value = hex; $('hex').value = hex; $('value').value = hsv[2];
+    ['rgbR', 'rgbG', 'rgbB'].forEach((id, i) => $(id).value = rgb[i]);
+    ['hsvH', 'hsvS', 'hsvV'].forEach((id, i) => $(id).value = Math.round(hsv[i]));
+    draw();
+  }
+  const setHsv = next => set(hexOf(fromHsv(...next)), next);
   const swap = () => { const a = $('color').value; set($('color2').value); $('color2').value = a; };
-  $('color').oninput = () => set($('color').value);
+  for (const id of ['color', 'colorNow']) $(id).oninput = () => set($(id).value);
   $('hex').onchange = () => {
     const found = $('hex').value.trim().match(/^#?([0-9a-f]{6})$/i);
     set(found ? '#' + found[1].toLowerCase() : $('color').value);
   };
-  $('hex').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') $('hex').blur(); };
+  for (const id of ['rgbR', 'rgbG', 'rgbB']) $(id).onchange = () => set(hexOf(['rgbR', 'rgbG', 'rgbB'].map(i => +$(i).value)));
+  for (const id of ['hsvH', 'hsvS', 'hsvV']) $(id).onchange = () => setHsv([+$('hsvH').value % 360, Math.min(100, +$('hsvS').value), Math.min(100, +$('hsvV').value)]);
+  $('value').oninput = () => setHsv([hsv[0], hsv[1], +$('value').value]);
+  wheel.onpointerdown = wheel.onpointermove = e => {
+    if (e.type === 'pointerdown') wheel.setPointerCapture(e.pointerId); else if (!wheel.hasPointerCapture(e.pointerId)) return;
+    const box = wheel.getBoundingClientRect(), x = e.clientX - box.left - box.width / 2, y = e.clientY - box.top - box.height / 2;
+    setHsv([(Math.atan2(y, x) * 180 / Math.PI + 360) % 360, Math.min(100, Math.hypot(x, y) / (box.width / 2) * 100), hsv[2] || 100]);
+  };
+  $('colorWin').addEventListener('keydown', e => e.stopPropagation());
   $('swap').onclick = swap;
+  $('moreColor').onclick = () => $('more').hidden = !$('more').hidden;
   for (const hex of ['#000000', '#404040', '#808080', '#ffffff', '#ff0000', '#ff8000', '#ffff00', '#80ff00',
     '#00ff00', '#00ffff', '#0080ff', '#0000ff', '#8000ff', '#ff00ff', '#ff0080', '#804000']) {
     const b = document.createElement('button');
