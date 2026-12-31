@@ -17,9 +17,18 @@ let dims = '', tap = null, previous = 'brush', tool = 'brush', input, refresh, n
 const buttons = () => {
   $('undo').setAttribute('aria-disabled', !editor.canUndo);
   $('redo').setAttribute('aria-disabled', !editor.canRedo);
+  const { first, done, undone } = editor.history, list = $('historyList');
+  list.replaceChildren(...[first, ...done, ...undone].map((text, i) => {
+    const b = document.createElement('button'); b.textContent = text;
+    b.className = i === done.length ? 'now' : i > done.length ? 'later' : '';
+    b.onclick = () => editor.jump(i);
+    return b;
+  }));
+  const now = list.querySelector('.now'); list.scrollTop = now.offsetTop - list.offsetTop - 80;
 };
 const blobOf = canvas => new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error('empty'))));
 async function keep() {
+  if (floating.lifted) return later();
   clearTimeout(timer); timer = null;
   const info = { name, dirty, active: editor.active };
   try {
@@ -99,7 +108,8 @@ input = attachInput(hit, {
   cancel: () => { tap = null; editor.cancel(); }
 });
 
-const edits = createEditPanel(editor, hit, say, createFloating(editor, stage, hit, say));
+const floating = createFloating(editor, stage, hit, say);
+const edits = createEditPanel(editor, hit, say, floating);
 // Tool options get their own row of fixed height. Tolerance always sits first.
 const optionBar = document.createElement('div');
 optionBar.id = 'options'; document.querySelector('header').after(optionBar);
@@ -110,8 +120,8 @@ function pickTool(next) {
   tool = next;
   document.querySelectorAll('[data-for]').forEach(el => el.hidden = !el.dataset.for.split(' ').includes(tool));
   labels();
-  $('tolWrap').hidden = !(tool === 'fill' || tool === 'select');
-  $('tolWrap').style.visibility = tool === 'select' && $('shape').value !== 'wand' ? 'hidden' : '';
+  $('tolWrap').hidden = !['fill', 'select', 'picker'].includes(tool);
+  $('tolWrap').style.visibility = tool === 'fill' || (tool === 'select' && $('shape').value === 'wand') ? '' : 'hidden';
   toolButtons.forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool));
   size.parentElement.style.opacity = tool === 'brush' || tool === 'eraser' ? 1 : 0.35; // the pencil is always 1 pixel
 }
@@ -129,7 +139,7 @@ $('after').value = localStorage.getItem('paint-after-click') || 'stay';
 if (!$('after').value) $('after').value = 'stay';
 $('after').onchange = () => { localStorage.setItem('paint-after-click', $('after').value); labels(); };
 labels();
-$('all').onclick = () => editor.selectAll();
+$('all').onclick = () => floating.all();
 $('none').onclick = () => editor.deselect();
 const showSize = () => $('sizeOut').textContent = size.value;
 size.oninput = showSize;
@@ -142,7 +152,7 @@ addEventListener('keydown', e => {
     }
     const clip = { c: 'copy', x: 'cut', v: 'paste' }[key];
     if (clip) { e.preventDefault(); return edits[clip](); }
-    if (key === 'a' || (key === 'd' && !e.shiftKey)) { e.preventDefault(); return key === 'a' ? editor.selectAll() : editor.deselect(); }
+    if (key === 'a' || (key === 'd' && !e.shiftKey)) { e.preventDefault(); return key === 'a' ? floating.all() : editor.deselect(); }
     const layer = e.shiftKey && { n: 'layerAdd', d: 'layerCopy' }[key];
     const action = { z: e.shiftKey ? 'redo' : 'undo', y: 'redo', o: 'open', s: 'save', n: 'new' }[key];
     if (layer) { e.preventDefault(); $(layer).click(); }

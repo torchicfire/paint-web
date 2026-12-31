@@ -22,6 +22,7 @@ export function createEditor(holder, hit, changed) {
   }
   function select(next) {
     if (!next && !sel) return outline(null);
+    if (!next) label = 'Deselect';
     const a = sel; sel = next;
     push({ bytes: 0, undo: () => { sel = a; }, redo: () => { sel = next; } });
     outline(sel); changed(true);
@@ -118,7 +119,9 @@ export function createEditor(holder, hit, changed) {
   }
   const update = () => { show(); outline(sel); changed(); };
   const stop = () => { pen.clearRect(0, 0, width, height); last = box = null; };
+  let label = '', first = '', held = null;
   function push(step) {
+    step.name = label;
     past.push(step); future = [];
     let used = past.reduce((n, s) => n + s.bytes, 0);
     while (used > LIMIT && past.length > 1) used -= past.shift().bytes;
@@ -146,14 +149,31 @@ export function createEditor(holder, hit, changed) {
     ctx.drawImage(l.canvas, 0, 0);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   };
-  return {
+  const api = {
+    get history() { return { first, done: past.map(s => s.name), undone: future.map(s => s.name).reverse() }; },
+    jump(n) { while (past.length > n && !last) api.undo(); while (past.length < n && future.length && !last) api.redo(); },
+    tint(on) { mark.style.visibility = on ? '' : 'hidden'; },
+    // Pick up the whole layer so it can be moved, then put it back down.
+    lift() {
+      const layer = layers[active]; held = { layer, copy: make('', layer.canvas).canvas };
+      layer.ctx.clearRect(0, 0, width, height); return held.copy;
+    },
+    unlift() { if (held) { held.layer.ctx.drawImage(held.copy, 0, 0); held = null; } },
+    drop(image, x, y, w, h, angle) {
+      const { layer } = held; api.unlift(); label = 'Move Pixels'; sel = null;
+      pixels(layer, 0, 0, width, height, ctx => {
+        ctx.clearRect(0, 0, width, height); ctx.translate(x, y); ctx.rotate(angle);
+        ctx.drawImage(image, -w / 2, -h / 2, w, h); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      });
+      outline(null);
+    },
     get layers() { return layers; }, get active() { return active; },
     get canUndo() { return past.length > 0; }, get canRedo() { return future.length > 0; },
     reset(w, h, sources, index = 0) {
       width = stroke.width = hit.width = w; height = stroke.height = hit.height = h;
       if (sources) layers = sources.map(s => make(s.name, s.image, s.props));
       else { layers = [make('Background')]; layers[0].ctx.fillStyle = '#fff'; layers[0].ctx.fillRect(0, 0, w, h); }
-      active = Math.min(index, layers.length - 1); past = []; future = []; before = null; sel = null; mark.width = w; mark.height = h; stop(); show();
+      active = Math.min(index, layers.length - 1); past = []; future = []; before = null; sel = null; held = null; first = sources ? 'Open Image' : 'New Image'; mark.width = w; mark.height = h; stop(); show();
     },
     add(p, color, size, kind, alpha) {
       if (!last) {
@@ -197,6 +217,7 @@ export function createEditor(holder, hit, changed) {
     },
     end() {
       if (!last) return;
+      label = { brush: 'Paintbrush', eraser: 'Eraser', pencil: 'Pencil', rect: 'Rectangle Select', lasso: 'Lasso Select', ellipse: 'Ellipse Select', movesel: 'Move Selection', move: 'Move Pixels' }[tool];
       const layer = layers[active];
       if (tool === 'rect' || tool === 'ellipse' || tool === 'lasso') {
         const tap = points.every(q => Math.hypot(q.x - origin.x, q.y - origin.y) < 3);
@@ -355,4 +376,10 @@ export function createEditor(holder, hit, changed) {
       return out;
     }
   };
+  const NAMES = { clear: 'Erase', selectAll: 'Select All', deselect: 'Deselect', wand: 'Magic Wand', fill: 'Paint Bucket', addLayer: 'Add Layer', duplicate: 'Duplicate Layer', remove: 'Delete Layer', moveTo: 'Reorder Layers', merge: 'Merge Down', set: 'Layer Properties', paste: 'Paste', crop: 'Crop', turn: 'Rotate / Flip Image', turnLayer: 'Rotate / Flip Layer', resize: 'Resize' };
+  for (const [key, name] of Object.entries(NAMES)) {
+    const run = api[key];
+    api[key] = (...args) => { label = name; return run.apply(api, args); };
+  }
+  return api;
 }

@@ -6,7 +6,7 @@
 - [~] Open (flat images; no .pdn, no layers)
 - [~] Save (PNG only)
 - [~] Cut, copy, paste (new layer), select all, deselect, erase selection
-- [ ] History list
+- [x] History list
 - [ ] Multiple pictures open at once
 
 ## View

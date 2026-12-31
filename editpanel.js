@@ -8,7 +8,6 @@ export function createEditPanel(editor, hit, say, floating) {
   const fill = () => { $('newW').value = show(hit.width); $('newH').value = show(hit.height); };
   $('editButton').onclick = () => { $('colorWin').hidden = true; win.hidden = !win.hidden; fill(); };
   $('editClose').onclick = () => win.hidden = true;
-  $('unit').onchange = fill;
   win.onkeydown = e => e.stopPropagation();
 
   // Drag the title to move, or the top-left corner to resize. It stays anchored from the bottom right.
@@ -25,28 +24,40 @@ export function createEditPanel(editor, hit, say, floating) {
   grab($('editGrip'), (b, x, y) => { win.style.width = clamp(b.w - x, 260, innerWidth - b.r) + 'px'; win.style.height = clamp(b.h - y, 160, innerHeight - b.b) + 'px'; });
 
   // Merge puts this window inside the Layers panel. Pop out floats it again.
+  const icon = d => `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="${d}"/></svg>`;
   function dock(on) {
     win.classList.toggle('docked', on);
     (on ? $('panel') : document.body).append(win);
-    $('editDock').textContent = on ? 'Pop out' : 'Merge';
+    $('editDock').innerHTML = icon(on ? 'M7 3H3v12h12v-4M10 2h6v6M16 2l-7 7' : 'M2 3h14v12H2zM11 3v12M4 9h5M7 7l2 2-2 2');
+    $('editDock').setAttribute('aria-label', on ? 'Pop out' : 'Merge into Layers');
     localStorage.setItem('paint-edit-docked', on ? 'yes' : 'no');
   }
   $('editDock').onclick = () => { if ($('panel').hidden) return say('Open the Layers panel first'); dock(!win.classList.contains('docked')); };
   dock(localStorage.getItem('paint-edit-docked') === 'yes');
   $('editButton').addEventListener('click', () => { if (win.classList.contains('docked') && $('panel').hidden) { dock(false); win.hidden = false; } });
 
-  // Scroll by hand so there is no empty space or bounce at the ends.
+  // Scroll by hand: it glides after a swipe and stops firmly at both ends.
   const content = win.querySelector('.content');
-  let dragged = false;
+  let dragged = false, glide = 0;
   content.addEventListener('pointerdown', e => {
-    dragged = false;
+    dragged = !!glide; cancelAnimationFrame(glide); glide = 0; // touching a gliding list only stops it
     if (e.pointerType === 'mouse' || win.classList.contains('docked') || e.target.closest('input,select,[data-step]')) return;
-    let y = e.clientY;
+    let y = e.clientY, time = e.timeStamp, speed = 0, moving = false;
     const move = m => {
-      if (m.pointerId !== e.pointerId || (!dragged && Math.abs(m.clientY - e.clientY) < 8)) return;
-      dragged = true; content.scrollTop -= m.clientY - y; y = m.clientY;
+      if (m.pointerId !== e.pointerId || (!moving && Math.abs(m.clientY - e.clientY) < 8)) return;
+      moving = dragged = true;
+      speed = (y - m.clientY) / Math.max(1, m.timeStamp - time);
+      content.scrollTop += y - m.clientY; y = m.clientY; time = m.timeStamp;
     };
-    const stop = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', stop); removeEventListener('pointercancel', stop); };
+    const coast = () => {
+      const before = content.scrollTop;
+      content.scrollTop += speed * 16; speed *= 0.95;
+      glide = Math.abs(speed) > 0.05 && content.scrollTop !== before ? requestAnimationFrame(coast) : 0;
+    };
+    const stop = u => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', stop); removeEventListener('pointercancel', stop);
+      if (moving && u.timeStamp - time < 80) coast();
+    };
     addEventListener('pointermove', move); addEventListener('pointerup', stop); addEventListener('pointercancel', stop);
   });
   content.addEventListener('click', e => { if (dragged) { dragged = false; e.preventDefault(); e.stopPropagation(); } }, true);
@@ -99,12 +110,17 @@ export function createEditPanel(editor, hit, say, floating) {
     $(other).value = Math.round($(id).value * ratio * 100) / 100 || '';
   };
   $('newW').oninput = () => match('newW'); $('newH').oninput = () => match('newH');
-  // One pair of plus and minus buttons. "Steps of" switches between fine and fast.
-  let fast = true;
-  const step = () => STEP[$('unit').value] / (fast ? 1 : 10);
-  const showStep = () => $('stepSize').textContent = 'Steps of ' + step();
-  $('stepSize').onclick = () => { fast = !fast; showStep(); };
-  $('unit').addEventListener('change', showStep); showStep();
+  // Steps of 1, 10 or 100 pixels (finer numbers for inches and cm).
+  const FINE = { px: 1, in: 0.01, cm: 0.1 };
+  const step = () => +$('stepSize').value * FINE[$('unit').value];
+  const relabel = () => {
+    for (const o of $('stepSize').options) o.text = +(o.value * FINE[$('unit').value]).toFixed(2);
+    for (const el of win.querySelectorAll('.split')) el.querySelector('button').textContent = el.dataset.title + el.querySelector('select').selectedOptions[0].text;
+  };
+  $('unit').onchange = () => { fill(); relabel(); };
+  $('stepSize').onchange = relabel;
+  for (const el of win.querySelectorAll('.split')) el.querySelector('button').addEventListener('click', relabel);
+  relabel();
   for (const b of win.querySelectorAll('[data-step]')) {
     let wait, repeat;
     const stop = () => { clearTimeout(wait); clearInterval(repeat); };
