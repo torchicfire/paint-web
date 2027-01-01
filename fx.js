@@ -130,7 +130,7 @@ const sorted = list => Object.fromEntries(Object.keys(list).sort().map(n => [n, 
 const known = GROUPS.Effects;
 const also = { Blurs: ['Gaussian Blur'], Distort: ['Pixelate'], Noise: ['Add Noise'], Photo: ['Sharpen', 'Vignette'], Stylize: ['Edge Detect', 'Emboss'] };
 const sections = Object.entries(extra.effects).map(([heading, list]) => [heading, sorted({ ...list, ...Object.fromEntries((also[heading] || []).map(n => [n, known[n]])) })]);
-const all = { Adjustments: sorted({ ...GROUPS.Adjustments, ...extra.adjust }), Effects: Object.assign({}, ...sections.map(([, list]) => list)) };
+export const all = { Adjustments: sorted({ ...GROUPS.Adjustments, ...extra.adjust }), Effects: Object.assign({}, ...sections.map(([, list]) => list)) };
 const headings = Object.fromEntries(sections.map(([heading, list]) => [Object.keys(list)[0], heading]));
 // A pale orange border marks icons still waiting for approval.
 const unapproved = new Set(['Auto-Level', 'Emboss', 'Edge Detect', 'Vignette', ...Object.keys(extra.icons)]);
@@ -149,27 +149,49 @@ const BUTTONS = [
 export function createEffects({ editor, say, into }) {
   const box = document.createElement('dialog');
   box.id = 'fx';
-  box.innerHTML = '<div class="fxcard"><h3></h3><small>Orange border = new icon, waiting for your OK</small><div class="fxgrid"></div><div class="fxfoot"><p class="note" hidden></p><p><button class="about" aria-label="What does this do?" aria-pressed="false">?</button><button>Cancel</button><button>Apply</button></p></div></div><div class="fxcard fxset" hidden><h3></h3><div></div></div>';
+  box.innerHTML = '<div class="fxcard"><h3></h3><small>Orange border = new icon, waiting for your OK</small><div class="fxgrid"></div><div class="fxfoot"><p class="note" hidden></p><p><button class="about" aria-label="What does this do?" aria-pressed="false">?</button><button>Cancel</button><button>Apply</button></p></div></div><div class="fxcard fxset" hidden><div class="fxhead"><h3></h3><span class="fxseg"></span></div><div class="fxbody"></div></div>';
   document.body.append(box);
-  const title = box.querySelector('h3'), grid = box.querySelector('.fxgrid'), panel = box.querySelector('.fxset'), sliders = panel.querySelector('div'), [why, no, yes] = box.querySelectorAll('p button'), note = box.querySelector('.note');
+  const title = box.querySelector('h3'), grid = box.querySelector('.fxgrid'), panel = box.querySelector('.fxset'), sliders = panel.querySelector('.fxbody'), seg = panel.querySelector('.fxseg'), [why, no, yes] = box.querySelectorAll('p button'), note = box.querySelector('.note');
   let graph = null, view = 'graph';
   const explain = () => note.textContent = ABOUT[chosen] || 'Pick an icon first, then tap ? to read about it.';
   why.onclick = () => { note.hidden = !note.hidden; why.setAttribute('aria-pressed', !note.hidden); explain(); };
   let job = null, waiting = 0, chosen = '';
   const find = () => all.Adjustments[chosen] || all.Effects[chosen];
+  let worker = null, busy = false, again = false, applying = false;
+  const working = on => { busy = on; box.classList.toggle('busy', on); };
+  const stop = () => { worker?.terminate(); worker = null; again = applying = false; working(false); yes.textContent = 'Apply'; };
+  const inputs = () => ({ width: job.source.width, height: job.source.height,
+    values: [...sliders.querySelectorAll('input[type=range]')].map(i => +i.value),
+    colors: [document.getElementById('color').value, document.getElementById('color2').value] });
+  const show = out => editor.adjustShow(job, new ImageData(out, job.source.width, job.source.height));
+  const here = () => { const { width, height, values, colors } = inputs(); show(find()[1](job.source.data, width, height, values, colors)); };
   const run = () => {
     waiting = 0;
     if (!job || !find()) return;
-    const { data, width, height } = job.source;
-    const out = graph ? graph.apply(data) : find()[1](data, width, height, [...sliders.querySelectorAll('input[type=range]')].map(i => +i.value),
-      [document.getElementById('color').value, document.getElementById('color2').value]);
-    editor.adjustShow(job, new ImageData(out, width, height));
+    if (graph) return show(graph.apply(job.source.data));
+    if (busy) { again = true; return; }
+    if (!worker) {
+      worker = new Worker(new URL('./fxworker.js', import.meta.url), { type: 'module' });
+      worker.onmessage = ({ data }) => {
+        working(false); show(data);
+        if (again) { again = false; run(); } else if (applying) close(true);
+      };
+      worker.onerror = () => { const apply = applying; stop(); here(); if (apply) close(true); };
+    }
+    working(true);
+    worker.postMessage({ name: chosen, pixels: job.source.data, ...inputs() });
   };
-  const soon = () => { if (!waiting) waiting = setTimeout(run, 80); };
+  const soon = () => { if (!waiting) waiting = setTimeout(run, 30); };
   const close = keep => {
     if (!job) return;
-    clearTimeout(waiting); if (keep) run();
-    waiting = 0; editor.adjustEnd(job, keep && chosen); job = null; box.close();
+    clearTimeout(waiting); waiting = 0; stop();
+    editor.adjustEnd(job, keep && chosen); job = null; box.close();
+  };
+  // Apply waits for the preview that is still being worked out.
+  const apply = () => {
+    if (waiting) { clearTimeout(waiting); run(); }
+    if (!busy) return close(true);
+    applying = true; yes.disabled = true; yes.textContent = 'Working…';
   };
   function row([label, min, max, start]) {
     const el = document.createElement('div');
@@ -196,19 +218,19 @@ export function createEffects({ editor, say, into }) {
     graph = tool && view === 'graph' ? tool(soon, job.source.data) : null;
     box.classList.toggle('tool', !!graph);
     const parts = graph ? [graph.el] : (find()?.[0] || []).map(row);
+    seg.replaceChildren(); seg.hidden = !tool;
     if (tool) {
-      const bar = document.createElement('div'); bar.className = 'fxrgb';
       for (const [id, text] of [['graph', 'Graph'], ['sliders', 'Sliders']]) {
         const b = document.createElement('button'); b.textContent = text; b.setAttribute('aria-pressed', view === id);
-        b.onclick = () => { view = id; build(); soon(); };
-        bar.append(b);
+        b.onclick = () => { stop(); view = id; build(); soon(); };
+        seg.append(b);
       }
-      parts.unshift(bar);
     }
     sliders.replaceChildren(...parts);
     panel.hidden = !parts.length; panel.querySelector('h3').textContent = chosen;
   }
   function choose(name) {
+    clearTimeout(waiting); waiting = 0; stop();
     chosen = name;
     for (const b of grid.children) b.dataset.fx && b.setAttribute('aria-pressed', b.dataset.fx === name);
     explain(); build();
@@ -235,7 +257,7 @@ export function createEffects({ editor, say, into }) {
       choose(''); box.showModal();
     };
   }
-  no.onclick = () => close(false); yes.onclick = () => close(true);
+  no.onclick = () => close(false); yes.onclick = apply;
   box.addEventListener('cancel', e => { e.preventDefault(); close(false); });
   // Shortcuts such as undo wait until the box is closed.
   addEventListener('keydown', e => { if (box.open && e.key !== 'Escape') e.stopImmediatePropagation(); }, true);
