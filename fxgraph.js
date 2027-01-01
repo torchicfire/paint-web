@@ -77,7 +77,9 @@ function curves(changed) {
   tap.onclick = () => setMode(mode === 'l' ? 'rgb' : 'l');
   list.onchange = () => setMode(list.value);
   reset.onclick = () => { for (const k in points) points[k] = fresh(); draw(); changed(); };
-  bar.append(tap, list, reset); el.append(bar, rgb, graph, make('small', { textContent: 'Tap to add a point, drag to shape, drag off the graph to remove.' }));
+  const split = make('span', { className: 'split' }), arrow = make('span', { className: 'arrow', textContent: '▾' });
+  arrow.append(list); split.append(tap, arrow);
+  bar.append(split, reset); el.append(bar, rgb, make('h4', { textContent: 'Curve graph' }), graph, make('small', { textContent: 'Tap to add a point, drag to shape, drag off the graph to remove.' }));
   setMode('l');
   return {
     el,
@@ -135,8 +137,8 @@ function levels(changed, source) {
     const out = count.map((d, n) => { const t = table(set[CH[n]]), o = new Array(256).fill(0); d.forEach((v, x) => o[t[x]] += v); return o; });
     paint(input, count, ['lo', 'gamma', 'hi']); paint(output, out, ['from', 'to']);
     const s = first();
-    inText.textContent = `Input: black ${s.lo} · gamma ${s.gamma.toFixed(2)} · white ${s.hi}`;
-    outText.textContent = `Output: black ${s.from} · white ${s.to}`;
+    inText.textContent = `Black ${s.lo} · gamma ${s.gamma.toFixed(2)} · white ${s.hi}`;
+    outText.textContent = `Black ${s.from} · white ${s.to}`;
   }
   const bar = make('div', { className: 'fxrgb' }), auto = make('button', { textContent: 'Auto' }), reset = make('button', { textContent: 'Reset' });
   auto.onclick = () => {
@@ -144,7 +146,7 @@ function levels(changed, source) {
     draw(); changed();
   };
   reset.onclick = () => { for (const ch of CH) Object.assign(set[ch], fresh()); draw(); changed(); };
-  bar.append(auto, reset); el.append(channels(on, draw), inText, input, outText, output, bar);
+  bar.append(auto, reset); el.append(channels(on, draw), make('h4', { textContent: 'Input histogram' }), inText, input, make('h4', { textContent: 'Output histogram' }), outText, output, bar);
   draw();
   return {
     el,

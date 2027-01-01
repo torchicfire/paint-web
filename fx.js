@@ -149,9 +149,9 @@ const BUTTONS = [
 export function createEffects({ editor, say, into }) {
   const box = document.createElement('dialog');
   box.id = 'fx';
-  box.innerHTML = '<h3></h3><small>Orange border = new icon, waiting for your OK</small><div class="fxgrid"></div><div></div><div class="fxfoot"><p class="note" hidden></p><p><button class="about" aria-label="What does this do?" aria-pressed="false">?</button><button>Cancel</button><button>Apply</button></p></div>';
+  box.innerHTML = '<div class="fxcard"><h3></h3><small>Orange border = new icon, waiting for your OK</small><div class="fxgrid"></div><div class="fxfoot"><p class="note" hidden></p><p><button class="about" aria-label="What does this do?" aria-pressed="false">?</button><button>Cancel</button><button>Apply</button></p></div></div><div class="fxcard fxset" hidden><h3></h3><div></div></div>';
   document.body.append(box);
-  const title = box.querySelector('h3'), grid = box.querySelector('.fxgrid'), sliders = grid.nextElementSibling, [why, no, yes] = box.querySelectorAll('p button'), note = box.querySelector('.note');
+  const title = box.querySelector('h3'), grid = box.querySelector('.fxgrid'), panel = box.querySelector('.fxset'), sliders = panel.querySelector('div'), [why, no, yes] = box.querySelectorAll('p button'), note = box.querySelector('.note');
   let graph = null, view = 'graph';
   const explain = () => note.textContent = ABOUT[chosen] || 'Pick an icon first, then tap ? to read about it.';
   why.onclick = () => { note.hidden = !note.hidden; why.setAttribute('aria-pressed', !note.hidden); explain(); };
@@ -206,6 +206,7 @@ export function createEffects({ editor, say, into }) {
       parts.unshift(bar);
     }
     sliders.replaceChildren(...parts);
+    panel.hidden = !parts.length; panel.querySelector('h3').textContent = chosen;
   }
   function choose(name) {
     chosen = name;
