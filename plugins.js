@@ -75,8 +75,13 @@ export const PANELS = {
     }));
     const add = make('button', { textContent: 'Add another color +', onclick: () => { list.push({ from: from.value, to: to.value, v: values() }); from.value = '#000000'; chips(); changed(); } });
     const copy = make('button', { textContent: 'Copy old to new', onclick: () => { to.value = from.value; changed(); } });
+    const quick = make('div', { className: 'fxrgb' }, 'Quick new: ', ...['#000000', '#ffffff', '#ff0000', '#ff8000', '#ffff00', '#00b000', '#0060ff', '#8000ff'].map(color => {
+      const b = make('button', { onclick: () => { to.value = color; changed(); } });
+      b.style.cssText = `background:${color};min-width:32px;width:32px;min-height:32px;padding:0`; b.setAttribute('aria-label', 'New color ' + color);
+      return b;
+    }));
     return {
-      el: make('div', {}, seg, view, make('div', { className: 'fxrgb' }, 'Old ', from, ' → New ', to), make('div', { className: 'fxrgb' }, copy, add), saved),
+      el: make('div', {}, seg, view, make('div', { className: 'fxrgb' }, 'Old ', from, ' → New ', to), quick, make('div', { className: 'fxrgb' }, copy, add), saved),
       data: () => ({ list, from: from.value, to: to.value })
     };
   },

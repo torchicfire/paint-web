@@ -302,6 +302,7 @@ export function createEditor(holder, hit, changed) {
     },
     add(p, color, size, kind, alpha, opt) {
       if (!last) {
+        pen.clearRect(0, 0, width, height); // never stamp a leftover preview
         tool = kind; origin = p; points = [p]; dx = dy = 0;
         const selecting = ['rect', 'ellipse', 'lasso', 'movesel'].includes(tool);
         if (!selecting && !layers[active].visible) return false;

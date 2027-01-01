@@ -157,7 +157,7 @@ const BUTTONS = [
 export function createEffects({ editor, say, into }) {
   const box = document.createElement('dialog');
   box.id = 'fx'; box.tabIndex = -1;
-  box.innerHTML = '<div class="fxcard"><h3></h3><small>Orange border = new icon, waiting for your OK</small><div class="fxgrid"></div><div class="fxfoot"><p class="note" hidden></p><p><button class="about" aria-label="What does this do?" aria-pressed="false">?</button><button>Cancel</button><button>Apply</button></p></div></div><div class="fxcard fxset" hidden><div class="fxhead"><h3></h3><span class="fxseg"></span></div><div class="fxbody"></div></div>';
+  box.innerHTML = '<div class="fxcard"><h3></h3><small>Orange dot = new icon, waiting for your OK</small><div class="fxgrid"></div><div class="fxfoot"><p class="note" hidden></p><p><button class="about" aria-label="What does this do?" aria-pressed="false">?</button><button>Cancel</button><button>Apply</button></p></div></div><div class="fxcard fxset" hidden><div class="fxhead"><h3></h3><span class="fxseg"></span></div><div class="fxbody"></div></div>';
   document.body.append(box);
   const title = box.querySelector('h3'), grid = box.querySelector('.fxgrid'), panel = box.querySelector('.fxset'), sliders = panel.querySelector('.fxbody'), seg = panel.querySelector('.fxseg'), [why, no, yes] = box.querySelectorAll('p button'), note = box.querySelector('.note');
   let graph = null, view = 'graph', head = null;
