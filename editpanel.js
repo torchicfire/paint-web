@@ -92,6 +92,7 @@ export function createEditPanel(editor, hit, say, floating) {
   $('unit').onchange = () => { fill(); relabel(); };
   $('stepSize').onchange = relabel;
   for (const el of win.querySelectorAll('.split')) el.querySelector('button').addEventListener('click', relabel);
+  $('quality').onchange = () => relabel();
   relabel();
   for (const b of win.querySelectorAll('[data-step]')) {
     let wait, repeat;

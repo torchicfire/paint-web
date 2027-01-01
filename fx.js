@@ -266,7 +266,7 @@ export function createEffects({ editor, say, into }) {
   });
   box.addEventListener('pointerup', e => {
     const t = tap; tap = null;
-    if (t && t.id === e.pointerId && e.timeStamp - t.time < 450 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 15) close(false);
+    if (t && document.getElementById('tapCancel').checked && t.id === e.pointerId && e.timeStamp - t.time < 450 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 15) close(false);
   });
   box.addEventListener('pointercancel', () => tap = null);
   box.addEventListener('touchend', e => { if (e.target === box) e.preventDefault(); }, { passive: false }); // no click-through

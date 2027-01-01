@@ -49,6 +49,15 @@ function frame() {
   screen.fillStyle = screen.createPattern(checks, 'repeat'); screen.fillRect(left, top, w, h);
   screen.setTransform(1, 0, 0, 1, 0, 0);
   screen.drawImage(comp, 0, 0);
-  screen.setTransform(d * s, 0, 0, d * s, d * x, d * y); screen.globalAlpha = alpha(live); paint(screen, live);
+  screen.setTransform(d * s, 0, 0, d * s, d * x, d * y); screen.imageSmoothingEnabled = false;
+  const mark = holder.nextElementSibling;
+  if (mark.style.visibility !== 'hidden') paint(screen, mark);
+  const box = document.getElementById('float');
+  if (!box.hidden && !box.classList.contains('bare')) {
+    const [L, T, Wd, Hd] = ['left', 'top', 'width', 'height'].map(p => parseFloat(box.style[p]));
+    screen.save(); screen.translate(L + Wd / 2, T + Hd / 2); screen.rotate(parseFloat(box.style.transform.slice(7)) || 0);
+    screen.drawImage(box.querySelector('canvas'), -Wd / 2, -Hd / 2, Wd, Hd); screen.restore();
+  }
+  screen.globalAlpha = alpha(live); paint(screen, live);
 }
 requestAnimationFrame(frame);

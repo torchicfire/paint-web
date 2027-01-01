@@ -96,7 +96,7 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint, pan
       line.way = [Math.round(Math.cos(a)), Math.round(Math.sin(a))];
     }
     const [ux, uy] = line.way, size = ux * ux + uy * uy;
-    if (Math.abs(dx * uy - dy * ux) / Math.sqrt(size) > Math.max(1, 6 / geometry().z)) { line = { from: line.last, last: raw, way: null }; return raw; }
+    if (Math.abs(dx * uy - dy * ux) / Math.sqrt(size) > Math.max(2, 14 / geometry().z)) { line = { from: line.last, last: raw, way: null }; return raw; }
     const k = Math.round((dx * ux + dy * uy) / size);
     return line.last = [line.from[0] + ux * k, line.from[1] + uy * k];
   };

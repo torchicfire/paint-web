@@ -164,6 +164,14 @@ export function createEditor(holder, hit, changed) {
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   };
   let paint = null, writing = null;
+  function harden(x, y, w, h) {
+    x = Math.max(0, Math.floor(x)); y = Math.max(0, Math.floor(y));
+    w = Math.min(width - x, Math.ceil(w) + 1); h = Math.min(height - y, Math.ceil(h) + 1);
+    if (w <= 0 || h <= 0) return;
+    const image = pen.getImageData(x, y, w, h), d = image.data;
+    for (let i = 3; i < d.length; i += 4) d[i] = d[i] < 128 ? 0 : 255;
+    pen.putImageData(image, x, y);
+  }
   const api = {
     // Live preview of text, then textDone() puts it on the layer.
     text(t) {
@@ -186,6 +194,7 @@ export function createEditor(holder, hit, changed) {
     sketch(draw, box, alpha, name) {
       pen.clearRect(0, 0, width, height); stroke.style.opacity = alpha;
       clipped(pen, draw);
+      if (api.hard) harden(box.x, box.y, box.w, box.h);
       writing = { x: box.x, y: box.y, wide: box.w, high: box.h, size: 2, alpha, name };
     },
     textDone(keep) {
@@ -248,8 +257,8 @@ export function createEditor(holder, hit, changed) {
       const m = new DOMMatrix().translate(x, y).rotate(a * 180 / Math.PI).scale(w / f.box.w, h / f.box.h).translate(-f.box.x - f.box.w / 2, -f.box.y - f.box.h / 2);
       const now = moved(f.shape, m); now.float = { ...f, x, y, w, h, a }; sel = now;
       pixels(f.layer, 0, 0, width, height, ctx => {
-        copyTo(ctx, f.under); ctx.translate(x, y); ctx.rotate(a);
-        ctx.drawImage(f.image, -w / 2, -h / 2, w, h); ctx.setTransform(1, 0, 0, 1, 0, 0);
+        copyTo(ctx, f.under); ctx.imageSmoothingEnabled = document.getElementById('quality').value !== 'nearest'; ctx.translate(x, y); ctx.rotate(a);
+        ctx.drawImage(f.image, -w / 2, -h / 2, w, h); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true;
       });
       now.float.stamp = tie(was, now); api.tint(true); outline(sel);
     },
@@ -311,6 +320,7 @@ export function createEditor(holder, hit, changed) {
         pen.clearRect(0, 0, width, height); box = null;
         if (Math.hypot(p.x - origin.x, p.y - origin.y) > 2) {
           clipped(pen, ctx => figure(ctx, tool, origin, p, color, size, opt));
+          if (api.hard && tool === 'shapes') harden(Math.min(origin.x, p.x) - size, Math.min(origin.y, p.y) - size, Math.abs(p.x - origin.x) + size * 2, Math.abs(p.y - origin.y) + size * 2);
           box = tool === 'gradient' ? [0, 0, width, height]
             : [Math.min(origin.x, p.x) - size, Math.min(origin.y, p.y) - size, Math.max(origin.x, p.x) + size, Math.max(origin.y, p.y) + size];
         }
@@ -322,6 +332,7 @@ export function createEditor(holder, hit, changed) {
           ctx.strokeStyle = tool === 'eraser' ? '#000' : paint || color; ctx.lineCap = 'round'; ctx.lineWidth = wide;
           ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(p.x + 0.01, p.y); ctx.stroke();
         });
+        if (api.hard && tool === 'brush') harden(Math.min(from.x, p.x) - pad, Math.min(from.y, p.y) - pad, Math.abs(p.x - from.x) + pad * 2, Math.abs(p.y - from.y) + pad * 2);
         box = box || [p.x, p.y, p.x, p.y];
         box = [Math.min(box[0], p.x - pad), Math.min(box[1], p.y - pad), Math.max(box[2], p.x + pad), Math.max(box[3], p.y + pad)];
       }

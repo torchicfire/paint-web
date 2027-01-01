@@ -151,7 +151,7 @@ $('setButton').onclick = () => {
   menu.style.top = at.bottom + 4 + 'px';
   menu.style.left = Math.max(8, Math.min(at.left, innerWidth - menu.offsetWidth - 8)) + 'px';
 };
-addEventListener('pointerdown', e => { if (!e.target.closest('#setWin,#setButton')) $('setWin').hidden = true; });
+addEventListener('pointerdown', e => { if (!e.target.closest('#setWin,#setButton') && $('pinSet').getAttribute('aria-pressed') !== 'true') $('setWin').hidden = true; });
 for (const b of document.querySelectorAll('.help')) b.onclick = () => {
   const info = b.parentElement.nextElementSibling; info.hidden = !info.hidden;
 };
@@ -171,7 +171,7 @@ $('histUndo').onclick = () => editor.undo();
 $('histRedo').onclick = () => editor.redo();
 $('restore').onclick = () => {
   if (!confirm('Restore all settings to their defaults?')) return;
-  for (const [id, value] of [['finger', true], ['keepZoom', true], ['movable', true], ['anywhere', false], ['snapCursor', false], ['straight', false], ['smoothDefault', false], ['dark', false]]) { $(id).checked = value; $(id).onchange?.(); }
+  for (const [id, value] of [['finger', true], ['keepZoom', true], ['movable', true], ['anywhere', false], ['snapCursor', false], ['straight', false], ['smoothDefault', false], ['tapCancel', true], ['dark', false]]) { $(id).checked = value; $(id).onchange?.(); }
   $('style').value = 'both'; $('style').onchange();
 };
 // iPad can leave the page nudged after the keyboard closes, so taps miss. Put it back,
@@ -188,6 +188,7 @@ visualViewport?.addEventListener('resize', () => {
 });
 // Small "i" buttons that explain the toolbar options.
 const HELP = {
+  antialias: 'Antialias: when turned on, it smooths edges for Brush, Line, Shapes and Fill. When off, edges are hard, which suits pixel art.',
   artButton: 'Push button, for exact drawing with Brush or Pencil. 1. Turn it on. 2. Swipe on the picture to move the small pencil. 3. Hold Push to paint under the pencil. To draw a line, keep holding Push and swipe with another finger. With a trackpad or mouse, the pencil follows the pointer. With a keyboard, holding the space bar works the same as holding Push. Tap the toolbar button again to turn it off.',
   helpClone: 'Clone Stamp copies one part of the picture onto another, for example to cover a mark. Tap once to set the spot to copy from, then paint somewhere else. Use Set source to choose a new spot.',
   helpRecolor: 'Recolor swaps one color for another and leaves the rest alone. Pick the new color as your main color, then start painting on the color you want to replace. Tolerance sets how close colors must be.',
@@ -217,6 +218,10 @@ optionBar.id = 'options'; document.querySelector('header').after(optionBar);
 optionBar.append($('shape').closest('.split'), $('outlineOnly').parentElement, $('all'), $('none'), $('after').closest('.split'), $('tolWrap'));
 const extras = createExtras(editor, colors, say, floating);
 optionBar.append($('extraOptions'));
+function syncAA() {
+  if (!aa || !(tool in aa)) return;
+  $('antialias').setAttribute('aria-pressed', aa[tool]); editor.smoothFill = aa.fill; editor.hard = !aa[tool];
+}
 const toolButtons = document.querySelectorAll('[data-tool]');
 function pickTool(next) {
   if (next !== tool && tool !== 'picker') previous = tool;
@@ -224,6 +229,7 @@ function pickTool(next) {
   if (next !== 'brush' && next !== 'pencil') aids?.off();
   if (next !== 'line') lines?.finish(true);
   tool = next;
+  syncAA();
   document.querySelectorAll('[data-for]').forEach(el => el.hidden = !el.dataset.for.split(' ').includes(tool));
   labels(); floating.sync();
   $('tolWrap').hidden = !['fill', 'select', 'picker', 'recolor'].includes(tool);
@@ -327,14 +333,15 @@ night.onclick = () => { $('dark').checked = !$('dark').checked; $('dark').onchan
 face();
 new ResizeObserver(() => document.querySelector('header').style.minHeight = icons.offsetHeight + 'px').observe(icons);
 createEffects({ editor, say, into: icons });
-// Smooth fill edges: the checkbox by the tool, and its starting value in Settings (saved on the device).
-const smoothing = on => { $('antialias').checked = editor.smoothFill = on; };
-$('antialias').onchange = () => smoothing($('antialias').checked);
+// Antialias (smooth edges). Fill starts from the Settings choice; brush, line and shapes start on.
 $('smoothDefault').checked = localStorage.getItem('paint-smooth') === 'yes';
-$('smoothDefault').onchange = () => { localStorage.setItem('paint-smooth', $('smoothDefault').checked ? 'yes' : 'no'); smoothing($('smoothDefault').checked); };
-smoothing($('smoothDefault').checked);
+var aa = { fill: $('smoothDefault').checked, brush: true, line: true, shapes: true };
+$('smoothDefault').onchange = () => { const on = $('smoothDefault').checked; localStorage.setItem('paint-smooth', on ? 'yes' : 'no'); aa.fill = on; syncAA(); };
+$('antialias').innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M3 20h5v-5h5v-5h5V5h3" stroke="#999"/><path d="M3 20C6 9 12 5 21 5" stroke="#2f7ed8" stroke-width="2.6"/></svg><span>Antialias</span>';
+$('antialias').onclick = () => { aa[tool] = !aa[tool]; syncAA(); $('size').dispatchEvent(new Event('input')); };
+syncAA();
 // Tool icons beside the settings that belong to one tool.
-for (const [id, names] of [['movable', ['select']], ['anywhere', ['select', 'move']], ['snapCursor', ['artButton']], ['gridSetting', ['gridButton']], ['straight', ['artButton']], ['smoothDefault', ['fill']]]) {
+for (const [id, names] of [['movable', ['select']], ['anywhere', ['select', 'move']], ['snapCursor', ['artButton']], ['gridSetting', ['gridButton']], ['straight', ['artButton']], ['smoothDefault', ['fill']], ['tapCancel', []]]) {
   const mark = `<span class="seticon">${names.map(n => svg(n).replaceAll('ic-push', 'ic-push3')).join('')}</span>`;
   if (id === 'gridSetting') $(id).parentElement.insertAdjacentHTML('afterbegin', mark);
   else $(id).insertAdjacentHTML('afterend', mark);
@@ -350,6 +357,9 @@ aids = createAids({ editor, main, stage, hit, say, pickTool, pan: (x, y) => view
   paint: p => editor.add(p, $('color').value, +size.value, tool, colors.alpha(), {}) });
 pickTool(tool);
 lines = createLines({ editor, stage, hit, say, colors });
+$('pinSet').onclick = () => $('pinSet').setAttribute('aria-pressed', $('pinSet').getAttribute('aria-pressed') !== 'true');
+$('tapCancel').checked = localStorage.getItem('paint-tapcancel') !== 'no';
+$('tapCancel').onchange = () => localStorage.setItem('paint-tapcancel', $('tapCancel').checked ? 'yes' : 'no');
 applyIcons(); labels();
 start(800, 600, null, 'drawing.png'); view.settle();
 // Bring back the picture from last time (also reads the older one-layer copy).
