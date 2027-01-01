@@ -251,7 +251,9 @@ export function createEditor(holder, hit, changed) {
       const layer = layers[active];
       if (last || held || !layer.visible) return null;
       const before = make('', layer.canvas).canvas;
-      return { layer, before, result: document.createElement('canvas'), source: before.getContext('2d').getImageData(0, 0, width, height) };
+      let mask = null;
+      if (sel) { const m = make('').ctx; clipped(m, c => c.fillRect(0, 0, width, height)); mask = m.getImageData(0, 0, width, height).data.filter((v, i) => i % 4 === 3); }
+      return { layer, before, mask, result: document.createElement('canvas'), source: before.getContext('2d').getImageData(0, 0, width, height) };
     },
     adjustShow(job, image) {
       job.result.width = width; job.result.height = height; job.result.getContext('2d').putImageData(image, 0, 0);

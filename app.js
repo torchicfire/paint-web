@@ -25,6 +25,7 @@ function allowed(target) {
   if (target === box) return true;
   // While typing a size: the other size box, plus, minus and the aspect ratio box still work.
   if (box.closest('#fx')) return !!target.closest('#fx input[type=range],#fx input[type=text],#fx .step');
+  if (target.closest('#fontList')) return true;
   // While typing a color value: sliders, -/+, the wheel and swatches still work.
   if (box.closest('#colorWin')) return !!target.closest('#colorWin input[type=range],#colorWin input[type=text],#colorWin .val button,#wheel,#swatches');
   return ['newW', 'newH'].includes(box.id) && (!!target.closest('#newW,#newH,[data-step]') || $('lock').parentElement.contains(target));
@@ -349,6 +350,24 @@ $('smoothDefault').onchange = () => { const on = $('smoothDefault').checked; loc
 $('antialias').innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M3 20h5v-5h5v-5h5V5h3" stroke="#999"/><path d="M3 20C6 9 12 5 21 5" stroke="#2f7ed8" stroke-width="2.6"/></svg><span>Antialias</span>';
 $('antialias').onclick = () => { aa[tool] = !aa[tool]; syncAA(); $('size').dispatchEvent(new Event('input')); };
 syncAA();
+// Font list of our own, so missing fonts can be shown light gray.
+const fontList = document.createElement('div'), fontArrow = $('font').parentElement;
+fontList.id = 'fontList'; fontList.hidden = true; document.body.append(fontList); $('font').tabIndex = -1;
+fontArrow.onclick = () => {
+  if (!fontList.hidden) return fontList.hidden = true;
+  fontList.replaceChildren(...[...$('font').options].map(o => {
+    const b = document.createElement('button');
+    b.textContent = o.text; b.style.fontFamily = o.value; b.disabled = o.disabled; b.setAttribute('aria-pressed', o.selected);
+    b.onmousedown = e => e.preventDefault();
+    b.onclick = () => { $('font').value = o.value; $('font').onchange(); fontList.hidden = true; };
+    return b;
+  }));
+  fontList.hidden = false;
+  const at = fontArrow.getBoundingClientRect();
+  fontList.style.left = Math.max(8, Math.min(at.left - 120, innerWidth - 256)) + 'px';
+  fontList.style.top = at.bottom + 4 + 'px';
+};
+addEventListener('pointerdown', e => { if (!fontList.contains(e.target) && !fontArrow.contains(e.target)) fontList.hidden = true; });
 // Tool icons beside the settings that belong to one tool.
 // Every setting shows the icon of what it belongs to, in one column so the rows line up.
 const line = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${d}</svg>`;

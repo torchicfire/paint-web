@@ -1,5 +1,6 @@
 import more from './fxmore.js';
 import { GRAPHS, ABOUT, applyLut } from './fxgraph.js';
+import { PLUGINS, PANELS } from './plugins.js';
 // Adjustments and effects, with a live preview. Each gets the layer's pixels and slider values.
 const each = change => (s, w, h, v) => {
   const o = new Uint8ClampedArray(s);
@@ -135,6 +136,12 @@ const headings = Object.fromEntries(sections.map(([heading, list]) => [Object.ke
 // A pale orange border marks icons still waiting for approval.
 const unapproved = new Set(['Auto-Level', 'Emboss', 'Edge Detect', 'Vignette', ...Object.keys(extra.icons)]);
 Object.assign(ICON, extra.icons);
+all.Plugins = PLUGINS;
+ABOUT['Align Object'] = 'Moves the drawing on a transparent layer to the center, an edge or a corner.';
+ABOUT['Replace Colors'] = 'Swaps one color for another. Tolerance decides how close a color must be.';
+ICON['Align Object'] = rect(2, 2, 20, 20, 'none', 'stroke="#888"') + rect(8, 8, 8, 8, '#2f7ed8') + path('M12 2v4M12 18v4M2 12h4M18 12h4', 'none', 'stroke="#888" stroke-width="2"');
+ICON['Replace Colors'] = rect(2, 2, 10, 10, '#e53935') + rect(12, 12, 10, 10, '#2f7ed8') + path('M14 5h5v5M5 14v5h5', 'none', 'stroke="#888" stroke-width="2"');
+unapproved.add('Align Object'); unapproved.add('Replace Colors');
 const SHADES = {
   Temperature: '#4a90ff,#fff,#ff9a2e',
   Tint: '#d44fd4,#fff,#3a9d4a',
@@ -143,6 +150,7 @@ const SHADES = {
   Lightness: '#000,#fff'
 };
 const BUTTONS = [
+  ['pluginsButton', 'Plugins', 'Plugins', path('M4 7h5a2.5 2.5 0 1 1 5 0h5v5a2.5 2.5 0 1 1 0 5v4H4z', '#4caf50')],
   ['adjustButton', 'Adjustments', 'Adjust', ring(12, 12, 9, '#fff') + path('M12 3a9 9 0 0 1 0 18z', '#555')],
   ['effectsButton', 'Effects', 'Effects', path('M9 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z', '#f5b921') + path('M18 13l1 3 3 1-3 1-1 3-1-3-3-1 3-1z', '#8e4fc4')]
 ];
@@ -152,19 +160,19 @@ export function createEffects({ editor, say, into }) {
   box.innerHTML = '<div class="fxcard"><h3></h3><small>Orange border = new icon, waiting for your OK</small><div class="fxgrid"></div><div class="fxfoot"><p class="note" hidden></p><p><button class="about" aria-label="What does this do?" aria-pressed="false">?</button><button>Cancel</button><button>Apply</button></p></div></div><div class="fxcard fxset" hidden><div class="fxhead"><h3></h3><span class="fxseg"></span></div><div class="fxbody"></div></div>';
   document.body.append(box);
   const title = box.querySelector('h3'), grid = box.querySelector('.fxgrid'), panel = box.querySelector('.fxset'), sliders = panel.querySelector('.fxbody'), seg = panel.querySelector('.fxseg'), [why, no, yes] = box.querySelectorAll('p button'), note = box.querySelector('.note');
-  let graph = null, view = 'graph';
+  let graph = null, view = 'graph', head = null;
   const explain = () => note.textContent = ABOUT[chosen] || 'Pick an icon first, then tap ? to read about it.';
   why.onclick = () => { note.hidden = !note.hidden; why.setAttribute('aria-pressed', !note.hidden); explain(); };
   let job = null, waiting = 0, chosen = '';
-  const find = () => all.Adjustments[chosen] || all.Effects[chosen];
+  const find = () => all.Adjustments[chosen] || all.Effects[chosen] || all.Plugins[chosen];
   let worker = null, busy = false, again = false, applying = false;
   const working = on => { busy = on; box.classList.toggle('busy', on); };
   const stop = () => { worker?.terminate(); worker = null; again = applying = false; working(false); yes.textContent = 'Apply'; };
-  const inputs = () => ({ width: job.source.width, height: job.source.height,
+  const inputs = () => ({ width: job.source.width, height: job.source.height, extra: head?.data(),
     values: [...sliders.querySelectorAll('input[type=range]')].map(i => +i.value),
     colors: [document.getElementById('color').value, document.getElementById('color2').value] });
   const show = out => editor.adjustShow(job, new ImageData(out, job.source.width, job.source.height));
-  const here = () => { if (graph) return show(applyLut(job.source.data, graph.params())); const { width, height, values, colors } = inputs(); show(find()[1](job.source.data, width, height, values, colors)); };
+  const here = () => { if (graph) return show(applyLut(job.source.data, graph.params())); const { width, height, values, colors, extra } = inputs(); show(find()[1](job.source.data, width, height, values, colors, extra)); };
   const run = () => {
     waiting = 0;
     if (!job || !find()) return;
@@ -218,7 +226,8 @@ export function createEffects({ editor, say, into }) {
     const tool = GRAPHS[chosen];
     graph = tool && view === 'graph' ? tool(soon, job.source.data) : null;
     box.classList.toggle('tool', !!graph);
-    const parts = graph ? [graph.el] : (find()?.[0] || []).map(row);
+    head = PANELS[chosen]?.(job, soon, () => inputs().values) || null;
+    const parts = graph ? [graph.el] : [...(head ? [head.el] : []), ...(find()?.[0] || []).map(row)];
     seg.replaceChildren(); seg.hidden = !tool;
     if (tool) {
       for (const [id, text] of [['graph', 'Graph'], ['sliders', 'Sliders']]) {

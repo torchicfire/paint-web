@@ -2,13 +2,22 @@
 export function createLines({ editor, stage, hit, say, colors }) {
   const $ = id => document.getElementById(id);
   let nodes = null, start = null;
+  let only = localStorage.getItem('paint-lineonly') === 'yes';
+  // b moved so that a to b is level, upright or 45 degrees.
+  const level = (a, b) => { const t = Math.round(Math.atan2(b.y - a.y, b.x - a.x) / (Math.PI / 4)) * Math.PI / 4, x = Math.cos(t), y = Math.sin(t), d = (b.x - a.x) * x + (b.y - a.y) * y; return { x: a.x + x * d, y: a.y + y * d }; };
+  const span = (a, b) => [0, 1, 2, 3].map(i => ({ x: a.x + (b.x - a.x) * i / 3, y: a.y + (b.y - a.y) * i / 3 }));
   const dots = [0, 1, 2, 3].map(i => {
     const d = document.createElement('i'); d.className = 'node'; d.hidden = true; stage.append(d);
     d.onpointerdown = e => {
       e.stopPropagation(); d.setPointerCapture(e.pointerId);
       d.onpointermove = m => {
         const r = stage.getBoundingClientRect(), k = hit.width / r.width;
-        nodes[i] = { x: (m.clientX - r.left) * k, y: (m.clientY - r.top) * k }; render();
+        const p = { x: (m.clientX - r.left) * k, y: (m.clientY - r.top) * k };
+        if (!only) nodes[i] = p;
+        else if (i === 0) nodes = span(level(nodes[3], p), nodes[3]);
+        else if (i === 3) nodes = span(nodes[0], level(nodes[0], p));
+        else { const dx = p.x - nodes[i].x, dy = p.y - nodes[i].y; nodes = nodes.map(n => ({ x: n.x + dx, y: n.y + dy })); }
+        render();
       };
       d.onpointerup = d.onpointercancel = () => d.onpointermove = null;
     };
@@ -45,6 +54,12 @@ export function createLines({ editor, stage, hit, say, colors }) {
   }
   for (const id of ['size', 'color', 'alpha', 'lineStyle', 'lineType']) for (const type of ['input', 'change']) $(id).addEventListener(type, render);
   addEventListener('keyup', e => { if (e.key === '[' || e.key === ']') render(); });
+  const button = $('lineOnly');
+  button.setAttribute('aria-pressed', only);
+  button.onclick = () => {
+    only = !only; localStorage.setItem('paint-lineonly', only ? 'yes' : 'no'); button.setAttribute('aria-pressed', only);
+    if (only && nodes) { nodes = span(nodes[0], level(nodes[0], nodes[3])); render(); }
+  };
   $('lineDone').onclick = () => finish(true);
   addEventListener('click', e => {
     if (!nodes) return;
@@ -56,7 +71,7 @@ export function createLines({ editor, stage, hit, say, colors }) {
     point(p) {
       if (!start) { finish(true); start = p; return; }
       if (Math.hypot(p.x - start.x, p.y - start.y) < 3) return;
-      nodes = [0, 1, 2, 3].map(i => ({ x: start.x + (p.x - start.x) * i / 3, y: start.y + (p.y - start.y) * i / 3 })); render();
+      nodes = span(start, only ? level(start, p) : p); render();
     },
     end() { if (start && nodes) say('Drag the nodes. Tap Done when finished.'); start = null; },
     cancel() { if (start) finish(false); start = null; },
