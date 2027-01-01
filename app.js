@@ -171,7 +171,7 @@ $('histUndo').onclick = () => editor.undo();
 $('histRedo').onclick = () => editor.redo();
 $('restore').onclick = () => {
   if (!confirm('Restore all settings to their defaults?')) return;
-  for (const [id, value] of [['finger', true], ['keepZoom', true], ['movable', true], ['anywhere', false], ['snapCursor', false], ['straight', false], ['smoothDefault', false], ['tapCancel', true], ['dark', false]]) { $(id).checked = value; $(id).onchange?.(); }
+  for (const [id, value] of [['finger', true], ['keepZoom', true], ['movable', true], ['anywhere', false], ['snapCursor', false], ['straight', false], ['smoothDefault', false], ['tapCancel', true], ['snapMove', true], ['straightOnly', false], ['dark', false]]) { $(id).checked = value; $(id).onchange?.(); }
   $('style').value = 'both'; $('style').onchange();
 };
 // iPad can leave the page nudged after the keyboard closes, so taps miss. Put it back,
@@ -357,7 +357,14 @@ aids = createAids({ editor, main, stage, hit, say, pickTool, pan: (x, y) => view
   paint: p => editor.add(p, $('color').value, +size.value, tool, colors.alpha(), {}) });
 pickTool(tool);
 lines = createLines({ editor, stage, hit, say, colors });
-$('pinSet').onclick = () => $('pinSet').setAttribute('aria-pressed', $('pinSet').getAttribute('aria-pressed') !== 'true');
+const pinLook = on => {
+  $('pinSet').setAttribute('aria-pressed', on);
+  $('pinSet').innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="#e0382f" stroke="#8f1d17" stroke-width="1.5"><path d="M8 3h8l-1 6 3 4H6l3-4z"/><path d="M12 13v9" fill="none"/></svg> Keep open: ' + (on ? 'On' : 'Off');
+};
+$('pinSet').onpointerdown = e => { e.stopPropagation(); pinLook($('pinSet').getAttribute('aria-pressed') !== 'true'); };
+pinLook(false);
+$('snapMove').checked = localStorage.getItem('paint-snapmove') !== 'no';
+$('snapMove').onchange = () => localStorage.setItem('paint-snapmove', $('snapMove').checked ? 'yes' : 'no');
 $('tapCancel').checked = localStorage.getItem('paint-tapcancel') !== 'no';
 $('tapCancel').onchange = () => localStorage.setItem('paint-tapcancel', $('tapCancel').checked ? 'yes' : 'no');
 applyIcons(); labels();

@@ -84,10 +84,10 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint, pan
   const press = $('press'); main.append(press);
   press.innerHTML = svg('artButton').replaceAll('ic-push', 'ic-push2') + '<b>Push</b>';
   // Straight-line help: holds a line level, upright or at 45°, and lets go as soon as you turn.
-  let straight = on('straight'), line = null, target = null;
+  let straight = on('straight'), only = on('only'), line = null, target = null;
   const aim = () => {
     const raw = [Math.floor(cx), Math.floor(cy)];
-    if (!straight || document.querySelector('[data-tool=pencil]')?.getAttribute('aria-pressed') !== 'true') return raw;
+    if (!(straight || only) || document.querySelector('[data-tool=pencil]')?.getAttribute('aria-pressed') !== 'true') return raw;
     line ||= { from: raw, last: raw, way: null };
     const dx = raw[0] - line.from[0], dy = raw[1] - line.from[1];
     if (!line.way) {
@@ -96,7 +96,7 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint, pan
       line.way = [Math.round(Math.cos(a)), Math.round(Math.sin(a))];
     }
     const [ux, uy] = line.way, size = ux * ux + uy * uy;
-    if (Math.abs(dx * uy - dy * ux) / Math.sqrt(size) > Math.max(2, 14 / geometry().z)) { line = { from: line.last, last: raw, way: null }; return raw; }
+    if (!only && Math.abs(dx * uy - dy * ux) / Math.sqrt(size) > Math.max(1, 6 / geometry().z)) { line = { from: line.last, last: raw, way: null }; return raw; }
     const k = Math.round((dx * ux + dy * uy) / size);
     return line.last = [line.from[0] + ux * k, line.from[1] + uy * k];
   };
@@ -138,6 +138,8 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint, pan
   addEventListener('blur', () => { space = false; stop(); });
   $('straight').checked = straight;
   $('straight').onchange = () => { straight = $('straight').checked; localStorage.setItem('paint-straight', straight ? 'yes' : 'no'); };
+  $('straightOnly').checked = only;
+  $('straightOnly').onchange = () => { only = $('straightOnly').checked; localStorage.setItem('paint-only', only ? 'yes' : 'no'); };
   $('snapCursor').checked = snap;
   $('snapCursor').onchange = () => { snap = $('snapCursor').checked; localStorage.setItem('paint-snap', snap ? 'yes' : 'no'); update(); };
   press.oncontextmenu = e => e.preventDefault();

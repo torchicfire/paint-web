@@ -37,7 +37,7 @@ export function createFloating(editor, stage, hit, enabled, anywhere) {
         const ox = hx * (w - from.w) / 2, oy = hy * (h - from.h) / 2;
         Object.assign(item, { w, h, x: from.x + ox * c - oy * s, y: from.y + ox * s + oy * c });
       } else { item.x = from.x + dx; item.y = from.y + dy; }
-      if (!item.a) { // keep to whole pixels so moved pictures stay crisp
+      if (!item.a && document.getElementById('snapMove').checked) { // keep to whole pixels so moved pictures stay crisp
         item.w = Math.round(item.w); item.h = Math.round(item.h);
         item.x = Math.round(item.x - item.w / 2) + item.w / 2; item.y = Math.round(item.y - item.h / 2) + item.h / 2;
       }
