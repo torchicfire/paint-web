@@ -155,7 +155,7 @@ addEventListener('pointerdown', e => { if (!e.target.closest('#setWin,#setButton
 for (const b of document.querySelectorAll('.help')) b.onclick = () => {
   const info = b.parentElement.nextElementSibling; info.hidden = !info.hidden;
 };
-$('anywhere').checked = localStorage.getItem('paint-anywhere') === 'yes';
+$('anywhere').checked = localStorage.getItem('paint-anywhere') !== 'no';
 $('anywhere').onchange = () => { localStorage.setItem('paint-anywhere', $('anywhere').checked ? 'yes' : 'no'); editor.setTapDeselect($('anywhere').checked); };
 editor.setTapDeselect($('anywhere').checked);
 const theme = () => document.documentElement.classList.toggle('dark', $('dark').checked);
@@ -171,7 +171,7 @@ $('histUndo').onclick = () => editor.undo();
 $('histRedo').onclick = () => editor.redo();
 $('restore').onclick = () => {
   if (!confirm('Restore all settings to their defaults?')) return;
-  for (const [id, value] of [['finger', true], ['keepZoom', true], ['movable', true], ['anywhere', false], ['snapCursor', false], ['straight', false], ['smoothDefault', false], ['tapCancel', true], ['snapMove', true], ['straightOnly', false], ['dark', false]]) { $(id).checked = value; $(id).onchange?.(); }
+  for (const [id, value] of [['finger', true], ['keepZoom', true], ['movable', true], ['anywhere', true], ['snapCursor', false], ['straight', false], ['smoothDefault', false], ['tapCancel', true], ['snapMove', true], ['straightOnly', false], ['dark', false]]) { $(id).checked = value; $(id).onchange?.(); }
   $('style').value = 'both'; $('style').onchange();
 };
 // iPad can leave the page nudged after the keyboard closes, so taps miss. Put it back,
@@ -205,6 +205,7 @@ for (const [id, text] of Object.entries(HELP)) {
     tip.textContent = text; tip.hidden = same;
     tip.style.top = at.bottom + 6 + 'px';
     tip.style.left = Math.max(8, Math.min(at.left - 130, innerWidth - 288)) + 'px';
+    if (!same && at.bottom + 6 + tip.offsetHeight > innerHeight - 8) tip.style.top = Math.max(8, at.top - 6 - tip.offsetHeight) + 'px';
   };
   $(id).parentElement.append(b);
 }
@@ -247,7 +248,8 @@ toolButtons.forEach(b => b.onclick = () => {
   if (next === 'move') { $('outlineOnly').checked = !$('outlineOnly').checked; return say($('outlineOnly').checked ? 'Outline only' : 'Move pixels'); }
   const list = CYCLE[next] && $(CYCLE[next]);
   if (!list) return;
-  list.selectedIndex = (list.selectedIndex + 1) % list.length; list.onchange();
+  do list.selectedIndex = (list.selectedIndex + 1) % list.length; while (list.options[list.selectedIndex].disabled);
+  list.onchange();
   say(list.selectedOptions[0].text);
 });
 // Pan tool: drag with one finger, the Pencil or the mouse.
@@ -275,7 +277,8 @@ function labels() {
 }
 for (const el of document.querySelectorAll('.split')) el.querySelector('button').onclick = () => {
   const list = el.querySelector('select');
-  list.selectedIndex = (list.selectedIndex + 1) % list.length; list.onchange();
+  do list.selectedIndex = (list.selectedIndex + 1) % list.length; while (list.options[list.selectedIndex].disabled);
+  list.onchange();
 };
 $('after').value = localStorage.getItem('paint-after-click') || 'stay';
 if (!$('after').value) $('after').value = 'stay';
@@ -316,7 +319,8 @@ addEventListener('visibilitychange', () => { if (document.hidden && timer) keep(
 // Fonts this device does not have are grayed out rather than silently swapped.
 const probe = document.createElement('canvas').getContext('2d');
 const wide = family => { probe.font = `72px ${family}`; return probe.measureText('mmmwwwlli1230').width; };
-for (const o of $('font').options) if (!['monospace', 'serif'].some(base => wide(`'${o.text}', ${base}`) !== wide(base))) { o.disabled = true; o.text += ' (not on this device)'; }
+let explained = false;
+for (const o of $('font').options) if (!['monospace', 'serif'].some(base => wide(`'${o.text}', ${base}`) !== wide(base))) { o.disabled = true; if (!explained) o.text += ' (not on this device)'; explained = true; }
 for (const id of ['form', 'paintStyle', 'grad', 'font', 'lineType', 'lineStyle']) { const list = $(id); list.onchange = () => { labels(); list.dispatchEvent(new Event('input')); }; }
 // Window buttons sit together at the top right, with Settings always last.
 const icons = document.createElement('div'); icons.id = 'winIcons';

@@ -125,8 +125,8 @@ input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;b
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;margin-top:-11px;border-radius:16px;background:#4a9eff;border:2px solid #fff}
 /* Settings: green outline = default, red and "changed" = altered. */
 #setWin input[type=checkbox]{outline:3px solid #3fbf5f;outline-offset:2px;border-radius:4px;flex:none}
-#setWin #movable:not(:checked),#setWin #anywhere:checked{outline-color:#ff5252}
-#setWin label:has(#movable:not(:checked))::after,#setWin label:has(#anywhere:checked)::after{content:'changed';color:#ff8a8a;font-size:12px}
+#setWin #movable:not(:checked),#setWin #anywhere:not(:checked){outline-color:#ff5252}
+#setWin label:has(#movable:not(:checked))::after,#setWin label:has(#anywhere:not(:checked))::after{content:'changed';color:#ff8a8a;font-size:12px}
 #setWin label{gap:10px}
 .win.lift{z-index:9;opacity:.85;outline:2px solid #4a9eff}
 #restore{margin-top:8px}
@@ -428,6 +428,14 @@ html.dark #setButton,html.dark #darkButton{background:#332e52;border-color:#9d8f
 #setWin h4{margin:12px 0 4px;font-size:13px;opacity:.65;text-transform:uppercase}
 /* Easier reading for every explanation. */
 #tip,#setWin p,#fx .note{font-size:15px;line-height:1.5;white-space:pre-line}
+/* Push info stays right beside Push; Straight only follows it. */
+#onlyButton{order:1}
+/* Resize quality: label on its own line, so the button never jumps between lines. */
+div:has(>#qualityHelp){flex-wrap:wrap}
+div:has(>#qualityHelp)>span:first-child{flex:0 0 100%}
+div:has(>#qualityHelp)>.split{display:flex;flex:1;min-width:0}
+div:has(>#qualityHelp)>.split>button:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden}
+#font option:disabled{color:#bbb}
 </style></head><body>
 <header>
 <div class="group"><button id="new">New</button><button id="open">Open</button><button id="save">Save</button>
@@ -462,14 +470,14 @@ html.dark #setButton,html.dark #darkButton{background:#332e52;border-color:#9d8f
 <div id="setWin" hidden><div class="set"><button id="pinSet" aria-pressed="false">📌 Keep open</button></div><h4>Drawing</h4><div class="set"><label><input id="finger" type="checkbox" checked> Draw with your finger</label><button class="help" aria-label="More information">?</button></div><p hidden>On: finger and Pencil both draw.
 Off: only the Pencil or trackpad draws. Use this if your hand leaves marks.</p><div class="set"><label><input id="smoothDefault" type="checkbox"> Smooth edges for Paint Bucket</label><button class="help" aria-label="More information">?</button></div><p hidden>On: the Paint Bucket starts with Antialias (soft edges) on.</p><h4>Push button</h4><div class="set"><label><input id="snapCursor" type="checkbox"> Pencil jumps pixel by pixel</label><button class="help" aria-label="More information">?</button></div><p hidden>On: the Push pencil hops from one pixel to the next.
 Off: it glides smoothly.</p><div class="set"><label><input id="straight" type="checkbox"> Help me draw straight lines</label><button class="help" aria-label="More information">?</button></div><p hidden>Keeps your line flat, upright or diagonal.
-Turn sharply and it lets you go the new way.</p><div class="set"><label><input id="straightOnly" type="checkbox"> Only draw straight lines</label><button class="help" aria-label="More information">?</button></div><p hidden>Every time you hold Push, the line stays in the first direction you move.</p><h4>Selecting</h4><div class="set"><label><input id="movable" type="checkbox"> Move and resize with Select</label><button class="help" aria-label="More information">?</button></div><p hidden>On: a selection gets handles. Drag inside to move it.
-Off: use the Move tool instead.</p><div class="set"><label><input id="anywhere" type="checkbox"> Tap the picture to deselect</label><button class="help" aria-label="More information">?</button></div><p hidden>On: tapping outside your selection removes it.
-Off: only tapping the gray area removes it.</p><div class="set"><label><input id="snapMove" type="checkbox" checked> Keep moved selections sharp</label><button class="help" aria-label="More information">?</button></div><p hidden>On: moved selections line up with the pixels, so they do not blur.</p><h4>View</h4><div class="set"><label><input id="keepZoom" type="checkbox"> Remember my zoom</label><button class="help" aria-label="More information">?</button></div><p hidden>On: your zoom stays after rotating or reopening.
+Turn sharply and it lets you go the new way.</p><div class="set"><label><input id="straightOnly" type="checkbox"> Only draw straight lines</label><button class="help" aria-label="More information">?</button></div><p hidden>Every time you hold Push, the line stays in the first direction you move.</p><h4>Selecting</h4><div class="set"><label><input id="movable" type="checkbox"> Show handles right after selecting</label><button class="help" aria-label="More information">?</button></div><p hidden>On: as soon as you finish a selection, handles appear so you can move, resize or rotate it.
+Off: keep making new selections until it is right, then use the Move tool.</p><div class="set"><label><input id="anywhere" type="checkbox"> Tap the canvas to deselect</label><button class="help" aria-label="More information">?</button></div><p hidden>On: tapping outside your selection removes it, even on the canvas.
+Off: only tapping the gray area around the canvas removes it.</p><div class="set"><label><input id="snapMove" type="checkbox" checked> Keep moved selections sharp</label><button class="help" aria-label="More information">?</button></div><p hidden>On: moved selections line up with the pixels, so they do not blur.</p><h4>View</h4><div class="set"><label><input id="keepZoom" type="checkbox"> Remember my zoom</label><button class="help" aria-label="More information">?</button></div><p hidden>On: your zoom stays after rotating or reopening.
 Off: the whole picture is fitted again.</p><div class="set"><label>Grid size <select id="gridSetting"><option value="1">1 × 1</option><option value="5">5 × 5</option><option value="10">10 × 10</option><option value="20">20 × 20</option><option value="50">50 × 50</option></select></label></div><div class="set"><label><input id="dark" type="checkbox"> Dark mode</label><button class="help" aria-label="More information">?</button></div><p hidden>Dark colors instead of light ones.</p><h4>Adjustments and effects</h4><div class="set"><label><input id="tapCancel" type="checkbox" checked> Tap outside to cancel</label><button class="help" aria-label="More information">?</button></div><p hidden>On: one quick tap outside the box cancels.
 Off: use the Cancel button.</p><h4>Toolbar</h4><div class="set"><span>Button style</span><span class="split" data-title=""><button></button><span class="arrow">▾<select id="style"><option value="icons">Icons only</option><option value="both">Icons and labels</option><option value="text">Text only</option></select></span></span></div><button id="restore">Restore defaults</button></div>
 <button id="press" hidden aria-label="Push to draw"></button>
 <div id="quick"><div><button id="quickUndo" aria-label="Undo"></button><button id="quickRedo" aria-label="Redo"></button></div></div>
-<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="foot"><span id="status">Ready</span> · paint-web v54 · <span id="offline">Preparing offline copy…</span></span></footer>
+<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="foot"><span id="status">Ready</span> · paint-web v55 · <span id="offline">Preparing offline copy…</span></span></footer>
 <script type="module" src="app.js"></script>
 <script type="module" src="sharp.js"></script>
 <script type="module" src="sliders.js"></script><script type="module" src="overlay.js"></script></body></html>
