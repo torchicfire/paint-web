@@ -148,7 +148,7 @@ const BUTTONS = [
 ];
 export function createEffects({ editor, say, into }) {
   const box = document.createElement('dialog');
-  box.id = 'fx';
+  box.id = 'fx'; box.tabIndex = -1;
   box.innerHTML = '<div class="fxcard"><h3></h3><small>Orange border = new icon, waiting for your OK</small><div class="fxgrid"></div><div class="fxfoot"><p class="note" hidden></p><p><button class="about" aria-label="What does this do?" aria-pressed="false">?</button><button>Cancel</button><button>Apply</button></p></div></div><div class="fxcard fxset" hidden><div class="fxhead"><h3></h3><span class="fxseg"></span></div><div class="fxbody"></div></div>';
   document.body.append(box);
   const title = box.querySelector('h3'), grid = box.querySelector('.fxgrid'), panel = box.querySelector('.fxset'), sliders = panel.querySelector('.fxbody'), seg = panel.querySelector('.fxseg'), [why, no, yes] = box.querySelectorAll('p button'), note = box.querySelector('.note');
@@ -248,16 +248,20 @@ export function createEffects({ editor, say, into }) {
       title.textContent = group;
       grid.replaceChildren(...Object.keys(all[group]).flatMap(name => {
         const b = document.createElement('button');
-        b.dataset.fx = name; b.classList.toggle('new', unapproved.has(name)); b.innerHTML = svg(ICON[name]) + `<span>${name}</span>`;
+        b.dataset.fx = name; b.classList.toggle('new', unapproved.has(name)); b.classList.toggle('long', /\S{10}/.test(name)); b.innerHTML = svg(ICON[name]) + `<span>${name}</span>`;
         b.onclick = () => choose(name);
         if (group !== 'Effects' || !headings[name]) return [b];
         const h = document.createElement('h4'); h.textContent = headings[name];
         return [h, b];
       }));
-      choose(''); box.showModal();
+      choose(''); box.showModal(); box.focus(); // no ring on the first icon
     };
   }
-  no.onclick = () => close(false); yes.onclick = apply;
+  no.onclick = () => close(false);
+  // A tap that starts and ends outside the boxes cancels.
+  let outside = false;
+  box.addEventListener('pointerdown', e => outside = e.target === box);
+  box.addEventListener('click', e => { if (outside && e.target === box) close(false); }); yes.onclick = apply;
   box.addEventListener('cancel', e => { e.preventDefault(); close(false); });
   // Shortcuts such as undo wait until the box is closed.
   addEventListener('keydown', e => { if (box.open && e.key !== 'Escape') e.stopImmediatePropagation(); }, true);

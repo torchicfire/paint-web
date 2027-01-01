@@ -16,7 +16,7 @@ function table(p) {
 function surface(height, label, down, move) {
   const c = make('canvas', { width: 256, height, className: 'fxcanvas' });
   c.setAttribute('aria-label', label);
-  const at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * 256 / r.width, (e.clientY - r.top) * height / r.height]; };
+  const at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * height / r.height]; };
   c.onpointerdown = e => { c.setPointerCapture(e.pointerId); down(...at(e)); };
   c.onpointermove = e => { if (c.hasPointerCapture(e.pointerId)) move(...at(e)); };
   c.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
@@ -94,59 +94,95 @@ function curves(changed) {
     }
   };
 }
+// Like Paint.NET: upright histograms (255 at the top), a white-to-black slider, then number boxes.
 function levels(changed, source) {
   const fresh = () => ({ lo: 0, hi: 255, gamma: 1, from: 0, to: 255 }), set = { r: fresh(), g: fresh(), b: fresh() };
   const on = { r: true, g: true, b: true }, count = CH.map(() => new Array(256).fill(0));
   for (let i = 0; i < source.length; i += 4) if (source[i + 3]) for (let c = 0; c < 3; c++) count[c][source[i + c]]++;
+  const mean = count.map(d => { let n = 0, sum = 0; d.forEach((v, x) => { n += v; sum += v * x; }); return n ? Math.round(sum / n) : 128; });
   const table = s => Array.from({ length: 256 }, (_, x) => Math.round(s.from + (s.to - s.from) * clamp((x - s.lo) / (s.hi - s.lo), 0, 1) ** (1 / s.gamma)));
   const active = () => CH.filter(ch => on[ch]), first = () => set[active()[0] || 'r'];
-  const mid = s => s.lo + (s.hi - s.lo) * 0.5 ** s.gamma;
-  const el = make('div'), inText = make('small'), outText = make('small');
+  const place = (s, k) => k === 'gamma' ? s.from + (s.to - s.from) * 0.5 ** (1 / s.gamma) : s[k];
+  const el = make('div'), fields = [];
   let held = null;
-  const change = (key, x) => {
+  const change = (key, value) => {
     for (const ch of active()) {
-      const s = set[ch], v = clamp(Math.round(x));
+      const s = set[ch], v = clamp(Math.round(value));
       if (key === 'lo') s.lo = Math.min(v, s.hi - 2);
       else if (key === 'hi') s.hi = Math.max(v, s.lo + 2);
-      else if (key === 'gamma') s.gamma = +clamp(Math.log(clamp((x - s.lo) / (s.hi - s.lo), 0.001, 0.93)) / Math.log(0.5), 0.1, 10).toFixed(2);
+      else if (key === 'gamma') s.gamma = +clamp(value, 0.1, 10).toFixed(2);
       else s[key] = v;
     }
     draw(); changed();
   };
-  const panel = (label, keys, place) => surface(112, label, x => {
-    const s = first();
-    held = keys.reduce((best, k) => Math.abs(place(s, k) - x) < Math.abs(place(s, best) - x) ? k : best);
-    change(held, x);
-  }, x => change(held, x));
-  const place = (s, k) => k === 'gamma' ? mid(s) : s[k];
-  const input = panel('Input histogram', ['lo', 'gamma', 'hi'], place), output = panel('Output histogram', ['from', 'to'], place);
+  const drag = y => {
+    const v = 263 - y, s = first();
+    change(held, held === 'gamma' ? Math.log(0.5) / Math.log(clamp((v - s.from) / (s.to - s.from || 1), 0.001, 0.999)) : v);
+  };
+  const panel = (label, keys) => {
+    const canvas = surface(272, label, (x, y) => {
+      const s = first();
+      held = keys.reduce((best, k) => Math.abs(place(s, k) - (263 - y)) < Math.abs(place(s, best) - (263 - y)) ? k : best);
+      drag(y);
+    }, (x, y) => drag(y));
+    canvas.width = 150;
+    return canvas;
+  };
+  const field = (key, label) => {
+    const row = make('div', { className: 'fxnum' }), swatch = make('i'), text = make('input', { type: 'text', inputMode: 'decimal' });
+    const step = (sign, name) => {
+      const b = make('button', { className: 'step', textContent: sign > 0 ? '+' : '−' });
+      b.setAttribute('aria-label', `${name} ${label}`);
+      b.onmousedown = e => e.preventDefault();
+      b.onclick = () => change(key, first()[key] + sign * (key === 'gamma' ? 0.05 : 1));
+      return b;
+    };
+    text.setAttribute('aria-label', label);
+    text.onchange = () => { if (text.value.trim() !== '' && Number.isFinite(+text.value)) change(key, +text.value); else draw(); };
+    row.append(swatch, step(-1, 'Decrease'), text, step(1, 'Increase'));
+    fields.push({ key, swatch, text });
+    return row;
+  };
+  const input = panel('Input histogram', ['hi', 'lo']), output = panel('Output histogram', ['to', 'gamma', 'from']);
   function paint(canvas, data, keys) {
     const c = canvas.getContext('2d'), s = first();
-    c.clearRect(0, 0, 256, 112); c.fillStyle = '#fff'; c.fillRect(0, 0, 256, 90);
+    c.clearRect(0, 0, 150, 272); c.fillStyle = '#fff'; c.fillRect(0, 8, 112, 256);
     const peak = Math.max(1, ...data.flatMap(d => [...d].sort((a, b) => b - a)[3]));
     c.globalCompositeOperation = 'multiply';
-    CH.forEach((ch, n) => { if (!on[ch]) return; c.fillStyle = COLOR[ch] + '99'; data[n].forEach((v, x) => c.fillRect(x, 90, 1, -Math.min(90, v / peak * 90))); });
+    CH.forEach((ch, n) => { if (!on[ch]) return; c.fillStyle = COLOR[ch] + '99'; data[n].forEach((v, x) => c.fillRect(0, 263 - x, Math.min(112, v / peak * 112), 1)); });
     c.globalCompositeOperation = 'source-over';
+    const fade = c.createLinearGradient(0, 8, 0, 264);
+    fade.addColorStop(0, '#fff'); fade.addColorStop(1, '#000');
+    c.fillStyle = fade; c.fillRect(116, 8, 16, 256);
     for (const k of keys) {
-      const x = clamp(place(s, k), 5, 250);
-      c.fillStyle = k === 'lo' || k === 'from' ? '#000' : k === 'gamma' ? '#888' : '#fff'; c.strokeStyle = '#777';
-      c.beginPath(); c.moveTo(x, 92); c.lineTo(x + 8, 110); c.lineTo(x - 8, 110); c.closePath(); c.fill(); c.stroke();
+      const y = 263 - place(s, k);
+      c.fillStyle = '#2f7ed8'; c.strokeStyle = '#fff'; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(132, y); c.lineTo(149, y - 8); c.lineTo(149, y + 8); c.closePath(); c.fill(); c.stroke();
     }
   }
   function draw() {
-    const out = count.map((d, n) => { const t = table(set[CH[n]]), o = new Array(256).fill(0); d.forEach((v, x) => o[t[x]] += v); return o; });
-    paint(input, count, ['lo', 'gamma', 'hi']); paint(output, out, ['from', 'to']);
-    const s = first();
-    inText.textContent = `Black ${s.lo} · gamma ${s.gamma.toFixed(2)} · white ${s.hi}`;
-    outText.textContent = `Black ${s.from} · white ${s.to}`;
+    const tables = CH.map(ch => table(set[ch]));
+    const out = count.map((d, n) => { const o = new Array(256).fill(0); d.forEach((v, x) => o[tables[n][x]] += v); return o; });
+    paint(input, count, ['hi', 'lo']); paint(output, out, ['to', 'gamma', 'from']);
+    for (const { key, swatch, text } of fields) {
+      text.value = key === 'gamma' ? first().gamma.toFixed(2) : first()[key];
+      swatch.style.background = `rgb(${CH.map((ch, n) => key === 'gamma' ? tables[n][mean[n]] : set[ch][key])})`;
+    }
   }
+  const section = (title, canvas, ...rows) => {
+    const line = make('div', { className: 'fxlv' }), column = make('div', { className: 'fxnums' });
+    column.append(...rows); line.append(canvas, column);
+    return [make('h4', { textContent: title }), line];
+  };
   const bar = make('div', { className: 'fxrgb' }), auto = make('button', { textContent: 'Auto' }), reset = make('button', { textContent: 'Reset' });
   auto.onclick = () => {
     for (const ch of active()) { const d = count[CH.indexOf(ch)], lo = d.findIndex(v => v), hi = d.findLastIndex(v => v); if (hi - lo > 1) Object.assign(set[ch], { lo, hi }); }
     draw(); changed();
   };
   reset.onclick = () => { for (const ch of CH) Object.assign(set[ch], fresh()); draw(); changed(); };
-  bar.append(auto, reset); el.append(channels(on, draw), make('h4', { textContent: 'Input histogram' }), inText, input, make('h4', { textContent: 'Output histogram' }), outText, output, bar);
+  bar.append(auto, reset);
+  el.append(channels(on, draw), ...section('Input histogram', input, field('hi', 'input white'), field('lo', 'input black')),
+    ...section('Output histogram', output, field('to', 'output white'), field('gamma', 'gamma'), field('from', 'output black')), bar);
   draw();
   return {
     el,
