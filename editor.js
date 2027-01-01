@@ -1,5 +1,33 @@
 import { figure } from './figures.js';
 // Layers, drawing and undo only. No file access and no input events in here.
+// Bicubic (Catmull-Rom) resize: one direction, then the other.
+function bicubic(image, w, h) {
+  const copy = document.createElement('canvas'); copy.width = image.width; copy.height = image.height;
+  const ctx = copy.getContext('2d'); ctx.drawImage(image, 0, 0);
+  let data = Float32Array.from(ctx.getImageData(0, 0, image.width, image.height).data);
+  for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c++) data[i + c] *= data[i + 3] / 255;
+  const pass = (src, from, rows, to) => { // resizes the width and turns the picture on its side
+    const out = new Float32Array(to * rows * 4), scale = from / to, spread = Math.max(1, scale);
+    for (let x = 0; x < to; x++) {
+      const mid = (x + 0.5) * scale - 0.5, taps = [];
+      let total = 0;
+      for (let n = Math.ceil(mid - 2 * spread); n <= mid + 2 * spread; n++) {
+        const t = Math.abs(n - mid) / spread, k = t < 1 ? 1.5 * t ** 3 - 2.5 * t * t + 1 : t < 2 ? -0.5 * t ** 3 + 2.5 * t * t - 4 * t + 2 : 0;
+        taps.push([Math.max(0, Math.min(from - 1, n)), k]); total += k;
+      }
+      for (let y = 0; y < rows; y++) for (const [n, k] of taps) for (let c = 0; c < 4; c++) out[(x * rows + y) * 4 + c] += src[(y * from + n) * 4 + c] * k / total;
+    }
+    return out;
+  };
+  data = pass(pass(data, image.width, image.height, w), image.height, w, h);
+  const result = new ImageData(w, h);
+  for (let i = 0; i < data.length; i += 4) {
+    const alpha = Math.max(0, Math.min(255, data[i + 3]));
+    for (let c = 0; c < 3; c++) result.data[i + c] = alpha ? data[i + c] * 255 / alpha : 0;
+    result.data[i + 3] = alpha;
+  }
+  return result;
+}
 export function createEditor(holder, hit, changed) {
   const LIMIT = 200e6; // bytes of undo memory
   const stroke = document.createElement('canvas'), pen = stroke.getContext('2d');
@@ -428,6 +456,7 @@ export function createEditor(holder, hit, changed) {
     },
     // stretch = resize the picture; otherwise change only the canvas around it.
     resize(w, h, stretch, quality) {
+      if (!last && stretch && quality === 'bicubic') return reshape(w, h, (ctx, old) => ctx.putImageData(bicubic(old, w, h), 0, 0));
       if (!last) reshape(w, h, (ctx, old) => { ctx.imageSmoothingEnabled = quality !== 'nearest'; stretch ? ctx.drawImage(old, 0, 0, w, h) : ctx.drawImage(old, 0, 0); ctx.imageSmoothingEnabled = true; });
     },
     get selected() { return !!sel; },

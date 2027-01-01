@@ -87,11 +87,11 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint, pan
   let straight = on('straight'), only = on('only'), line = null, target = null;
   const aim = () => {
     const raw = [Math.floor(cx), Math.floor(cy)];
-    if (!(straight || only) || document.querySelector('[data-tool=pencil]')?.getAttribute('aria-pressed') !== 'true') return raw;
+    if (!(straight || only) || !document.querySelector('[data-tool=pencil][aria-pressed=true],[data-tool=brush][aria-pressed=true]')) return raw;
     line ||= { from: raw, last: raw, way: null };
     const dx = raw[0] - line.from[0], dy = raw[1] - line.from[1];
     if (!line.way) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 3) return line.last = raw;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 3) return line.last = only ? line.from : raw; // no wobble before the direction is known
       const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * Math.PI / 4;
       line.way = [Math.round(Math.cos(a)), Math.round(Math.sin(a))];
     }

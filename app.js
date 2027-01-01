@@ -188,12 +188,13 @@ visualViewport?.addEventListener('resize', () => {
 });
 // Small "i" buttons that explain the toolbar options.
 const HELP = {
-  antialias: 'Antialias: when turned on, it smooths edges for Brush, Line, Shapes and Fill. When off, edges are hard, which suits pixel art.',
-  artButton: 'Push button, for exact drawing with Brush or Pencil. 1. Turn it on. 2. Swipe on the picture to move the small pencil. 3. Hold Push to paint under the pencil. To draw a line, keep holding Push and swipe with another finger. With a trackpad or mouse, the pencil follows the pointer. With a keyboard, holding the space bar works the same as holding Push. Tap the toolbar button again to turn it off.',
-  helpClone: 'Clone Stamp copies one part of the picture onto another, for example to cover a mark. Tap once to set the spot to copy from, then paint somewhere else. Use Set source to choose a new spot.',
-  helpRecolor: 'Recolor swaps one color for another and leaves the rest alone. Pick the new color as your main color, then start painting on the color you want to replace. Tolerance sets how close colors must be.',
-  tolerance: 'Tolerance: how different a color can be and still be included by Fill or Magic Wand. Low means only very similar colors.',
-  outlineOnly: 'Outline only: move the selection border without moving the picture inside it.'
+  antialias: 'Smooths edges for Brush, Line, Shapes and Fill.\nOn: soft edges.\nOff: hard edges, best for pixel art.',
+  artButton: 'Draw one pixel exactly where you want.\n1. Tap this to turn Push on.\n2. Swipe to move the little pencil.\n3. Hold Push to paint.\nTo draw a line, hold Push and swipe with another finger.\nKeyboard: hold the space bar instead of Push.',
+  helpClone: 'Copies one part of the picture onto another.\n1. Tap the spot to copy.\n2. Paint where you want the copy.\nUse Set source to pick a new spot.',
+  helpRecolor: 'Changes one color into another.\n1. Pick the new color.\n2. Paint over the old color.\nTolerance sets how close a color must be.',
+  tolerance: 'How picky Fill and Magic Wand are.\nLow: only nearly the same color.\nHigh: similar colors too.',
+  outlineOnly: 'Moves only the selection border. The picture stays where it is.',
+  qualityHelp: 'How pixels are made when you resize.\nNearest Neighbor: sharp blocks. Best for pixel art.\nBilinear: smooth and a little soft.\nBicubic: smooth but crisper. Best for photos.'
 };
 const tip = document.createElement('div'); tip.id = 'tip'; tip.hidden = true; document.body.append(tip);
 for (const [id, text] of Object.entries(HELP)) {
@@ -312,6 +313,10 @@ addEventListener('keydown', e => {
 });
 addEventListener('visibilitychange', () => { if (document.hidden && timer) keep(); });
 
+// Fonts this device does not have are grayed out rather than silently swapped.
+const probe = document.createElement('canvas').getContext('2d');
+const wide = family => { probe.font = `72px ${family}`; return probe.measureText('mmmwwwlli1230').width; };
+for (const o of $('font').options) if (!['monospace', 'serif'].some(base => wide(`'${o.text}', ${base}`) !== wide(base))) { o.disabled = true; o.text += ' (not on this device)'; }
 for (const id of ['form', 'paintStyle', 'grad', 'font', 'lineType', 'lineStyle']) { const list = $(id); list.onchange = () => { labels(); list.dispatchEvent(new Event('input')); }; }
 // Window buttons sit together at the top right, with Settings always last.
 const icons = document.createElement('div'); icons.id = 'winIcons';
@@ -350,11 +355,15 @@ const OWN = {
   style: line('<rect x="4" y="3" width="16" height="11" rx="2"/><path d="M6 19h12" stroke="#2f7ed8" stroke-width="3"/>'),
   smoothDefault: line('<path d="M3 20C6 9 12 5 21 5" stroke="#2f7ed8" stroke-width="2.6"/>')
 };
-for (const [id, names] of [['finger'], ['keepZoom', ['zoomFit']], ['movable', ['select']], ['anywhere', ['select', 'move']], ['snapCursor', ['artButton']], ['straight', ['artButton']], ['straightOnly', ['artButton']], ['snapMove', ['move']], ['gridSetting', ['gridButton']], ['tapCancel'], ['smoothDefault'], ['dark'], ['style']]) {
+// Same picture as the tool or button each setting belongs to.
+Object.assign(OWN, { tapCancel: svg('editButton'), smoothDefault: $('antialias').querySelector('svg').outerHTML, straightOnly: $('onlyButton').querySelector('svg').outerHTML, dark: night.innerHTML });
+for (const [id, names] of [['finger'], ['keepZoom', ['zoomFit']], ['movable', ['select']], ['anywhere', ['select', 'move']], ['snapCursor', ['artButton']], ['straight', ['artButton']], ['straightOnly'], ['snapMove', ['move']], ['gridSetting', ['gridButton']], ['tapCancel'], ['smoothDefault'], ['dark']]) {
   const mark = `<span class="seticon">${names ? names.map(n => svg(n).replaceAll('ic-push', 'ic-push3')).join('') : OWN[id]}</span>`, el = $(id);
   if (el.type === 'checkbox') el.insertAdjacentHTML('afterend', mark);
   else el.closest('.set').insertAdjacentHTML('afterbegin', mark);
 }
+const darkChange = $('dark').onchange;
+$('dark').onchange = () => { darkChange(); $('dark').nextElementSibling.innerHTML = night.innerHTML; };
 // Second Undo/Redo above the zoom buttons: they press the main ones.
 for (const [quick, main_] of [['quickUndo', 'undo'], ['quickRedo', 'redo']]) {
   const b = $(quick), source = $(main_), match = () => b.setAttribute('aria-disabled', source.getAttribute('aria-disabled'));
