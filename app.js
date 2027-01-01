@@ -171,7 +171,7 @@ $('histUndo').onclick = () => editor.undo();
 $('histRedo').onclick = () => editor.redo();
 $('restore').onclick = () => {
   if (!confirm('Restore all settings to their defaults?')) return;
-  for (const [id, value] of [['finger', true], ['keepZoom', true], ['movable', true], ['anywhere', false], ['snapCursor', false], ['dark', false]]) { $(id).checked = value; $(id).onchange?.(); }
+  for (const [id, value] of [['finger', true], ['keepZoom', true], ['movable', true], ['anywhere', false], ['snapCursor', false], ['straight', false], ['smoothDefault', false], ['dark', false]]) { $(id).checked = value; $(id).onchange?.(); }
   $('style').value = 'both'; $('style').onchange();
 };
 // iPad can leave the page nudged after the keyboard closes, so taps miss. Put it back,
@@ -327,8 +327,14 @@ night.onclick = () => { $('dark').checked = !$('dark').checked; $('dark').onchan
 face();
 new ResizeObserver(() => document.querySelector('header').style.minHeight = icons.offsetHeight + 'px').observe(icons);
 createEffects({ editor, say, into: icons });
+// Smooth fill edges: the checkbox by the tool, and its starting value in Settings (saved on the device).
+const smoothing = on => { $('antialias').checked = editor.smoothFill = on; };
+$('antialias').onchange = () => smoothing($('antialias').checked);
+$('smoothDefault').checked = localStorage.getItem('paint-smooth') === 'yes';
+$('smoothDefault').onchange = () => { localStorage.setItem('paint-smooth', $('smoothDefault').checked ? 'yes' : 'no'); smoothing($('smoothDefault').checked); };
+smoothing($('smoothDefault').checked);
 // Tool icons beside the settings that belong to one tool.
-for (const [id, names] of [['movable', ['select']], ['anywhere', ['select', 'move']], ['snapCursor', ['artButton']], ['gridSetting', ['gridButton']]]) {
+for (const [id, names] of [['movable', ['select']], ['anywhere', ['select', 'move']], ['snapCursor', ['artButton']], ['gridSetting', ['gridButton']], ['straight', ['artButton']], ['smoothDefault', ['fill']]]) {
   const mark = `<span class="seticon">${names.map(n => svg(n).replaceAll('ic-push', 'ic-push3')).join('')}</span>`;
   if (id === 'gridSetting') $(id).parentElement.insertAdjacentHTML('afterbegin', mark);
   else $(id).insertAdjacentHTML('afterend', mark);

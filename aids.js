@@ -51,7 +51,7 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint, pan
     else markX.hidden = markY.hidden = true;
     pen.hidden = !art; box.hidden = !art || z < 4;
     if (art) {
-      const px = Math.floor(cx), py = Math.floor(cy), sx = x + (snap ? px + 0.5 : cx) * z, sy = y + (snap ? py + 0.5 : cy) * z;
+      const [px, py] = drawing && target ? target : [Math.floor(cx), Math.floor(cy)], sx = x + (snap ? px + 0.5 : cx) * z, sy = y + (snap ? py + 0.5 : cy) * z;
       pen.style.transform = `translate(${sx - 4}px,${sy - 20}px)`; // the pencil tip is at 4, 20
       Object.assign(box.style, { left: x + px * z + 'px', top: y + py * z + 'px', width: z + 'px', height: z + 'px' });
     }
@@ -83,7 +83,24 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint, pan
   // Pixel art: swipe to move the pencil, hold Push to paint under it.
   const press = $('press'); main.append(press);
   press.innerHTML = svg('artButton').replaceAll('ic-push', 'ic-push2') + '<b>Push</b>';
-  const dot = () => { paint({ x: Math.floor(cx) + 0.5, y: Math.floor(cy) + 0.5, pressure: 1 }); };
+  // Straight-line help: holds a line level, upright or at 45°, and lets go as soon as you turn.
+  let straight = on('straight'), line = null, target = null;
+  const aim = () => {
+    const raw = [Math.floor(cx), Math.floor(cy)];
+    if (!straight || document.querySelector('[data-tool=pencil]')?.getAttribute('aria-pressed') !== 'true') return raw;
+    line ||= { from: raw, last: raw, way: null };
+    const dx = raw[0] - line.from[0], dy = raw[1] - line.from[1];
+    if (!line.way) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 3) return line.last = raw;
+      const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * Math.PI / 4;
+      line.way = [Math.round(Math.cos(a)), Math.round(Math.sin(a))];
+    }
+    const [ux, uy] = line.way, size = ux * ux + uy * uy;
+    if (Math.abs(dx * uy - dy * ux) / Math.sqrt(size) > Math.max(1, 6 / geometry().z)) { line = { from: line.last, last: raw, way: null }; return raw; }
+    const k = Math.round((dx * ux + dy * uy) / size);
+    return line.last = [line.from[0] + ux * k, line.from[1] + uy * k];
+  };
+  const dot = () => { target = aim(); paint({ x: target[0] + 0.5, y: target[1] + 0.5, pressure: 1 }); };
   $('artButton').onclick = () => {
     stop(); art = !art; $('artButton').setAttribute('aria-pressed', art); press.hidden = !art;
     if (art) { const g = geometry(), within = (v, size) => Math.max(0, Math.min(size - 1, Math.floor(v)));
@@ -101,7 +118,7 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint, pan
   const start = () => { if (drawing) return; if (byTouch) follow(); drawing = true; press.setAttribute('aria-pressed', true); dot(); };
   const stop = () => {
     if (!drawing) return;
-    drawing = false; press.setAttribute('aria-pressed', false);
+    drawing = false; line = null; press.setAttribute('aria-pressed', false);
     editor.end();
   };
   press.onpointerdown = e => { e.stopPropagation(); press.setPointerCapture(e.pointerId); start(); };
@@ -119,6 +136,8 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint, pan
     e.preventDefault(); e.stopImmediatePropagation(); space = false; stop();
   }, true);
   addEventListener('blur', () => { space = false; stop(); });
+  $('straight').checked = straight;
+  $('straight').onchange = () => { straight = $('straight').checked; localStorage.setItem('paint-straight', straight ? 'yes' : 'no'); };
   $('snapCursor').checked = snap;
   $('snapCursor').onchange = () => { snap = $('snapCursor').checked; localStorage.setItem('paint-snap', snap ? 'yes' : 'no'); update(); };
   press.oncontextmenu = e => e.preventDefault();

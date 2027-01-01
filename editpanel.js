@@ -111,7 +111,7 @@ export function createEditPanel(editor, hit, say, floating) {
   const change = stretch => {
     const w = pixels('newW'), h = pixels('newH');
     if (!(w > 0 && h > 0 && w * h <= 16e6 && w <= 8000 && h <= 8000)) return say('That size is not possible');
-    editor.resize(w, h, stretch); say(w + ' × ' + h + ' px'); fill();
+    editor.resize(w, h, stretch, document.getElementById('quality').value); say(w + ' × ' + h + ' px'); fill();
   };
   $('resize').onclick = () => change(true);
   $('canvasSize').onclick = () => change(false);

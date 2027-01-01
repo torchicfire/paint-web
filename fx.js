@@ -262,11 +262,11 @@ export function createEffects({ editor, say, into }) {
   // Only a single short, still tap outside cancels: not a swipe, long press, palm or two fingers.
   let tap = null;
   box.addEventListener('pointerdown', e => {
-    tap = !tap && e.target === box && e.isPrimary && Math.max(e.width, e.height) < 60 ? { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp } : null;
+    tap = e.target === box && e.isPrimary && Math.max(e.width, e.height) < 150 ? { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp } : null;
   });
   box.addEventListener('pointerup', e => {
     const t = tap; tap = null;
-    if (t && t.id === e.pointerId && e.timeStamp - t.time < 350 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 12) close(false);
+    if (t && t.id === e.pointerId && e.timeStamp - t.time < 450 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 15) close(false);
   });
   box.addEventListener('pointercancel', () => tap = null);
   box.addEventListener('touchend', e => { if (e.target === box) e.preventDefault(); }, { passive: false }); // no click-through

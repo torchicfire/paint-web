@@ -416,8 +416,8 @@ export function createEditor(holder, hit, changed) {
       reshape(side ? h : w, side ? w : h, (ctx, old) => { ctx.setTransform(...m); ctx.drawImage(old, 0, 0); ctx.setTransform(1, 0, 0, 1, 0, 0); });
     },
     // stretch = resize the picture; otherwise change only the canvas around it.
-    resize(w, h, stretch) {
-      if (!last) reshape(w, h, (ctx, old) => stretch ? ctx.drawImage(old, 0, 0, w, h) : ctx.drawImage(old, 0, 0));
+    resize(w, h, stretch, quality) {
+      if (!last) reshape(w, h, (ctx, old) => { ctx.imageSmoothingEnabled = quality !== 'nearest'; stretch ? ctx.drawImage(old, 0, 0, w, h) : ctx.drawImage(old, 0, 0); ctx.imageSmoothingEnabled = true; });
     },
     get selected() { return !!sel; },
     selectAll() { if (!last) select(everything()); },
@@ -493,8 +493,14 @@ export function createEditor(holder, hit, changed) {
       const out = pen.createImageData(width, height), o = out.data;
       const rgb = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
       f.hit.forEach((v, i) => { if (v) { o[i * 4] = rgb[0]; o[i * 4 + 1] = rgb[1]; o[i * 4 + 2] = rgb[2]; o[i * 4 + 3] = 255; } });
+      if (this.smoothFill) for (let i = 0; i < f.hit.length; i++) {
+        if (f.hit[i]) continue;
+        const x = i % width, near = (x > 0 && f.hit[i - 1]) + (x < width - 1 && f.hit[i + 1]) + (f.hit[i - width] || 0) + (f.hit[i + width] || 0);
+        if (near) { o.set(rgb, i * 4); o[i * 4 + 3] = Math.min(3, near) * 64; }
+      }
       pen.putImageData(out, 0, 0); stroke.style.opacity = 1;
-      pixels(layers[active], f.x0, f.y0, f.x1 - f.x0 + 1, f.y1 - f.y0 + 1, c => clipped(c, ctx => { ctx.globalAlpha = alpha; ctx.drawImage(stroke, 0, 0); }));
+      const left = Math.max(0, f.x0 - 1), top = Math.max(0, f.y0 - 1);
+      pixels(layers[active], left, top, Math.min(width, f.x1 + 2) - left, Math.min(height, f.y1 + 2) - top, c => clipped(c, ctx => { ctx.globalAlpha = alpha; ctx.drawImage(stroke, 0, 0); }));
       stop();
     },
     // Color picker: the color you see at that spot.

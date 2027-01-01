@@ -38,7 +38,7 @@ const ICONS = {
   move: [`<path d="M3 2l11 8-5 1-3 5z" fill="${B}" stroke="${B}"/><path d="M17 12v10M12 17h10M15.5 13.5L17 12l1.5 1.5M15.5 20.5L17 22l1.5-1.5M13.5 15.5L12 17l1.5 1.5M20.5 15.5L22 17l-1.5 1.5"/>`, 'Move'],
   all: [`<rect x="3" y="3" width="18" height="18" ${dash}/><rect x="7" y="7" width="10" height="10" fill="${B}"/>`, 'Select All'],
   none: [`<rect x="4" y="4" width="16" height="16" ${dash}/><path d="M8 8l8 8M16 8l-8 8" stroke="${R}"/>`, 'Deselect'],
-  editButton: [`<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="${B}"/><circle cx="15" cy="12" r="2" fill="${B}"/><circle cx="8" cy="17" r="2" fill="${B}"/>`, 'Edit window'],
+  editButton: [`<path d="M7 2v15h15M2 7h15v15"/><path d="M10 14l7-7" stroke="${B}"/>`, 'Edit window'],
   histButton: [`<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>`, 'History window'],
   setButton: [`<path d="${gear}" fill="#9a9a9a" stroke="#666"/><circle cx="12" cy="12" r="3.5" fill="#fff" stroke="#666"/>`, 'Settings'],
   colorMore: [wheel, 'Colors window'],
