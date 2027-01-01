@@ -32,6 +32,14 @@ function channels(on, changed) {
   }
   return row;
 }
+export function applyLut(data, { lum, t }) {
+  const o = new Uint8ClampedArray(data);
+  for (let i = 0; i < o.length; i += 4) {
+    if (lum) { const l = Math.round(light(o[i], o[i + 1], o[i + 2])), add = t[0][l] - l; o[i] += add; o[i + 1] += add; o[i + 2] += add; }
+    else for (let c = 0; c < 3; c++) o[i + c] = t[c][o[i + c]];
+  }
+  return o;
+}
 function curves(changed) {
   const fresh = () => [[0, 0], [255, 255]], points = { l: fresh(), r: fresh(), g: fresh(), b: fresh() };
   const on = { r: true, g: true, b: true };
@@ -66,6 +74,7 @@ function curves(changed) {
     c.strokeStyle = '#ccc'; c.lineWidth = 1; c.beginPath();
     for (const n of [64, 128, 192]) { c.moveTo(n, 0); c.lineTo(n, 256); c.moveTo(0, n); c.lineTo(256, n); }
     c.moveTo(0, 256); c.lineTo(256, 0); c.stroke();
+    reset.classList.toggle('on', Object.values(points).some(p => JSON.stringify(p) !== JSON.stringify(fresh())));
     for (const ch of mode === 'l' ? ['l'] : CH) {
       c.strokeStyle = c.fillStyle = COLOR[ch]; c.lineWidth = 2; c.beginPath();
       table(points[ch]).forEach((v, x) => c.lineTo(x, 255 - v)); c.stroke();
@@ -83,15 +92,7 @@ function curves(changed) {
   setMode('l');
   return {
     el,
-    apply(source) {
-      const o = new Uint8ClampedArray(source), t = {};
-      for (const k in points) t[k] = table(points[k]);
-      for (let i = 0; i < o.length; i += 4) {
-        if (mode === 'rgb') { o[i] = t.r[o[i]]; o[i + 1] = t.g[o[i + 1]]; o[i + 2] = t.b[o[i + 2]]; }
-        else { const l = Math.round(light(o[i], o[i + 1], o[i + 2])), add = t.l[l] - l; o[i] += add; o[i + 1] += add; o[i + 2] += add; }
-      }
-      return o;
-    }
+    params: () => mode === 'rgb' ? { t: CH.map(ch => table(points[ch])) } : { lum: true, t: [table(points.l)] }
   };
 }
 // Like Paint.NET: upright histograms (255 at the top), a white-to-black slider, then number boxes.
@@ -104,7 +105,7 @@ function levels(changed, source) {
   const active = () => CH.filter(ch => on[ch]), first = () => set[active()[0] || 'r'];
   const place = (s, k) => k === 'gamma' ? s.from + (s.to - s.from) * 0.5 ** (1 / s.gamma) : s[k];
   const el = make('div'), fields = [];
-  let held = null;
+  let held = null, queued = 0;
   const change = (key, value) => {
     for (const ch of active()) {
       const s = set[ch], v = clamp(Math.round(value));
@@ -113,7 +114,7 @@ function levels(changed, source) {
       else if (key === 'gamma') s.gamma = +clamp(value, 0.1, 10).toFixed(2);
       else s[key] = v;
     }
-    draw(); changed();
+    queued ||= requestAnimationFrame(draw); changed();
   };
   const drag = y => {
     const v = 263 - y, s = first();
@@ -161,11 +162,14 @@ function levels(changed, source) {
     }
   }
   function draw() {
+    queued = 0;
+    reset.classList.toggle('on', CH.some(ch => JSON.stringify(set[ch]) !== JSON.stringify(fresh())));
     const tables = CH.map(ch => table(set[ch]));
     const out = count.map((d, n) => { const o = new Array(256).fill(0); d.forEach((v, x) => o[tables[n][x]] += v); return o; });
     paint(input, count, ['hi', 'lo']); paint(output, out, ['to', 'gamma', 'from']);
     for (const { key, swatch, text } of fields) {
       text.value = key === 'gamma' ? first().gamma.toFixed(2) : first()[key];
+      text.classList.toggle('on', first()[key] !== fresh()[key]);
       swatch.style.background = `rgb(${CH.map((ch, n) => key === 'gamma' ? tables[n][mean[n]] : set[ch][key])})`;
     }
   }
@@ -186,11 +190,7 @@ function levels(changed, source) {
   draw();
   return {
     el,
-    apply(data) {
-      const o = new Uint8ClampedArray(data), t = CH.map(ch => table(set[ch]));
-      for (let i = 0; i < o.length; i += 4) for (let c = 0; c < 3; c++) o[i + c] = t[c][o[i + c]];
-      return o;
-    }
+    params: () => ({ t: CH.map(ch => table(set[ch])) })
   };
 }
 export const GRAPHS = { Curves: curves, Levels: levels };

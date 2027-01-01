@@ -1,6 +1,9 @@
 // Works out effects off the main thread, so taps are never held up.
 import { all } from './fx.js';
-onmessage = ({ data: { name, pixels, width, height, values, colors } }) => {
-  const out = (all.Adjustments[name] || all.Effects[name])[1](pixels, width, height, values, colors);
+import { applyLut } from './fxgraph.js';
+let kept; // the picture is sent once, then reused while sliders move
+onmessage = ({ data: { name, lut, pixels, width, height, values, colors } }) => {
+  if (pixels) kept = pixels;
+  const out = lut ? applyLut(kept, lut) : (all.Adjustments[name] || all.Effects[name])[1](kept, width, height, values, colors);
   postMessage(out, [out.buffer]);
 };

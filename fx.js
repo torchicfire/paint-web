@@ -1,5 +1,5 @@
 import more from './fxmore.js';
-import { GRAPHS, ABOUT } from './fxgraph.js';
+import { GRAPHS, ABOUT, applyLut } from './fxgraph.js';
 // Adjustments and effects, with a live preview. Each gets the layer's pixels and slider values.
 const each = change => (s, w, h, v) => {
   const o = new Uint8ClampedArray(s);
@@ -164,12 +164,12 @@ export function createEffects({ editor, say, into }) {
     values: [...sliders.querySelectorAll('input[type=range]')].map(i => +i.value),
     colors: [document.getElementById('color').value, document.getElementById('color2').value] });
   const show = out => editor.adjustShow(job, new ImageData(out, job.source.width, job.source.height));
-  const here = () => { const { width, height, values, colors } = inputs(); show(find()[1](job.source.data, width, height, values, colors)); };
+  const here = () => { if (graph) return show(applyLut(job.source.data, graph.params())); const { width, height, values, colors } = inputs(); show(find()[1](job.source.data, width, height, values, colors)); };
   const run = () => {
     waiting = 0;
     if (!job || !find()) return;
-    if (graph) return show(graph.apply(job.source.data));
     if (busy) { again = true; return; }
+    const first = !worker;
     if (!worker) {
       worker = new Worker(new URL('./fxworker.js', import.meta.url), { type: 'module' });
       worker.onmessage = ({ data }) => {
@@ -179,7 +179,7 @@ export function createEffects({ editor, say, into }) {
       worker.onerror = () => { const apply = applying; stop(); here(); if (apply) close(true); };
     }
     working(true);
-    worker.postMessage({ name: chosen, pixels: job.source.data, ...inputs() });
+    worker.postMessage({ name: chosen, lut: graph?.params(), pixels: first ? job.source.data : null, ...inputs() });
   };
   const soon = () => { if (!waiting) waiting = setTimeout(run, 30); };
   const close = keep => {
@@ -199,11 +199,12 @@ export function createEffects({ editor, say, into }) {
     el.innerHTML = `<div><span>${label}</span><button class="step" aria-label="Decrease">−</button><input type="text" inputmode="${min < 0 ? 'text' : 'numeric'}" aria-label="${label}"><button class="step" aria-label="Increase">+</button></div>
       <div><input type="range" min="${min}" max="${max}" aria-label="${label}"><button class="reset" aria-label="Reset ${label}">↺</button></div>`;
     const [less, more, reset] = el.querySelectorAll('button'), [text, range] = el.querySelectorAll('input');
+    const mark = n => { el.classList.toggle('changed', n !== start); reset.disabled = n === start; };
     const set = v => {
       const n = String(v).trim() === '' || !Number.isFinite(+v) ? +range.value : Math.max(min, Math.min(max, Math.round(+v)));
-      range.value = text.value = n; soon();
+      range.value = text.value = n; mark(n); soon();
     };
-    range.value = text.value = start;
+    range.value = text.value = start; mark(start);
     if (SHADES[label]) { range.className = 'shade'; range.style.setProperty('--g', `linear-gradient(90deg,${SHADES[label]})`); }
     range.oninput = () => set(range.value);
     text.onchange = () => set(text.value);
@@ -258,10 +259,17 @@ export function createEffects({ editor, say, into }) {
     };
   }
   no.onclick = () => close(false);
-  // A tap that starts and ends outside the boxes cancels.
-  let outside = false;
-  box.addEventListener('pointerdown', e => outside = e.target === box);
-  box.addEventListener('click', e => { if (outside && e.target === box) close(false); }); yes.onclick = apply;
+  // Only a single short, still tap outside cancels: not a swipe, long press, palm or two fingers.
+  let tap = null;
+  box.addEventListener('pointerdown', e => {
+    tap = !tap && e.target === box && e.isPrimary && Math.max(e.width, e.height) < 60 ? { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp } : null;
+  });
+  box.addEventListener('pointerup', e => {
+    const t = tap; tap = null;
+    if (t && t.id === e.pointerId && e.timeStamp - t.time < 350 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 12) close(false);
+  });
+  box.addEventListener('pointercancel', () => tap = null);
+  box.addEventListener('touchend', e => { if (e.target === box) e.preventDefault(); }, { passive: false }); // no click-through
   box.addEventListener('cancel', e => { e.preventDefault(); close(false); });
   // Shortcuts such as undo wait until the box is closed.
   addEventListener('keydown', e => { if (box.open && e.key !== 'Escape') e.stopImmediatePropagation(); }, true);
