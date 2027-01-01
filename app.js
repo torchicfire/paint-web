@@ -142,7 +142,7 @@ input = attachInput(hit, {
 });
 
 const floating = createFloating(editor, stage, hit, () => tool === 'select' && $('movable').checked,
-  () => $('anywhere').checked && (tool === 'select' || tool === 'move'));
+  () => $('anywhere').checked && (tool === 'select' || tool === 'move' || !$('float').hidden));
 makeWindow($('histWin'), $('histButton'), true, say);
 // Settings drop down, right under the cog.
 $('setButton').onclick = () => {
@@ -341,10 +341,19 @@ $('antialias').innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill
 $('antialias').onclick = () => { aa[tool] = !aa[tool]; syncAA(); $('size').dispatchEvent(new Event('input')); };
 syncAA();
 // Tool icons beside the settings that belong to one tool.
-for (const [id, names] of [['movable', ['select']], ['anywhere', ['select', 'move']], ['snapCursor', ['artButton']], ['gridSetting', ['gridButton']], ['straight', ['artButton']], ['smoothDefault', ['fill']], ['tapCancel', []]]) {
-  const mark = `<span class="seticon">${names.map(n => svg(n).replaceAll('ic-push', 'ic-push3')).join('')}</span>`;
-  if (id === 'gridSetting') $(id).parentElement.insertAdjacentHTML('afterbegin', mark);
-  else $(id).insertAdjacentHTML('afterend', mark);
+// Every setting shows the icon of what it belongs to, in one column so the rows line up.
+const line = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${d}</svg>`;
+const OWN = {
+  finger: line('<path d="M10 13V4.5a1.6 1.6 0 0 1 3.2 0V10l5 1.5c1 .3 1.4 1 1.2 2L18 21h-7l-5-6c-1-1.5.5-2.8 2-1.5z"/>'),
+  dark: line('<path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z" fill="#8a7bd0"/>'),
+  tapCancel: line('<path d="M4 7h16M4 12h16M4 17h16"/><path d="M9 5v4M15 10v4M8 15v4" stroke="#2f7ed8" stroke-width="3"/>'),
+  style: line('<rect x="4" y="3" width="16" height="11" rx="2"/><path d="M6 19h12" stroke="#2f7ed8" stroke-width="3"/>'),
+  smoothDefault: line('<path d="M3 20C6 9 12 5 21 5" stroke="#2f7ed8" stroke-width="2.6"/>')
+};
+for (const [id, names] of [['finger'], ['keepZoom', ['zoomFit']], ['movable', ['select']], ['anywhere', ['select', 'move']], ['snapCursor', ['artButton']], ['straight', ['artButton']], ['straightOnly', ['artButton']], ['snapMove', ['move']], ['gridSetting', ['gridButton']], ['tapCancel'], ['smoothDefault'], ['dark'], ['style']]) {
+  const mark = `<span class="seticon">${names ? names.map(n => svg(n).replaceAll('ic-push', 'ic-push3')).join('') : OWN[id]}</span>`, el = $(id);
+  if (el.type === 'checkbox') el.insertAdjacentHTML('afterend', mark);
+  else el.closest('.set').insertAdjacentHTML('afterbegin', mark);
 }
 // Second Undo/Redo above the zoom buttons: they press the main ones.
 for (const [quick, main_] of [['quickUndo', 'undo'], ['quickRedo', 'redo']]) {
@@ -363,6 +372,11 @@ const pinLook = on => {
 };
 $('pinSet').onpointerdown = e => { e.stopPropagation(); pinLook($('pinSet').getAttribute('aria-pressed') !== 'true'); };
 pinLook(false);
+const onlySetting = $('straightOnly').onchange;
+const onlyLook = () => $('onlyButton').setAttribute('aria-pressed', $('straightOnly').checked);
+$('straightOnly').onchange = () => { onlySetting(); onlyLook(); };
+$('onlyButton').onclick = () => { $('straightOnly').checked = !$('straightOnly').checked; $('straightOnly').onchange(); };
+onlyLook();
 $('snapMove').checked = localStorage.getItem('paint-snapmove') !== 'no';
 $('snapMove').onchange = () => localStorage.setItem('paint-snapmove', $('snapMove').checked ? 'yes' : 'no');
 $('tapCancel').checked = localStorage.getItem('paint-tapcancel') !== 'no';

@@ -16,8 +16,9 @@ function frame(time) {
   note.hidden = !selected;
   if (!selected || !at) return;
   const pick = document.querySelector('[data-tool=select][aria-pressed=true],[data-tool=move][aria-pressed=true]');
-  const text = 'Tap anywhere outside the ' + ($('anywhere').checked && pick ? 'selection' : 'canvas') + ' to deselect';
-  if (note.textContent !== text) note.textContent = text;
+  const inside = $('anywhere').checked && (pick || !box.hidden);
+  const text = `Tap anywhere <b style="color:${inside ? '#ff8078' : '#6fe08a'}">outside the ${inside ? 'selection' : 'canvas'}</b> to deselect`;
+  if (note.dataset.text !== text) note.innerHTML = note.dataset.text = text;
   const [x, y, s] = at.slice(1).map(Number);
   const dashed = shape => {
     c.lineWidth = 2; c.setLineDash([]); c.strokeStyle = '#fff'; c.stroke(shape);
