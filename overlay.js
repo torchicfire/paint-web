@@ -22,6 +22,7 @@ function frame(time) {
   const [x, y, s] = at.slice(1).map(Number);
   const dashed = shape => {
     c.lineWidth = 2; c.setLineDash([]); c.strokeStyle = '#fff'; c.stroke(shape);
+    if (path.getAttribute('d').length > 20000) return;
     c.setLineDash([6, 6]); c.lineDashOffset = -(time / 50 % 12); c.strokeStyle = '#000'; c.stroke(shape); c.setLineDash([]);
   };
   if (shown) {

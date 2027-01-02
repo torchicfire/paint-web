@@ -209,9 +209,9 @@ export function createEffects({ editor, say, into, view: canvas }) {
   const pinned = () => pin.getAttribute('aria-pressed') === 'true';
   // Rule: a window that would need scrolling pushes the list to the side.
   const sideways = () => {
-    box.classList.remove('side', 'strip'); box.style.height = ''; arrange();
-    // Levels is finished (v49 layout): icons on top, window from the top of the screen.
-    if (chosen === 'Levels') { box.style.top = box.style.marginTop = box.style.maxHeight = ''; return; }
+    box.classList.remove('side', 'strip', 'lv'); box.style.height = ''; arrange();
+    // Levels is compact enough to stay below its icon without scrolling.
+    if (chosen === 'Levels') { box.classList.add('strip', 'lv'); arrange(); return; }
     // Long windows take the top right corner (over dark mode); a short scroll stays below its icon.
     const long = box.classList.contains('rcmode') || (!panel.hidden && panel.scrollHeight - panel.clientHeight > 60);
     if (!long || box.classList.contains('wide')) return;
@@ -241,7 +241,7 @@ export function createEffects({ editor, say, into, view: canvas }) {
   const rest = () => {
     clearTimeout(waiting); waiting = 0; stop();
     if (job) editor.adjustEnd(job, false);
-    job = null; chosen = ''; yes.disabled = true; box.classList.remove('wide', 'rcmode', 'tool', 'side', 'strip'); box.querySelector('.rcswaps')?.remove(); box.querySelector('.fxhead .rcgrow')?.remove(); arrange(); panel.hidden = true; head = graph = null;
+    job = null; chosen = ''; yes.disabled = true; box.classList.remove('wide', 'rcmode', 'tool', 'side', 'strip', 'lv'); box.querySelector('.rcswaps')?.remove(); box.querySelector('.fxhead .rcgrow')?.remove(); arrange(); panel.hidden = true; head = graph = null;
     for (const b of grid.children) b.dataset.fx && b.setAttribute('aria-pressed', false);
     beside();
   };

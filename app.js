@@ -134,7 +134,7 @@ input = attachInput(hit, {
     lines.end();
     if (!tap) return editor.end();
     const { x, y, kind } = tap; tap = null;
-    if (kind === 'fill') editor.fill(x, y, $('color').value, colors.alpha(), +$('tolerance').value, extras.hatch());
+    if (kind === 'fill') editor.fill(x, y, $('color').value, colors.alpha(), +$('tolerance').value, extras.hatch(), $('strokeBlend').value);
     else if (kind === 'wand') editor.wand(x, y, +$('tolerance').value);
     else if (kind === 'text') extras.textAt(x, y);
     else if (kind === 'clone') extras.setSource(x, y);
@@ -223,6 +223,8 @@ const edits = createEditPanel(editor, hit, say, floating);
 const optionBar = document.createElement('div');
 optionBar.id = 'options'; document.querySelector('header').after(optionBar);
 optionBar.append($('shape').closest('.split'), $('outlineOnly').parentElement, $('all'), $('none'), $('clearSel'), $('after').closest('.split'), $('tolWrap'));
+const ratio = Object.assign(document.createElement('label'), { innerHTML: '<input id="keepRatio" type="checkbox"> Keep ratio' });
+ratio.dataset.for = 'select move'; ratio.hidden = true; $('clearSel').after(ratio);
 const extras = createExtras(editor, colors, say);
 // Resize quality is also beside the selection options, and redoes the last resize.
 const quick = document.createElement('span');

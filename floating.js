@@ -41,7 +41,9 @@ export function createFloating(editor, stage, hit, enabled, anywhere) {
       } else if (t.classList.contains('dot')) {
         const c = Math.cos(from.a), s = Math.sin(from.a), hx = +t.dataset.x, hy = +t.dataset.y;
         let w = Math.max(8, from.w + hx * (dx * c + dy * s)), h = Math.max(8, from.h + hy * (dy * c - dx * s));
-        if (hx && hy) { const f = (w / from.w + h / from.h) / 2; w = from.w * f; h = from.h * f; } // corners keep the shape
+        if (m.shiftKey || document.getElementById('keepRatio').checked) {
+          const f = hx && hy ? (w / from.w + h / from.h) / 2 : hx ? w / from.w : h / from.h; w = from.w * f; h = from.h * f;
+        }
         const ox = hx * (w - from.w) / 2, oy = hy * (h - from.h) / 2;
         Object.assign(item, { w, h, x: from.x + ox * c - oy * s, y: from.y + ox * s + oy * c });
       } else { item.x = from.x + dx; item.y = from.y + dy; }

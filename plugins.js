@@ -188,7 +188,7 @@ function replacePanel({ source }, changed) {
   render();
   const part = (name, ...kids) => make('div', { className: name }, ...kids);
   const left = part('rcctl', part('rctop', groups.from, groups.to),
-    part('rcmid', make('h4', { textContent: 'RGB' }), ...news.map(c => c.el), make('h4', { textContent: 'HSV' }), ...hsvs.map(c => c.el)),
+    part('rcmid', part('', make('h4', { textContent: 'RGB' }), ...news.map(c => c.el)), part('', make('h4', { textContent: 'HSV' }), ...hsvs.map(c => c.el))),
     part('rcq', make('div', { textContent: 'Quick colors for New color' }), make('div', { className: 'rcquick' }, ...chips)),
     part('rcend', toggle, extra));
   const bigger = make('button', { className: 'rcgrow', ariaLabel: 'Expand or shrink' });

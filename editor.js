@@ -342,7 +342,7 @@ export function createEditor(holder, hit, changed) {
         paint = null; box = null;
         blend = (tool === 'brush' || tool === 'pencil') && opt.blend || 'normal';
         stroke.style.mixBlendMode = blend === 'normal' ? '' : blend;
-        if (tool === 'brush' && opt.hatch) paint = pen.createPattern(opt.hatch, 'repeat');
+        if ((tool === 'brush' || tool === 'pencil') && opt.hatch) paint = pen.createPattern(opt.hatch, 'repeat');
         if (tool === 'clone' || tool === 'recolor') {
           keepCopy(); // clone paints from a copy of the layer
           if (tool === 'recolor') {
@@ -392,7 +392,7 @@ export function createEditor(holder, hit, changed) {
       } else {
         const wide = Math.max(1, size * p.pressure), pad = wide / 2 + 2;
         clipped(tool === 'eraser' ? layers[active].ctx : pen, ctx => {
-          if (tool === 'pencil') return dots(from, p, color);
+          if (tool === 'pencil') return dots(from, p, paint || color);
           ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
           ctx.strokeStyle = tool === 'eraser' ? '#000' : paint || color; ctx.lineCap = 'round'; ctx.lineWidth = wide;
           ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(p.x + 0.01, p.y); ctx.stroke();
@@ -564,8 +564,10 @@ export function createEditor(holder, hit, changed) {
       update();
     },
     // Paint bucket: fills the connected area of similar color.
-    fill(x, y, color, alpha, tolerance, hatch) {
-      const f = !last && layers[active].visible && flood(x, y, tolerance);
+    fill(x, y, color, alpha, tolerance, hatch, mode = 'source-over') {
+      const p = past[past.length - 1], i = (y | 0) * width + (x | 0);
+      const again = hatch && p?.area?.layer === layers[active] && x >= 0 && y >= 0 && x < width && y < height && p.area.f.hit[i];
+      const f = !last && layers[active].visible && (again ? p.area.f : flood(x, y, tolerance));
       if (!f) return;
       const out = pen.createImageData(width, height), o = out.data;
       const rgb = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
@@ -578,7 +580,8 @@ export function createEditor(holder, hit, changed) {
       pen.putImageData(out, 0, 0); stroke.style.opacity = 1; stroke.style.mixBlendMode = '';
       if (hatch) { pen.globalCompositeOperation = 'source-in'; pen.fillStyle = pen.createPattern(hatch, 'repeat'); pen.fillRect(0, 0, width, height); pen.globalCompositeOperation = 'source-over'; }
       const left = Math.max(0, f.x0 - 1), top = Math.max(0, f.y0 - 1);
-      pixels(layers[active], left, top, Math.min(width, f.x1 + 2) - left, Math.min(height, f.y1 + 2) - top, c => clipped(c, ctx => { ctx.globalAlpha = alpha; ctx.drawImage(stroke, 0, 0); }));
+      pixels(layers[active], left, top, Math.min(width, f.x1 + 2) - left, Math.min(height, f.y1 + 2) - top, c => clipped(c, ctx => { ctx.globalAlpha = alpha; ctx.globalCompositeOperation = mode === 'plus-lighter' ? 'lighter' : mode; ctx.drawImage(stroke, 0, 0); }));
+      if (hatch && past.length) past[past.length - 1].area = { layer: layers[active], f };
       stop();
     },
     // Color picker: the color you see at that spot.

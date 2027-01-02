@@ -170,13 +170,14 @@ function levels(changed, source) {
     for (const { key, swatch, text } of fields) {
       text.value = key === 'gamma' ? first().gamma.toFixed(2) : first()[key];
       text.classList.toggle('on', first()[key] !== fresh()[key]);
+      text.parentElement.querySelector('.fxone')?.classList.toggle('on', first()[key] !== fresh()[key]);
       swatch.style.background = `rgb(${CH.map((ch, n) => key === 'gamma' ? tables[n][mean[n]] : set[ch][key])})`;
     }
   }
   const section = (title, canvas, ...rows) => {
     const line = make('div', { className: 'fxlv' }), column = make('div', { className: 'fxnums' });
     column.append(...rows); line.append(canvas, column);
-    return [make('h4', { textContent: title }), line];
+    const part = document.createElement('div'); part.className = 'fxsec'; part.append(make('h4', { textContent: title }), line); return [part];
   };
   const bar = make('div', { className: 'fxrgb' }), auto = make('button', { textContent: 'Auto' }), reset = make('button', { textContent: 'Reset' });
   auto.onclick = () => {
@@ -187,6 +188,12 @@ function levels(changed, source) {
   bar.append(auto, reset);
   el.append(channels(on, draw), ...section('Input histogram', input, field('hi', 'input white'), field('lo', 'input black')),
     ...section('Output histogram', output, field('to', 'output white'), field('gamma', 'gamma'), field('from', 'output black')), bar);
+  for (const f of fields) {
+    const one = make('button', { className: 'fxone', textContent: '↺' });
+    one.setAttribute('aria-label', 'Reset this number');
+    one.onclick = () => { for (const ch of active()) set[ch][f.key] = fresh()[f.key]; draw(); changed(); };
+    f.text.parentElement.append(one);
+  }
   draw();
   return {
     el,

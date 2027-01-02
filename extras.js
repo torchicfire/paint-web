@@ -28,18 +28,20 @@ const HATCH = {
   'Small checkerboard': (x, y) => ((x >> 1) + (y >> 1)) % 2,
   'Outlined diamond': (x, y) => Math.abs(x - 3.5) + Math.abs(y - 3.5) === 4, 'Solid diamond': (x, y) => Math.abs(x - 3.5) + Math.abs(y - 3.5) < 4
 };
-function hatchTile(name, on, off) {
+const tiles = {};
+function hatchTile(name, on) {
   if (!HATCH[name]) return null;
+  if (tiles[name + on]) return tiles[name + on];
   const tile = Object.assign(document.createElement('canvas'), { width: 8, height: 8 }), c = tile.getContext('2d');
-  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { c.fillStyle = HATCH[name](x, y) ? on : off; c.fillRect(x, y, 1, 1); }
-  return tile;
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { if (HATCH[name](x, y)) { c.fillStyle = on; c.fillRect(x, y, 1, 1); } }
+  return tiles[name + on] = tile;
 }
 export function createExtras(editor, colors, say) {
   const $ = id => document.getElementById(id), box = $('textBox'), field = box.querySelector('textarea');
   $('hatch').innerHTML = Object.keys(HATCH).map(n => `<option>${n}</option>`).join('');
   $('strokeBlend').innerHTML = document.querySelector('option[value="multiply"]').parentElement.innerHTML;
   $('strokeBlend').selectedIndex = 0;
-  const hatch = () => hatchTile($('hatch').value, $('color').value, $('color2').value);
+  const hatch = () => hatchTile($('hatch').value, $('color').value);
   let source = null, offset = null, setting = false, at = null;
   const fontPx = () => Math.max(6, Math.min(500, parseInt($('fontSize').value, 10) || 48));
   const font = px => `${$('italic').checked ? 'italic ' : ''}${$('bold').checked ? 'bold ' : ''}${px}px ${$('font').value}`;
