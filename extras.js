@@ -1,10 +1,32 @@
 // Options for the newer tools: clone source and the text box.
 // Fill patterns, 8 x 8 pixels: primary color on the secondary color.
+const dither = percent => (x, y) => {
+  let v = 0;
+  for (let i = 0; i < 3; i++) v = v * 4 + (((x ^ y) >> i) & 1) * 2 + ((y >> i) & 1);
+  return v < percent * 0.64;
+};
 const HATCH = {
   Solid: null, Horizontal: (x, y) => !y, Vertical: x => !x, 'Forward diagonal': (x, y) => x + y === 7,
   'Backward diagonal': (x, y) => x === y, Cross: (x, y) => !x || !y, 'Diagonal cross': (x, y) => x === y || x + y === 7,
   Checkerboard: (x, y) => (x < 4) !== (y < 4), '50 percent': (x, y) => (x + y) % 2, '25 percent': (x, y) => !(x % 2 || y % 2),
-  'Dotted grid': (x, y) => !(x && y) && !((x + y) % 2), Brick: (x, y) => y % 4 === 3 || x === (y < 4 ? 0 : 4), Zigzag: (x, y) => y === (x < 4 ? x : 7 - x) + 2
+  'Dotted grid': (x, y) => !(x && y) && !((x + y) % 2), Brick: (x, y) => y % 4 === 3 || x === (y < 4 ? 0 : 4), Zigzag: (x, y) => y === (x < 4 ? x : 7 - x) + 2,
+  '5 percent': dither(5), '10 percent': dither(10), '20 percent': dither(20), '30 percent': dither(30), '40 percent': dither(40),
+  '60 percent': dither(60), '70 percent': dither(70), '75 percent': dither(75), '80 percent': dither(80), '90 percent': dither(90),
+  'Light downward': (x, y) => !((x - y + 8) % 4), 'Light upward': (x, y) => (x + y) % 4 === 3,
+  'Dark downward': (x, y) => (x - y + 8) % 4 < 2, 'Dark upward': (x, y) => (x + y) % 4 < 2,
+  'Wide downward': (x, y) => (x - y + 8) % 8 < 3, 'Wide upward': (x, y) => (x + y) % 8 < 3,
+  'Light vertical': x => !(x % 4), 'Light horizontal': (x, y) => !(y % 4), 'Narrow vertical': x => !(x % 2),
+  'Narrow horizontal': (x, y) => !(y % 2), 'Dark vertical': x => x % 4 < 2, 'Dark horizontal': (x, y) => y % 4 < 2,
+  'Dashed downward': (x, y) => y < 4 && x % 4 === y, 'Dashed upward': (x, y) => y < 4 && x % 4 === 3 - y,
+  'Dashed horizontal': (x, y) => !(y % 4) && (x < 4) === !y, 'Dashed vertical': (x, y) => !(x % 4) && (y < 4) === !x,
+  'Small confetti': (x, y) => !((x * 5 + y * 3) % 11), 'Large confetti': (x, y) => ((x >> 1) * 3 + (y >> 1) * 5) % 7 < 2,
+  Wave: (x, y) => y % 4 === [1, 0, 0, 1, 2, 3, 3, 2][x], 'Diagonal brick': (x, y) => x + y === 7 || (x === y && x < 4),
+  Weave: (x, y) => !((x + y) % 4) || (y < 4 && (x - y + 8) % 8 === 2), Plaid: (x, y) => y < 4 ? !((x + y) % 2) : x < 4,
+  Divot: (x, y) => ['12', '23', '14', '56', '67', '58'].includes(`${x}${y}`), 'Dotted diamond': (x, y) => !(x % 2) && (!((x + y) % 8) || x === y),
+  Shingle: (x, y) => y < 4 ? x === 3 - y || x === 4 + y : x === (y - 4) * 2, Trellis: (x, y) => !(y % 2) || x % 4 === 1 || x % 4 === 2,
+  Sphere: (x, y) => Math.abs(Math.hypot(x - 3.5, y - 3.5) - 3) < 1, 'Small grid': (x, y) => !(x % 4 && y % 4),
+  'Small checkerboard': (x, y) => ((x >> 1) + (y >> 1)) % 2,
+  'Outlined diamond': (x, y) => Math.abs(x - 3.5) + Math.abs(y - 3.5) === 4, 'Solid diamond': (x, y) => Math.abs(x - 3.5) + Math.abs(y - 3.5) < 4
 };
 function hatchTile(name, on, off) {
   if (!HATCH[name]) return null;

@@ -210,6 +210,8 @@ export function createEffects({ editor, say, into, view: canvas }) {
   // Rule: a window that would need scrolling pushes the list to the side.
   const sideways = () => {
     box.classList.remove('side', 'strip'); box.style.height = ''; arrange();
+    // Levels is finished (v49 layout): icons on top, window from the top of the screen.
+    if (chosen === 'Levels') { box.style.top = box.style.marginTop = box.style.maxHeight = ''; return; }
     // Long windows take the top right corner (over dark mode); a short scroll stays below its icon.
     const long = box.classList.contains('rcmode') || (!panel.hidden && panel.scrollHeight - panel.clientHeight > 60);
     if (!long || box.classList.contains('wide')) return;

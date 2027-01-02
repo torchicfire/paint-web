@@ -400,12 +400,6 @@ html.dark #setButton,html.dark #darkButton{background:#332e52;border-color:#9d8f
 .fxnum i{width:30px;height:32px;flex:none}
 #fx .fxrow.changed .step,#fx .fxnum:has(input.on) button{background:#dcebfb;border:2px solid #2f7ed8;color:#174a7c}
 /* Bigger - and + for Levels */
-#fx .fxnum{flex-wrap:nowrap;justify-content:center}
-#fx .fxnum i{width:22px}
-#fx .fxnum input{width:40px}
-#fx .fxnum button{min-width:32px;width:32px;min-height:36px;font-size:20px;padding:0;justify-content:center}
-#fx .fxnum button.fxone{min-width:26px;width:26px;font-size:16px}
-#fx .fxnum button.fxone.on{background:#2f7ed8;border-color:#2f7ed8;color:#fff}
 #antialias{gap:6px}
 #setWin #tapCancel:not(:checked){outline-color:#ff5252}
 #setWin label:has(#tapCancel:not(:checked))::after{content:'changed';color:#e05555;font-size:12px}
@@ -583,7 +577,9 @@ body:has(#fx[open]) #darkButton,body:has(#fx[open]) #darkButton *,body:has(#fx[o
 #fx.rcmode:not(.wide) :is(.fxbody,.rc){display:flex;flex-direction:column;min-height:0}
 #fx.rcmode:not(.wide) :is(.fxhead,.rcright){flex:none}
 #fx.rcmode:not(.wide) .rcctl{flex:0 1 auto;min-height:60px;overflow:hidden auto;overscroll-behavior:contain}
-#fx.rcmode.side .fxhead{flex-direction:row;justify-content:center;position:relative;min-height:30px}
+#fx.rcmode.side .fxhead{flex-direction:row;justify-content:flex-start;position:relative;min-height:30px}
+#fx .fxhead h3{text-align:left}
+#fx.side:not(.rcmode) .fxhead{align-items:flex-start}
 #fx.rcmode.side .fxhead .rcgrow{position:absolute;right:0}
 </style></head><body>
 <header>
@@ -626,7 +622,7 @@ Off: the whole picture is fitted again.</p><div class="set"><label>Grid size <se
 Off: use the Cancel button.</p><h4>Toolbar</h4><div class="set"><span>Button style</span><span class="split" data-title=""><button></button><span class="arrow">▾<select id="style"><option value="icons">Icons only</option><option value="both">Icons and labels</option><option value="text">Text only</option></select></span></span></div><button id="restore">Restore defaults</button></div>
 <button id="press" hidden aria-label="Push to draw"></button>
 <div id="quick"><div><button id="quickUndo" aria-label="Undo"></button><button id="quickRedo" aria-label="Redo"></button></div></div>
-<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="foot"><span id="status">Ready</span> · paint-web v66 · <span id="offline">Preparing offline copy…</span></span></footer>
+<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="foot"><span id="status">Ready</span> · paint-web v68 · <span id="offline">Preparing offline copy…</span></span></footer>
 <script type="module" src="app.js"></script>
 <script type="module" src="sharp.js"></script>
 <script type="module" src="sliders.js"></script><script type="module" src="overlay.js"></script></body></html>

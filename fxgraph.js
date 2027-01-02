@@ -170,7 +170,6 @@ function levels(changed, source) {
     for (const { key, swatch, text } of fields) {
       text.value = key === 'gamma' ? first().gamma.toFixed(2) : first()[key];
       text.classList.toggle('on', first()[key] !== fresh()[key]);
-      text.parentElement.querySelector('.fxone')?.classList.toggle('on', first()[key] !== fresh()[key]);
       swatch.style.background = `rgb(${CH.map((ch, n) => key === 'gamma' ? tables[n][mean[n]] : set[ch][key])})`;
     }
   }
@@ -188,12 +187,6 @@ function levels(changed, source) {
   bar.append(auto, reset);
   el.append(channels(on, draw), ...section('Input histogram', input, field('hi', 'input white'), field('lo', 'input black')),
     ...section('Output histogram', output, field('to', 'output white'), field('gamma', 'gamma'), field('from', 'output black')), bar);
-  for (const f of fields) {
-    const one = make('button', { className: 'fxone', textContent: '↺' });
-    one.setAttribute('aria-label', 'Reset this number');
-    one.onclick = () => { for (const ch of active()) set[ch][f.key] = fresh()[f.key]; draw(); changed(); };
-    f.text.parentElement.append(one);
-  }
   draw();
   return {
     el,
