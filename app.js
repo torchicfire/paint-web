@@ -345,10 +345,10 @@ new ResizeObserver(() => document.querySelector('header').style.minHeight = icon
 createEffects({ editor, say, into: icons });
 // Antialias (smooth edges). Fill starts from the Settings choice; brush, line and shapes start on.
 $('smoothDefault').checked = localStorage.getItem('paint-smooth') === 'yes';
-var aa = { fill: $('smoothDefault').checked, brush: true, line: true, shapes: true };
+var aa = { fill: $('smoothDefault').checked, brush: true, line: true, shapes: true, text: true };
 $('smoothDefault').onchange = () => { const on = $('smoothDefault').checked; localStorage.setItem('paint-smooth', on ? 'yes' : 'no'); aa.fill = on; syncAA(); };
 $('antialias').innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M3 20h5v-5h5v-5h5V5h3" stroke="#999"/><path d="M3 20C6 9 12 5 21 5" stroke="#2f7ed8" stroke-width="2.6"/></svg><span>Antialias</span>';
-$('antialias').onclick = () => { aa[tool] = !aa[tool]; syncAA(); $('size').dispatchEvent(new Event('input')); };
+$('antialias').onclick = () => { aa[tool] = !aa[tool]; syncAA(); $('size').dispatchEvent(new Event('input')); $('font').dispatchEvent(new Event('input')); };
 syncAA();
 // Font list of our own, so missing fonts can be shown light gray.
 const fontList = document.createElement('div'), fontArrow = $('font').parentElement;
@@ -357,7 +357,9 @@ fontArrow.onclick = () => {
   if (!fontList.hidden) return fontList.hidden = true;
   fontList.replaceChildren(...[...$('font').options].map(o => {
     const b = document.createElement('button');
-    b.textContent = o.text; b.style.fontFamily = o.value; b.disabled = o.disabled; b.setAttribute('aria-pressed', o.selected);
+    const [name, gone] = o.text.split(' (');
+    b.textContent = name; if (gone) b.append(Object.assign(document.createElement('small'), { textContent: '(' + gone }));
+    b.style.fontFamily = o.value; b.disabled = o.disabled; b.setAttribute('aria-pressed', o.selected);
     b.onmousedown = e => e.preventDefault();
     b.onclick = () => { $('font').value = o.value; $('font').onchange(); fontList.hidden = true; };
     return b;

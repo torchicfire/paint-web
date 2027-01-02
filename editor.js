@@ -205,11 +205,21 @@ export function createEditor(holder, hit, changed) {
     text(t) {
       pen.clearRect(0, 0, width, height); stroke.style.opacity = t.alpha;
       const lines = t.value.split('\n'); let wide = 0;
+      const part = { left: 0, center: 0.5, right: 1 }[t.align] || 0;
       clipped(pen, ctx => {
-        ctx.font = t.font; ctx.textBaseline = 'top'; ctx.fillStyle = t.color;
-        lines.forEach((line, i) => { ctx.fillText(line, t.x, t.y + i * t.size * 1.2); wide = Math.max(wide, ctx.measureText(line).width); });
+        ctx.font = t.font; ctx.textBaseline = 'top'; ctx.textAlign = 'left'; ctx.fillStyle = t.color;
+        wide = Math.max(...lines.map(line => ctx.measureText(line).width));
+        const thick = Math.max(1, Math.round(t.size / 14));
+        lines.forEach((line, i) => {
+          const w = ctx.measureText(line).width, x = t.x - w * part, y = t.y + i * t.size * 1.2;
+          ctx.fillText(line, x, y);
+          if (t.underline) ctx.fillRect(x, y + t.size, w, thick);
+          if (t.strike) ctx.fillRect(x, y + t.size * 0.5, w, thick);
+        });
       });
-      writing = { ...t, wide, high: lines.length * t.size * 1.2 };
+      const left = t.x - wide * part, high = lines.length * t.size * 1.2;
+      if (api.hard) harden(left - t.size / 2, t.y - t.size / 2, wide + t.size, high + t.size);
+      writing = { ...t, x: left, wide, high };
     },
     textLift() {
       const t = writing; writing = null;

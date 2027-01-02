@@ -7,8 +7,8 @@ function hsv(r, g, b) {
   return [Math.round(h * 60), Math.round(max ? d * 100 / max : 0), Math.round(max * 100 / 255)];
 }
 // values: tolerance, hardness, hue, saturation, value, old transparency, new transparency. Later swaps win.
-function replace(s, w, h, values, colors, { list, from, to }) {
-  const swaps = [...list, { from, to, v: values }].reverse().map(x => ({ from: rgb(x.from), to: rgb(x.to), v: x.v, hsv: hsv(...rgb(x.from)) }));
+function replace(s, w, h, values, colors, { swaps: list }) {
+  const swaps = [...list].reverse().map(x => ({ from: rgb(x.from), to: rgb(x.to), v: x.v, hsv: hsv(...rgb(x.from)) }));
   const o = new Uint8ClampedArray(s);
   for (let i = 0; i < o.length; i += 4) {
     const own = hsv(s[i], s[i + 1], s[i + 2]);
@@ -42,49 +42,101 @@ function align(s, w, h, values, colors, { place, mask }) {
   }
   return o;
 }
-export const PLUGINS = {
-  'Align Object': [[], align],
-  'Replace Colors': [[['Tolerance', 0, 255, 10], ['Color mixing hardness', 0, 255, 0], ['Max hue difference', 0, 360, 360], ['Max saturation difference', 0, 100, 100], ['Max lightness difference', 0, 100, 100], ['Old color transparency', 0, 255, 0], ['New color transparency', 0, 255, 0]], replace]
-};
+export const PLUGINS = { 'Align Object': [[], align], 'Replace Colors': [[], replace] };
 const make = (tag, props = {}, ...kids) => { const el = Object.assign(document.createElement(tag), props); el.append(...kids); return el; };
-function picture({ data, width, height }) {
-  const canvas = make('canvas', { width, height, className: 'fxcanvas plug' });
-  canvas.getContext('2d').putImageData(new ImageData(data.slice(), width, height), 0, 0);
-  return canvas;
+const toRgb = ([h, s, v]) => [5, 3, 1].map(n => { const k = (n + h / 60) % 6; return Math.round((v / 100) * (1 - s / 100 * Math.max(0, Math.min(k, 4 - k, 1))) * 255); });
+const QUICK = ['#ffffff', '#c0c0c0', '#808080', '#404040', '#000000', '#ff0000', '#ff6a00', '#ffff00', '#00ff00', '#00ffff', '#0000ff', '#ff00ff'];
+const ADJUST = [['Tolerance', 255, 10], ['Color mixing hardness', 255, 0], ['Max hue difference', 360, 360], ['Max saturation difference', 100, 100], ['Max lightness difference', 100, 100], ['Old color transparency', 255, 0], ['New color transparency', 255, 0]];
+// One labeled control: slider (optional), number box, up/down steps and reset (optional).
+function control(label, max, write, start, slide = true) {
+  const range = make('input', { type: 'range', min: 0, max }), text = make('input', { type: 'text', inputMode: 'numeric', className: 'rcnum' });
+  const set = v => write(Math.max(0, Math.min(max, Math.round(+v) || 0)));
+  const up = make('button', { textContent: '▲', onclick: () => set(+text.value + 1) }), down = make('button', { textContent: '▼', onclick: () => set(+text.value - 1) });
+  up.ariaLabel = 'Increase ' + label; down.ariaLabel = 'Decrease ' + label; range.ariaLabel = text.ariaLabel = label;
+  range.oninput = () => set(range.value); text.onchange = () => set(text.value);
+  const el = make('div', { className: 'rcrow' }, make('span', { textContent: label }), ...(slide ? [range] : []), text, make('i', {}, up, down));
+  if (start !== undefined) el.append(make('button', { textContent: '↺', className: 'rcreset', ariaLabel: 'Reset ' + label, onclick: () => set(start) }));
+  return { el, range, show: v => { range.value = v; if (document.activeElement !== text) text.value = v; } };
 }
+function replacePanel({ source }, changed) {
+  const { width, height } = source, fresh = () => ({ from: document.getElementById('color').value, to: document.getElementById('color2').value, v: ADJUST.map(a => a[2]) });
+  const swaps = [fresh()];
+  let n = 0, pick = 'from', hsvNow = [0, 0, 100], open = false;
+  const cur = () => swaps[n];
+  const done = () => { render(); changed(); };
+  const put = (key, value) => { cur()[key] = value; done(); };
+  const hexBox = key => { const t = make('input', { type: 'text', className: 'rchex', maxLength: 7, ariaLabel: 'Hex' }); t.onchange = () => { const v = t.value.trim().replace(/^#?/, '#').toLowerCase(); /^#[0-9a-f]{6}$/.test(v) ? put(key, v) : render(); }; return t; };
+  const swatch = key => make('button', { className: 'rcswatch', ariaLabel: key === 'from' ? 'Affected color' : 'New color', onclick: () => { pick = key; render(); } });
+  const sw = { from: swatch('from'), to: swatch('to') }, hx = { from: hexBox('from'), to: hexBox('to') };
+  const channel = (key, i, v) => { const c = rgb(cur()[key]); c[i] = v; put(key, hex(c)); };
+  const affected = ['R', 'G', 'B'].map((l, i) => control(l, 255, v => channel('from', i, v), undefined, false));
+  const news = ['R', 'G', 'B'].map((l, i) => control(l, 255, v => channel('to', i, v), 255));
+  const hsvs = ['H', 'S', 'V'].map((l, i) => control(l, i ? 100 : 360, v => { hsvNow[i] = v; put('to', hex(toRgb(hsvNow))); }, [0, 0, 100][i]));
+  const adjust = ADJUST.map(([l, max, start], i) => control(l, max, v => { cur().v[i] = v; done(); }, start));
+  const group = (title, ...kids) => make('fieldset', {}, make('legend', { textContent: title }), ...kids);
+  const copy = make('button', { textContent: 'Copy affected color', onclick: () => put('to', cur().from) });
+  const groups = { from: group('Affected color', make('div', { className: 'rcline' }, sw.from, ...affected.map(c => c.el), hx.from)), to: group('New color', make('div', { className: 'rcline' }, sw.to, copy, hx.to)) };
+  const chips = QUICK.map(c => { const b = make('button', { ariaLabel: 'New color ' + c, onclick: () => put('to', c) }); b.style.background = c; return b; });
+  const extra = make('div', {}, ...adjust.map(c => c.el));
+  const toggle = make('button', { onclick: () => { open = !open; render(); } });
+  const prev = make('button', { textContent: '◂ Previous', onclick: () => { n--; done(); } }), count = make('span');
+  const next = make('button', { onclick: () => { if (n === swaps.length - 1) swaps.push(fresh()); n++; done(); } });
+  const remove = make('button', { textContent: 'Remove', onclick: () => { swaps.splice(n, 1); n = Math.min(n, swaps.length - 1); done(); } });
+  const radios = ['from', 'to'].map(key => { const r = make('input', { type: 'radio', name: 'rcpick', onchange: () => { pick = key; render(); } }); return [r, make('label', {}, r, key === 'from' ? ' Affected color' : ' New color')]; });
+  // Picture: tap picks, long press or right click picks the new color, pinch or wheel zooms.
+  const view = make('canvas', { width, height }), frame = make('div', { className: 'rcview' }, view);
+  const ctx = view.getContext('2d'); ctx.putImageData(source, 0, 0);
+  let z = 1, x = 0, y = 0, tap = null, timer = 0; const fingers = new Map();
+  const place = () => { z = Math.max(1, Math.min(40, z)); x = Math.min(0, Math.max(frame.clientWidth * (1 - z), x)); y = Math.min(0, Math.max(frame.clientHeight * (1 - z), y)); view.style.transform = `translate(${x}px,${y}px) scale(${z})`; };
+  const zoom = (by, cx, cy) => { const r = frame.getBoundingClientRect(), old = z; z = Math.max(1, Math.min(40, z * by)); x = cx - r.left - (cx - r.left - x) * z / old; y = cy - r.top - (cy - r.top - y) * z / old; place(); };
+  const sample = (e, key) => {
+    const r = view.getBoundingClientRect(), px = Math.floor((e.clientX - r.left) * width / r.width), py = Math.floor((e.clientY - r.top) * height / r.height);
+    if (px >= 0 && py >= 0 && px < width && py < height) put(key, hex([...source.data.slice((py * width + px) * 4, (py * width + px) * 4 + 3)]));
+  };
+  frame.onpointerdown = e => {
+    frame.setPointerCapture(e.pointerId); fingers.set(e.pointerId, e); clearTimeout(timer);
+    tap = fingers.size === 1 ? e : null;
+    if (tap) timer = setTimeout(() => { if (tap) sample(tap, 'to'); tap = null; }, 500);
+  };
+  frame.onpointermove = e => {
+    const old = fingers.get(e.pointerId); if (!old) return;
+    if (tap && Math.hypot(e.clientX - tap.clientX, e.clientY - tap.clientY) > 8) { tap = null; clearTimeout(timer); }
+    const other = [...fingers.values()].find(f => f.pointerId !== e.pointerId);
+    if (other) zoom(Math.hypot(e.clientX - other.clientX, e.clientY - other.clientY) / (Math.hypot(old.clientX - other.clientX, old.clientY - other.clientY) || 1), (e.clientX + other.clientX) / 2, (e.clientY + other.clientY) / 2);
+    else if (!tap) { x += e.clientX - old.clientX; y += e.clientY - old.clientY; place(); }
+    fingers.set(e.pointerId, e);
+  };
+  frame.onpointerup = frame.onpointercancel = e => { clearTimeout(timer); fingers.delete(e.pointerId); if (tap && e.type === 'pointerup') sample(e, e.button === 2 ? 'to' : pick); tap = null; };
+  frame.onwheel = e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX, e.clientY); };
+  frame.oncontextmenu = e => e.preventDefault();
+  const shade = (range, colors) => { range.className = 'shade'; range.style.setProperty('--g', `linear-gradient(90deg,${colors.map(hex)})`); };
+  function render() {
+    const { from, to, v } = cur(), a = rgb(from), b = rgb(to);
+    if (hex(toRgb(hsvNow)) !== to) hsvNow = hsv(...b);
+    for (const key of ['from', 'to']) { sw[key].style.background = cur()[key]; if (document.activeElement !== hx[key]) hx[key].value = cur()[key].toUpperCase(); groups[key].classList.toggle('sel', pick === key); }
+    radios.forEach(([r], i) => r.checked = pick === ['from', 'to'][i]);
+    affected.forEach((c, i) => c.show(a[i]));
+    news.forEach((c, i) => { c.show(b[i]); shade(c.range, [0, 255].map(end => b.map((old, j) => i === j ? end : old))); });
+    hsvs.forEach((c, i) => { c.show(hsvNow[i]); const at = end => toRgb(hsvNow.map((old, j) => i === j ? end : old)); shade(c.range, i ? [at(0), at(100)] : [0, 60, 120, 180, 240, 300, 360].map(at)); });
+    adjust.forEach((c, i) => c.show(v[i]));
+    chips.forEach((chip, i) => chip.setAttribute('aria-pressed', QUICK[i] === to));
+    extra.hidden = !open; toggle.textContent = open ? 'Hide adjustment sliders ▾' : 'Show adjustment sliders ▸';
+    prev.disabled = !n; remove.disabled = swaps.length === 1; count.textContent = `Swap ${n + 1} of ${swaps.length}`;
+    next.textContent = n === swaps.length - 1 ? 'Add next +' : 'Next ▸';
+  }
+  render();
+  const left = make('div', {}, groups.from, groups.to, make('h4', { textContent: 'RGB' }), ...news.map(c => c.el), make('h4', { textContent: 'HSV' }), ...hsvs.map(c => c.el),
+    make('div', { textContent: 'Quick colors for New color' }), make('div', { className: 'rcquick' }, ...chips), toggle, extra, make('div', { className: 'rcline' }, prev, count, next, remove));
+  const right = make('div', { className: 'rcright' }, make('div', { className: 'rcline' }, 'Tap picks for:', radios[0][1], radios[1][1]), make('small', { textContent: 'Long press always picks the new color. Pinch zooms.' }), frame);
+  return {
+    el: make('div', { className: 'rc' }, left, right),
+    data: () => ({ swaps }),
+    shown: out => ctx.putImageData(new ImageData(out.slice(), width, height), 0, 0)
+  };
+}
+const arrow = (turn, shape) => `<svg width="24" height="24" viewBox="0 0 24 24"><g transform="rotate(${turn} 12 12)">${shape === 'mid' ? '<path d="M2 5l9 7-9 7zM22 5l-9 7 9 7z" fill="#2f7ed8"/>' : shape === 'ring' ? '<circle cx="12" cy="12" r="7" fill="none" stroke="#2f7ed8" stroke-width="4"/>' : '<path d="M12 21V6M5 12l7-7 7 7" fill="none" stroke="#2f7ed8" stroke-width="4"/>'}</g></svg>`;
 export const PANELS = {
-  'Replace Colors'({ source }, changed, values) {
-    const list = [], view = picture(source), saved = make('div', { className: 'fxrgb' });
-    let target = 'from';
-    const input = value => make('input', { type: 'color', value, oninput: changed });
-    const from = input('#ffffff'), to = input(document.getElementById('color').value);
-    const seg = make('div', { className: 'fxrgb' }, 'Tap picture to pick: ');
-    for (const [key, text] of [['from', 'Old'], ['to', 'New']]) {
-      const b = make('button', { textContent: text, onclick: () => { target = key; for (const x of seg.querySelectorAll('button')) x.setAttribute('aria-pressed', x === b); } });
-      b.setAttribute('aria-pressed', key === target); seg.append(b);
-    }
-    view.onpointerdown = e => {
-      const r = view.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) * source.width / r.width), y = Math.floor((e.clientY - r.top) * source.height / r.height);
-      const i = (Math.max(0, Math.min(source.height - 1, y)) * source.width + Math.max(0, Math.min(source.width - 1, x))) * 4;
-      (target === 'from' ? from : to).value = hex([...source.data.slice(i, i + 3)]); changed();
-    };
-    const chips = () => saved.replaceChildren(...list.map((x, n) => {
-      const b = make('button', { textContent: '✕', onclick: () => { list.splice(n, 1); chips(); changed(); } });
-      b.style.background = `linear-gradient(90deg,${x.from} 50%,${x.to} 50%)`; b.setAttribute('aria-label', `Remove swap ${n + 1}`);
-      return b;
-    }));
-    const add = make('button', { textContent: 'Add another color +', onclick: () => { list.push({ from: from.value, to: to.value, v: values() }); from.value = '#000000'; chips(); changed(); } });
-    const copy = make('button', { textContent: 'Copy old to new', onclick: () => { to.value = from.value; changed(); } });
-    const quick = make('div', { className: 'fxrgb' }, 'Quick new: ', ...['#000000', '#ffffff', '#ff0000', '#ff8000', '#ffff00', '#00b000', '#0060ff', '#8000ff'].map(color => {
-      const b = make('button', { onclick: () => { to.value = color; changed(); } });
-      b.style.cssText = `background:${color};min-width:32px;width:32px;min-height:32px;padding:0`; b.setAttribute('aria-label', 'New color ' + color);
-      return b;
-    }));
-    return {
-      el: make('div', {}, seg, view, make('div', { className: 'fxrgb' }, 'Old ', from, ' → New ', to), quick, make('div', { className: 'fxrgb' }, copy, add), saved),
-      data: () => ({ list, from: from.value, to: to.value })
-    };
-  },
+  'Replace Colors': replacePanel,
   'Align Object'({ source, mask }, changed) {
     const { data, width, height } = source, inside = i => !mask || mask[i] > 0;
     const item = bounds(width, height, i => inside(i) && data[i * 4 + 3] > 0), area = bounds(width, height, inside);
@@ -96,19 +148,22 @@ export const PANELS = {
       if (faint.checked) for (let i = 0; i < shown.length; i += 4) if (shown[i + 3]) shown.set([0, 0, 0, 255], i);
       view.getContext('2d').putImageData(new ImageData(shown, width, height), 0, 0);
     };
-    const key = (text, label, to, grid) => {
-      const b = make('button', { textContent: text, onclick: () => { place = to; for (const x of grid.parentElement.querySelectorAll('.fxpos button')) x.setAttribute('aria-pressed', x === b); changed(); } });
+    const at = make('b', { textContent: 'Center' });
+    const key = (icon, label, to, grid) => {
+      const b = make('button', { innerHTML: icon, onclick: () => { place = to; at.textContent = label; for (const x of grid.parentElement.querySelectorAll('.fxpos button')) x.setAttribute('aria-pressed', x === b); changed(); } });
       b.setAttribute('aria-label', label); b.setAttribute('aria-pressed', label === 'Center'); grid.append(b);
     };
     const both = make('div', { className: 'fxpos' }), flat = make('div', { className: 'fxpos' }), tall = make('div', { className: 'fxpos' });
-    const ys = ['Top', 'Middle', 'Bottom'], xs = ['Left', 'Center', 'Right'], arrows = '↖↑↗←•→↙↓↘';
-    for (let n = 0; n < 9; n++) key(arrows[n], n === 4 ? 'Center' : `${ys[n / 3 | 0]} ${xs[n % 3]}`, [n % 3 / 2, (n / 3 | 0) / 2], both);
-    ['Left', 'Center', 'Right'].forEach((t, n) => key(t, 'Across ' + t, [n / 2, null], flat));
-    ys.forEach((t, n) => key(t, 'Down ' + t, [null, n / 2], tall));
-    const reset = make('button', { textContent: 'Reset position', onclick: () => { place = null; changed(); } });
+    const ys = ['Top', 'Middle', 'Bottom'], xs = ['Left', 'Center', 'Right'], turns = [-45, 0, 45, -90, 0, 90, -135, 180, 135];
+    turns.forEach((t, n) => key(arrow(t, n === 4 ? 'ring' : ''), n === 4 ? 'Center' : `${ys[n / 3 | 0]} ${xs[n % 3]}`, [n % 3 / 2, (n / 3 | 0) / 2], both));
+    xs.forEach((t, n) => key(arrow([-90, 0, 90][n], n === 1 ? 'mid' : ''), 'Horizontal ' + t, [n / 2, null], flat));
+    ys.forEach((t, n) => key(arrow([0, 90, 180][n], n === 1 ? 'mid' : ''), 'Vertical ' + t, [null, n / 2], tall));
+    const help = make('small', { hidden: true, textContent: 'Temporarily shows every pixel that is not fully empty as solid black, so you can spot very faint ones that affect the alignment. Your picture is not changed.' });
+    const why = make('button', { textContent: '?', className: 'help', ariaLabel: 'About reveal low opacity pixels', onclick: () => help.hidden = !help.hidden });
+    const reset = make('button', { textContent: 'Reset position', onclick: () => { place = null; at.textContent = 'Not moved'; for (const x of both.parentElement.querySelectorAll('.fxpos button')) x.setAttribute('aria-pressed', false); changed(); } });
     return {
-      el: make('div', {}, note, make('h4', { textContent: 'Both' }), both, make('h4', { textContent: 'Across only' }), flat, make('h4', { textContent: 'Down only' }), tall,
-        make('div', { className: 'fxrgb' }, reset), make('label', { className: 'fxrgb' }, faint, ' Show faint pixels'), view),
+      el: make('div', {}, note, make('h4', { textContent: 'Both' }), both, make('h4', { textContent: 'Horizontal' }), flat, make('h4', { textContent: 'Vertical' }), tall,
+        make('div', { className: 'fxrgb' }, reset), at, make('div', { className: 'fxrgb' }, make('label', {}, faint, ' Reveal low opacity pixels'), why), help, view),
       data: () => ({ place, mask })
     };
   }

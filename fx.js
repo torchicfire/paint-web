@@ -167,11 +167,11 @@ export function createEffects({ editor, say, into }) {
   const find = () => all.Adjustments[chosen] || all.Effects[chosen] || all.Plugins[chosen];
   let worker = null, busy = false, again = false, applying = false;
   const working = on => { busy = on; box.classList.toggle('busy', on); };
-  const stop = () => { worker?.terminate(); worker = null; again = applying = false; working(false); yes.textContent = 'Apply'; };
+  const stop = () => { worker?.terminate(); worker = null; again = applying = false; working(false); yes.textContent = PLUGINS[chosen] ? 'OK' : 'Apply'; };
   const inputs = () => ({ width: job.source.width, height: job.source.height, extra: head?.data(),
     values: [...sliders.querySelectorAll('input[type=range]')].map(i => +i.value),
     colors: [document.getElementById('color').value, document.getElementById('color2').value] });
-  const show = out => editor.adjustShow(job, new ImageData(out, job.source.width, job.source.height));
+  const show = out => { head?.shown?.(out); editor.adjustShow(job, new ImageData(out, job.source.width, job.source.height)); };
   const here = () => { if (graph) return show(applyLut(job.source.data, graph.params())); const { width, height, values, colors, extra } = inputs(); show(find()[1](job.source.data, width, height, values, colors, extra)); };
   const run = () => {
     waiting = 0;
@@ -190,11 +190,37 @@ export function createEffects({ editor, say, into }) {
     worker.postMessage({ name: chosen, lut: graph?.params(), pixels: first ? job.source.data : null, ...inputs() });
   };
   const soon = () => { if (!waiting) waiting = setTimeout(run, 30); };
-  const close = keep => {
-    if (!job) return;
-    clearTimeout(waiting); waiting = 0; stop();
-    editor.adjustEnd(job, keep && chosen); job = null; box.close();
+  // A pinned box is not modal: it stays open after Apply, and its tool icon closes it.
+  let openGroup = '', opener = null;
+  const pin = document.createElement('button');
+  pin.className = 'fxpin'; pin.setAttribute('aria-label', 'Keep this window open');
+  pin.innerHTML = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 2h6l-1 5 3 3H4l3-3zM9 10v6"/></svg>';
+  why.after(pin);
+  const pinned = () => pin.getAttribute('aria-pressed') === 'true';
+  const present = () => {
+    if (box.open) box.close();
+    box.style.top = pinned() ? opener.parentElement.getBoundingClientRect().bottom + 4 + 'px' : '';
+    pinned() ? box.show() : box.showModal();
+    box.focus();
   };
+  pin.onclick = () => { pin.setAttribute('aria-pressed', !pinned()); localStorage.setItem('paint-fx-pin-' + openGroup, pinned() ? 'yes' : 'no'); present(); };
+  // Drop the preview and clear the choice, keeping the box open.
+  const rest = () => {
+    clearTimeout(waiting); waiting = 0; stop();
+    if (job) editor.adjustEnd(job, false);
+    job = null; chosen = ''; yes.disabled = true; box.classList.remove('wide', 'tool'); panel.hidden = true; head = graph = null;
+    for (const b of grid.children) b.dataset.fx && b.setAttribute('aria-pressed', false);
+  };
+  const close = keep => {
+    clearTimeout(waiting); waiting = 0; stop();
+    if (job) editor.adjustEnd(job, keep && chosen);
+    job = null;
+    if (keep && pinned()) rest(); else box.close();
+  };
+  // Touching anything outside a pinned box drops the preview first, so drawing stays safe.
+  addEventListener('pointerdown', e => {
+    if (box.open && pinned() && job && !box.contains(e.target) && !e.target.closest('#pluginsButton,#adjustButton,#effectsButton')) rest();
+  }, true);
   // Apply waits for the preview that is still being worked out.
   const apply = () => {
     if (waiting) { clearTimeout(waiting); run(); }
@@ -241,10 +267,15 @@ export function createEffects({ editor, say, into }) {
   }
   function choose(name) {
     clearTimeout(waiting); waiting = 0; stop();
+    if (job) editor.adjustEnd(job, false);
+    job = editor.adjustStart();
+    if (!job) { say('Show the current layer first'); name = ''; }
     chosen = name;
     for (const b of grid.children) b.dataset.fx && b.setAttribute('aria-pressed', b.dataset.fx === name);
     explain(); build();
     yes.disabled = !find();
+    yes.textContent = PLUGINS[name] ? 'OK' : 'Apply';
+    box.classList.toggle('wide', name === 'Replace Colors');
     soon();
   }
   for (const [id, group, short, icon] of BUTTONS) {
@@ -253,8 +284,9 @@ export function createEffects({ editor, say, into }) {
     open.innerHTML = svg(icon) + `<span class="lbl">${short}</span>`;
     into.append(open);
     open.onclick = () => {
-      job = editor.adjustStart();
-      if (!job) return say('Show the current layer first');
+      if (box.open) { const same = openGroup === group; close(false); if (same) return; }
+      openGroup = group; opener = open;
+      pin.setAttribute('aria-pressed', localStorage.getItem('paint-fx-pin-' + group) === 'yes');
       title.textContent = group;
       grid.replaceChildren(...Object.keys(all[group]).flatMap(name => {
         const b = document.createElement('button');
@@ -264,7 +296,7 @@ export function createEffects({ editor, say, into }) {
         const h = document.createElement('h4'); h.textContent = headings[name];
         return [h, b];
       }));
-      choose(''); box.showModal(); box.focus(); // no ring on the first icon
+      rest(); present(); // focus on the box, so no ring on the first icon
     };
   }
   no.onclick = () => close(false);
@@ -281,5 +313,5 @@ export function createEffects({ editor, say, into }) {
   box.addEventListener('touchend', e => { if (e.target === box) e.preventDefault(); }, { passive: false }); // no click-through
   box.addEventListener('cancel', e => { e.preventDefault(); close(false); });
   // Shortcuts such as undo wait until the box is closed.
-  addEventListener('keydown', e => { if (box.open && e.key !== 'Escape') e.stopImmediatePropagation(); }, true);
+  addEventListener('keydown', e => { if (box.open && job && e.key !== 'Escape') e.stopImmediatePropagation(); }, true);
 }
