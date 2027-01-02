@@ -223,7 +223,7 @@ const edits = createEditPanel(editor, hit, say, floating);
 const optionBar = document.createElement('div');
 optionBar.id = 'options'; document.querySelector('header').after(optionBar);
 optionBar.append($('shape').closest('.split'), $('outlineOnly').parentElement, $('all'), $('none'), $('clearSel'), $('after').closest('.split'), $('tolWrap'));
-const extras = createExtras(editor, colors, say, floating);
+const extras = createExtras(editor, colors, say);
 // Resize quality is also beside the selection options, and redoes the last resize.
 const quick = document.createElement('span');
 quick.className = 'split'; quick.dataset.for = 'select move'; quick.dataset.title = 'Resize: '; quick.hidden = true;
@@ -253,7 +253,9 @@ function pickTool(next) {
   $('tolWrap').hidden = !['fill', 'select', 'picker', 'recolor'].includes(tool);
   $('tolWrap').style.visibility = tool === 'fill' || tool === 'recolor' || (tool === 'select' && $('shape').value === 'wand') ? '' : 'hidden';
   toolButtons.forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool));
-  size.parentElement.hidden = tool === 'text';
+  const tolUp = ['fill', 'select', 'picker'].includes(tool); // uses the Size row when Size is not needed
+  if (tolUp) sizeRow.prepend($('tolWrap')); else optionBar.prepend($('tolWrap'));
+  size.parentElement.hidden = tool === 'text' || tolUp;
   size.parentElement.style.visibility = ['brush', 'eraser', 'line', 'shapes', 'clone', 'recolor'].includes(tool) ? '' : 'hidden'; // the pencil is always 1 pixel
 }
 // Tapping the tool you are already on cycles through its options.

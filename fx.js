@@ -207,13 +207,26 @@ export function createEffects({ editor, say, into, view: canvas }) {
   const beside = () => canvas.beside(plugged() && !box.classList.contains('wide') ? Math.max(0, document.querySelector('main').getBoundingClientRect().right - box.getBoundingClientRect().left + 8) : 0);
   grow.onclick = () => { localStorage.setItem('paint-rc-wide', box.classList.toggle('wide') ? 'yes' : 'no'); present(); };
   const pinned = () => pin.getAttribute('aria-pressed') === 'true';
+  // Rule: a window that would need scrolling pushes the list to the side.
+  const sideways = () => {
+    box.classList.remove('side'); box.style.height = ''; arrange();
+    const tall = box.classList.contains('rcmode') || (!panel.hidden && panel.scrollHeight > panel.clientHeight + 2);
+    if (!tall || box.classList.contains('wide')) return;
+    box.classList.add('side'); arrange();
+    if (box.style.top) box.style.height = `calc(100% - ${box.style.top} - 8px)`;
+  };
   const present = () => {
     if (box.open) box.close();
     const wide = box.classList.contains('wide');
-    box.style.top = wide ? '' : opener.parentElement.getBoundingClientRect().bottom + 4 + 'px';
+    const rc = box.classList.contains('rcmode'); // the one window that does not open below its icon
+    box.style.top = wide || rc ? '' : opener.parentElement.getBoundingClientRect().bottom + 4 + 'px';
     box.style.marginTop = wide ? '' : '0';
     box.style.maxHeight = box.style.top && `calc(100% - ${box.style.top} - 8px)`;
+    box.style.height = '';
+    // It stops short of the cog column, so dark mode stays in reach.
+    box.style.right = rc && !wide ? innerWidth - document.getElementById('darkButton').getBoundingClientRect().left + 4 + 'px' : '';
     box.show();
+    sideways();
     box.focus(); beside();
   };
   pin.onclick = () => { pin.setAttribute('aria-pressed', !pinned()); localStorage.setItem('paint-fx-pin-' + openGroup, pinned() ? 'yes' : 'no'); present(); };
@@ -221,13 +234,13 @@ export function createEffects({ editor, say, into, view: canvas }) {
   const first = box.querySelector('.fxcard'), foot = first.querySelector('.fxfoot'), footCard = document.createElement('div');
   footCard.className = 'fxcard footcard';
   const arrange = () => {
-    if (box.classList.contains('rcmode')) { footCard.append(foot); box.append(footCard); } else { first.append(foot); footCard.remove(); }
+    if (box.classList.contains('rcmode') || box.classList.contains('side')) { footCard.append(foot); box.append(footCard); } else { first.append(foot); footCard.remove(); }
   };
   // Drop the preview and clear the choice, keeping the box open.
   const rest = () => {
     clearTimeout(waiting); waiting = 0; stop();
     if (job) editor.adjustEnd(job, false);
-    job = null; chosen = ''; yes.disabled = true; box.classList.remove('wide', 'rcmode', 'tool'); box.querySelector('.rcswaps')?.remove(); box.querySelector('.fxhead .rcgrow')?.remove(); arrange(); panel.hidden = true; head = graph = null;
+    job = null; chosen = ''; yes.disabled = true; box.classList.remove('wide', 'rcmode', 'tool', 'side'); box.querySelector('.rcswaps')?.remove(); box.querySelector('.fxhead .rcgrow')?.remove(); arrange(); panel.hidden = true; head = graph = null;
     for (const b of grid.children) b.dataset.fx && b.setAttribute('aria-pressed', false);
     beside();
   };
@@ -240,16 +253,15 @@ export function createEffects({ editor, say, into, view: canvas }) {
   // Outside the box. Pinned: touching a control drops the preview. Replace Colors: the
   // picture can be zoomed and moved, and unpinned only one quick tap cancels.
   let out = null, swallow = 0;
-  const outside = t => !box.contains(t) && !t.closest('footer');
+  const outside = t => !box.contains(t) && !t.closest('footer,#darkButton') && !(pinned() && t.closest('#pluginsButton,#adjustButton,#effectsButton'));
   addEventListener('pointerdown', e => {
     if (!box.open || !outside(e.target)) return;
     out = e.isPrimary ? { x: e.clientX, y: e.clientY, time: e.timeStamp, main: !!e.target.closest('main') } : null;
-    if (pinned() && job && !e.target.closest('main,#pluginsButton,#adjustButton,#effectsButton')) { rest(); present(); }
   }, true);
   addEventListener('pointerup', e => {
     const t = out; out = null;
     if (!t || !box.open || !e.isPrimary || e.timeStamp - t.time >= 450 || Math.hypot(e.clientX - t.x, e.clientY - t.y) >= 15) return;
-    if (t.main) { // shake: this window stays open
+    if (t.main || pinned()) { // shake: this window stays open
       box.animate([0, -10, 10, -6, 0].map(x => ({ translate: x + 'px' })), 300); say('Use Cancel to close this window');
     } else if (!pinned() && document.getElementById('tapCancel').checked) { swallow = performance.now(); close(false); }
   }, true);
@@ -317,7 +329,7 @@ export function createEffects({ editor, say, into, view: canvas }) {
     box.classList.toggle('rcmode', name === 'Replace Colors');
     box.classList.toggle('wide', name === 'Replace Colors' && localStorage.getItem('paint-rc-wide') === 'yes');
     arrange();
-    if (box.open) { if (name === 'Replace Colors') present(); else beside(); }
+    if (box.open) { const first = grid.parentElement, y = grid.scrollTop, y2 = first.scrollTop; present(); grid.scrollTop = y; first.scrollTop = y2; }
     soon();
   }
   for (const [id, group, short, icon] of BUTTONS) {

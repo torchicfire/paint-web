@@ -14,12 +14,13 @@ export function createAids({ editor, main, stage, hit, say, pickTool, paint, pan
   let snap = on('snap');
   const geometry = () => { const s = stage.getBoundingClientRect(), m = main.getBoundingClientRect(); return { z: s.width / hit.width || 1, x: s.left - m.left, y: s.top - m.top, m }; };
   function ruler(canvas, length, origin, z, pixels, across) {
-    canvas.width = across ? length : 20; canvas.height = across ? 20 : length;
-    const c = canvas.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, canvas.width, canvas.height);
+    const d = devicePixelRatio || 1, W = across ? length : 20, H = across ? 20 : length;
+    canvas.width = Math.round(W * d); canvas.height = Math.round(H * d); canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    const c = canvas.getContext('2d'); c.scale(d, d); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
     c.fillStyle = '#333'; c.font = '9px sans-serif';
     const step = [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2000].find(n => n * z >= 45) || 5000;
     for (let v = 0; v <= pixels; v += step) {
-      const at = origin + v * z;
+      const at = Math.round((origin + v * z) * d) / d; // on whole screen pixels
       if (across) { c.fillRect(at, 10, 1, 10); c.fillText(v, at + 2, 9); }
       else { c.fillRect(10, at, 10, 1); c.save(); c.translate(9, at + 2); c.rotate(Math.PI / 2); c.fillText(v, 0, 0); c.restore(); }
     }
