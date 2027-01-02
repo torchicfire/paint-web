@@ -491,18 +491,29 @@ header{row-gap:4px;padding-bottom:0}
 #align:not([hidden]){display:flex}
 #align button{min-height:32px;height:32px}
 #options{height:48px}
+.rcswaps{display:flex;justify-content:center;align-items:center;gap:6px;margin-bottom:8px;white-space:nowrap;font-size:14px}
+#fx .rcdiscard{position:relative;min-width:44px;width:44px;padding:0;display:flex;align-items:center;justify-content:center}
+.rcdiscard.new::after{content:'';position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:#f80}
+#fx .rcright .rcgrow{display:flex;justify-content:center;align-items:center;width:50px;margin:0 auto 4px;border:1px solid #8ab4e5;background:#ecf4fd;color:#4a8fd6}
+#fx.wide .rcright .rcgrow{border-color:#e58a8a;background:#fdecec;color:#e06666}
+#fx.wide .rcgrow svg{transform:rotate(180deg)}
+.rcright .rcpick{flex-wrap:nowrap;gap:8px;white-space:nowrap}
+.rc fieldset{cursor:pointer}
+#fx.wide.rcmode.plugin{margin-top:28px;max-height:calc(100% - 36px)}
+#fx.wide.rcmode.plugin[style*="top:"]{margin-top:0}
+@media (orientation:landscape){#fx.wide .fxfoot{position:relative}#fx.wide .rcswaps{position:absolute;left:0;right:0;bottom:0;margin:0;pointer-events:none}#fx.wide .rcswaps>*{pointer-events:auto}}
 #fx .fxgrow{display:none;width:50px;margin-right:auto;justify-content:center;border:1px solid #8ab4e5;background:#ecf4fd;color:#4a8fd6}
 #fx.rcmode .fxgrow{display:flex;align-items:center}
 #fx.rcmode .fxpin{margin-right:0}
 #fx.wide .fxgrow{border-color:#e58a8a;background:#fdecec;color:#e06666}
 #fx.wide .fxgrow svg{transform:rotate(180deg)}
-#fx.rcmode:not(:modal){max-height:calc(100% - 8px);top:0;z-index:8}
+#fx.plugin:not(:modal){max-height:calc(100% - 8px);top:0;z-index:8}
 .rcpics{display:grid;gap:6px}
 .rcpane small{display:none}
-.rcpane:first-child{display:none}
+.rcpane+.rcpane{display:none}
 .rcview{height:28vh}
 #fx.wide .rcpics{grid-template-columns:1fr 1fr}
-#fx.wide .rcpane:first-child,#fx.wide .rcpane small{display:block}
+#fx.wide .rcpane,#fx.wide .rcpane small{display:block}
 #fx.wide .rc{display:block}
 #fx.wide .rcright{position:static}
 #fx.wide .rcview{height:max(180px,calc(100vh - 500px))}

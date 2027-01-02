@@ -79,7 +79,8 @@ export function createView(main, stage, base, { onStart, penDown, keepZoom, labe
   document.addEventListener('gesturestart', e => { e.preventDefault(); lastScale = 1; });
   document.addEventListener('gesturechange', e => {
     e.preventDefault();
-    if (!down.size && !penDown()) zoom(e.scale / lastScale, e.clientX == null ? centre() : rel(e));
+    // Only pinches on the picture itself, not ones inside a window's preview.
+    if (main.contains(e.target) && !down.size && !penDown()) zoom(e.scale / lastScale, e.clientX == null ? centre() : rel(e));
     lastScale = e.scale;
   });
   // Hold Space and drag to pan, as in Paint.NET.

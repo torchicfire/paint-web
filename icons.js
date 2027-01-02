@@ -24,6 +24,7 @@ const ICONS = {
   save: [`<path d="M4 4h13l3 3v13H4z" fill="${B}" stroke="#1c5a9e"/><path d="M8 4v6h8V4M7 20v-6h10v6" stroke="#fff"/>`, 'Save'],
   undo: [`<path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12" stroke="${B}"/>`, 'Undo'],
   redo: [`<path d="M15 5l5 5-5 5M20 10H10a6 6 0 0 0 0 12" stroke="${B}"/>`, 'Redo'],
+  discard: [`<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>`, 'Discard'],
   clear: [`${page}<path d="M9 11l6 6M15 11l-6 6" stroke="${R}"/>`, 'Clear layer'],
   brush: [`<path d="M20 3L10 13l2 2 9-10z" fill="${Y}"/><path d="M9 14c-4 0-2 5-6 6 5 2 9 0 8-4z" fill="${B}"/>`, 'Paintbrush'],
   eraser: [`<path d="M4 15l9-9 7 7-7 7H9z" fill="#f4a6b8"/><path d="M13 20h8"/>`, 'Eraser'],

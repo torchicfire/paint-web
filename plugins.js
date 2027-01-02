@@ -1,4 +1,5 @@
 // Built-in versions of the Replace Colors and Align Object plugins.
+import { svg } from './icons.js';
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
 function hsv(r, g, b) {
@@ -70,7 +71,8 @@ function replacePanel({ source }, changed) {
   let n = 0, pick = 'from', hsvNow = [0, 0, 100], open = false;
   const cur = () => swaps[n];
   const done = () => { render(); changed(); };
-  const put = (key, value) => { cur()[key] = value; cur().on = key === 'to'; // a new affected color waits for a New color
+  const put = (key, value) => { if (key === 'from') cur().to = value; // New color starts as a copy
+    cur()[key] = value; cur().on = key === 'to'; // a new affected color waits for a New color
     done(); };
   const hexBox = key => { const t = make('input', { type: 'text', className: 'rchex', maxLength: 7, ariaLabel: 'Hex' }); t.onchange = () => { const v = t.value.trim().replace(/^#?/, '#').toLowerCase(); /^#[0-9a-f]{6}$/.test(v) ? put(key, v) : render(); }; return t; };
   const swatch = key => make('button', { className: 'rcswatch', ariaLabel: key === 'from' ? 'Affected color' : 'New color', onclick: () => { pick = key; render(); } });
@@ -83,13 +85,15 @@ function replacePanel({ source }, changed) {
   const group = (title, ...kids) => make('fieldset', {}, make('legend', { textContent: title }), ...kids);
   const copy = make('button', { textContent: 'Copy affected color', onclick: () => put('to', cur().from) });
   const groups = { from: group('Affected color', make('div', { className: 'rcline' }, sw.from, ...affected.map(c => c.el), hx.from)), to: group('New color', make('div', { className: 'rcline' }, sw.to, copy, hx.to)) };
+  // Pressing anywhere in a box (except Copy) makes it the one a tap picks for.
+  for (const key of ['from', 'to']) groups[key].onclick = e => { if (e.target !== copy && pick !== key) { pick = key; render(); } };
   const chips = QUICK.map(c => { const b = make('button', { ariaLabel: 'New color ' + c, onclick: () => put('to', c) }); b.style.background = c; return b; });
   const extra = make('div', {}, ...adjust.map(c => c.el));
   const toggle = make('button', { onclick: () => { open = !open; render(); } });
   const prev = make('button', { textContent: '◂ Previous', onclick: () => { n--; done(); } }), count = make('span');
   const next = make('button', { onclick: () => { if (n === swaps.length - 1) swaps.push(fresh()); n++; done(); } });
-  const remove = make('button', { textContent: 'Remove', onclick: () => { swaps.splice(n, 1); n = Math.min(n, swaps.length - 1); done(); } });
-  const radios = ['from', 'to'].map(key => { const r = make('input', { type: 'radio', name: 'rcpick', onchange: () => { pick = key; render(); } }); return [r, make('label', {}, r, key === 'from' ? ' Affected color' : ' New color')]; });
+  const remove = make('button', { innerHTML: svg('discard'), className: 'rcdiscard new', ariaLabel: 'Remove this swap', onclick: () => { swaps.splice(n, 1); n = Math.min(n, swaps.length - 1); done(); } });
+  const radios = ['from', 'to'].map(key => { const r = make('input', { type: 'radio', name: 'rcpick', onchange: () => { pick = key; render(); } }); return [r, make('label', {}, r, key === 'from' ? ' Affected' : ' New')]; });
   // Two pictures that zoom together: the original and the result. Small window shows the result.
   const orig = make('canvas', { width, height }), art = make('canvas', { width, height }), artx = art.getContext('2d');
   orig.getContext('2d').putImageData(source, 0, 0); artx.putImageData(source, 0, 0);
@@ -97,9 +101,9 @@ function replacePanel({ source }, changed) {
     const view = make('canvas'), frame = make('div', { className: 'rcview' }, view);
     return { image, view, frame, el: make('div', { className: 'rcpane' }, make('small', { textContent: title }), frame) };
   });
-  let z = 1, ox = 0, oy = 0, scale = 1, mark = null, tap = null, timer = 0; const fingers = new Map();
+  let z = 1, ox = 0, oy = 0, scale = 1, mark = null, markAt = 0, tap = null, timer = 0; const fingers = new Map();
   const draw = () => {
-    for (const { image, view, frame } of panes) {
+    for (const [i, { image, view, frame }] of panes.entries()) {
       const W = frame.clientWidth, H = frame.clientHeight, d = devicePixelRatio || 1, ctx = view.getContext('2d');
       if (!W || !H) continue;
       view.width = Math.round(W * d); view.height = Math.round(H * d);
@@ -107,7 +111,7 @@ function replacePanel({ source }, changed) {
       const fit = (o, size, room) => size <= room ? (room - size) / 2 : Math.min(0, Math.max(room - size, o));
       ox = fit(ox, width * scale, W); oy = fit(oy, height * scale, H);
       ctx.setTransform(d * scale, 0, 0, d * scale, d * ox, d * oy); ctx.imageSmoothingEnabled = false; ctx.drawImage(image, 0, 0);
-      if (!mark) continue;
+      if (!mark || (i !== markAt && panes[1 - i].frame.clientWidth)) continue; // only on the picture pressed
       ctx.setTransform(d, 0, 0, d, 0, 0);
       const cx = ox + (mark[0] + 0.5) * scale, cy = oy + (mark[1] + 0.5) * scale, cross = new Path2D();
       cross.arc(cx, cy, 8, 0, 7);
@@ -125,28 +129,34 @@ function replacePanel({ source }, changed) {
   };
   const sample = (e, key) => {
     const p = pixel(e); if (!p) return;
-    mark = p;
+    mark = p; markAt = e.frame === panes[1].frame ? 1 : 0;
     // Affected colors always come from the original; a new color comes from the picture tapped.
     const from = key === 'to' && e.frame === panes[1].frame ? art : orig;
     put(key, hex([...from.getContext('2d').getImageData(p[0], p[1], 1, 1).data.slice(0, 3)]));
   };
-  for (const { frame } of panes) {
+  for (const [i, { frame }] of panes.entries()) {
     const kept = e => ({ clientX: e.clientX, clientY: e.clientY, button: e.button, currentTarget: frame, frame });
+    const keyFor = button => button === 2 ? 'to' : pick;
     frame.onpointerdown = e => {
       frame.setPointerCapture(e.pointerId); fingers.set(e.pointerId, e); clearTimeout(timer);
       tap = fingers.size === 1 ? kept(e) : null;
-      if (tap) timer = setTimeout(() => { if (tap) sample(tap, 'to'); tap = null; }, 500);
+      if (tap) timer = setTimeout(() => { if (tap && !tap.slid) { sample(tap, 'to'); tap = null; } }, 500);
     };
+    // One finger slides the cursor; two fingers zoom and move the picture.
     frame.onpointermove = e => {
       const old = fingers.get(e.pointerId);
-      if (!old) { mark = pixel(e) || mark; return draw(); }
-      if (tap && Math.hypot(e.clientX - tap.clientX, e.clientY - tap.clientY) > 8) { tap = null; clearTimeout(timer); }
-      const other = [...fingers.values()].find(f => f.pointerId !== e.pointerId);
-      if (other) zoom(Math.hypot(e.clientX - other.clientX, e.clientY - other.clientY) / (Math.hypot(old.clientX - other.clientX, old.clientY - other.clientY) || 1), (e.clientX + other.clientX) / 2, (e.clientY + other.clientY) / 2, frame);
-      else if (!tap) { ox += e.clientX - old.clientX; oy += e.clientY - old.clientY; draw(); }
+      if (!old) { if (mark && markAt === i) { mark = pixel(e) || mark; draw(); } return; }
       fingers.set(e.pointerId, e);
+      const other = [...fingers.values()].find(f => f.pointerId !== e.pointerId);
+      if (other) {
+        tap = null; clearTimeout(timer);
+        ox += (e.clientX - old.clientX) / 2; oy += (e.clientY - old.clientY) / 2;
+        zoom(Math.hypot(e.clientX - other.clientX, e.clientY - other.clientY) / (Math.hypot(old.clientX - other.clientX, old.clientY - other.clientY) || 1), (e.clientX + other.clientX) / 2, (e.clientY + other.clientY) / 2, frame);
+      } else if (tap && (tap.slid || Math.hypot(e.clientX - tap.clientX, e.clientY - tap.clientY) > 8)) {
+        tap.slid = true; clearTimeout(timer); sample(kept(e), keyFor(tap.button));
+      }
     };
-    frame.onpointerup = frame.onpointercancel = e => { clearTimeout(timer); fingers.delete(e.pointerId); if (tap && e.type === 'pointerup') sample(tap, e.button === 2 ? 'to' : pick); tap = null; };
+    frame.onpointerup = frame.onpointercancel = e => { clearTimeout(timer); fingers.delete(e.pointerId); if (tap && !tap.slid && e.type === 'pointerup') sample(tap, keyFor(e.button)); tap = null; };
     frame.onwheel = e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX, e.clientY, frame); };
     frame.oncontextmenu = e => e.preventDefault();
     new ResizeObserver(draw).observe(frame);
@@ -174,12 +184,15 @@ function replacePanel({ source }, changed) {
   const left = part('rcctl', part('rctop', groups.from, groups.to),
     part('rcmid', make('h4', { textContent: 'RGB' }), ...news.map(c => c.el), make('h4', { textContent: 'HSV' }), ...hsvs.map(c => c.el)),
     part('rcq', make('div', { textContent: 'Quick colors for New color' }), make('div', { className: 'rcquick' }, ...chips)),
-    part('rcend', toggle, extra, make('div', { className: 'rcline' }, prev, count, next, remove)));
-  const right = make('div', { className: 'rcright' }, make('div', { className: 'rcline' }, 'Tap picks for:', radios[0][1], radios[1][1], reset),
-    make('small', { textContent: 'Long press always picks the new color. Pinch zooms. ' }), waiting, part('rcpics', ...panes.map(p => p.el)));
+    part('rcend', toggle, extra));
+  const bigger = make('button', { className: 'rcgrow', ariaLabel: 'Expand or shrink' });
+  const right = make('div', { className: 'rcright' }, bigger,
+    make('small', { textContent: 'Press the picture: affected color (or New, if selected). Long press: new color. Slide to move the cursor; two fingers zoom and move.' }),
+    make('div', { className: 'rcline rcpick' }, radios[0][1], radios[1][1], reset), waiting, part('rcpics', ...panes.map(p => p.el)));
   return {
     el: make('div', { className: width / height > 1.5 ? 'rc flat' : 'rc' }, right, left),
     data: () => ({ swaps }),
+    grow: bigger, foot: part('rcswaps', prev, count, next, remove),
     shown: out => { artx.putImageData(new ImageData(out.slice(), width, height), 0, 0); draw(); }
   };
 }

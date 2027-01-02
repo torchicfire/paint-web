@@ -200,17 +200,17 @@ export function createEffects({ editor, say, into, view: canvas }) {
   const grow = document.createElement('button');
   grow.className = 'fxgrow'; grow.setAttribute('aria-label', 'Expand or shrink');
   grow.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l-7 7 7 7M20 5l-7 7 7 7"/></svg>';
-  pin.after(grow);
-  const replacing = () => box.open && box.classList.contains('rcmode');
-  // Keep the main picture in view beside the small Replace Colors window.
-  const beside = () => canvas.beside(replacing() && !box.classList.contains('wide') ? Math.max(0, document.querySelector('main').getBoundingClientRect().right - box.getBoundingClientRect().left + 8) : 0);
+  why.before(grow);
+  // Every plugin window is non-modal, with the main picture beside it and zoom still working.
+  const plugged = () => box.open && box.classList.contains('plugin');
+  const beside = () => canvas.beside(plugged() && !box.classList.contains('wide') ? Math.max(0, document.querySelector('main').getBoundingClientRect().right - box.getBoundingClientRect().left + 8) : 0);
   grow.onclick = () => { localStorage.setItem('paint-rc-wide', box.classList.toggle('wide') ? 'yes' : 'no'); beside(); };
   const pinned = () => pin.getAttribute('aria-pressed') === 'true';
   const present = () => {
     if (box.open) box.close();
     box.style.top = pinned() ? opener.parentElement.getBoundingClientRect().bottom + 4 + 'px' : '';
     box.style.maxHeight = box.style.top && `calc(100% - ${box.style.top} - 8px)`;
-    pinned() || box.classList.contains('rcmode') ? box.show() : box.showModal();
+    pinned() || box.classList.contains('plugin') ? box.show() : box.showModal();
     box.focus();
   };
   pin.onclick = () => { pin.setAttribute('aria-pressed', !pinned()); localStorage.setItem('paint-fx-pin-' + openGroup, pinned() ? 'yes' : 'no'); present(); };
@@ -218,7 +218,7 @@ export function createEffects({ editor, say, into, view: canvas }) {
   const rest = () => {
     clearTimeout(waiting); waiting = 0; stop();
     if (job) editor.adjustEnd(job, false);
-    job = null; chosen = ''; yes.disabled = true; box.classList.remove('wide', 'rcmode', 'tool'); panel.hidden = true; head = graph = null;
+    job = null; chosen = ''; yes.disabled = true; box.classList.remove('wide', 'rcmode', 'plugin', 'tool'); box.querySelector('.rcswaps')?.remove(); panel.hidden = true; head = graph = null;
     for (const b of grid.children) b.dataset.fx && b.setAttribute('aria-pressed', false);
     beside();
   };
@@ -234,16 +234,16 @@ export function createEffects({ editor, say, into, view: canvas }) {
   const outside = t => !box.contains(t) && !t.closest('footer');
   addEventListener('pointerdown', e => {
     if (!box.open || !outside(e.target)) return;
-    if (replacing() && !pinned()) out = e.isPrimary ? { x: e.clientX, y: e.clientY, time: e.timeStamp } : null;
-    else if (pinned() && job && !(replacing() && e.target.closest('main')) && !e.target.closest('#pluginsButton,#adjustButton,#effectsButton')) { rest(); present(); }
+    if (plugged() && !pinned()) out = e.isPrimary ? { x: e.clientX, y: e.clientY, time: e.timeStamp } : null;
+    else if (pinned() && job && !(plugged() && e.target.closest('main')) && !e.target.closest('#pluginsButton,#adjustButton,#effectsButton')) { rest(); present(); }
   }, true);
   addEventListener('pointerup', e => {
     const t = out; out = null;
-    if (t && replacing() && e.isPrimary && document.getElementById('tapCancel').checked && e.timeStamp - t.time < 450 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 15) { swallow = performance.now(); close(false); }
+    if (t && plugged() && e.isPrimary && document.getElementById('tapCancel').checked && e.timeStamp - t.time < 450 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 15) { swallow = performance.now(); close(false); }
   }, true);
   addEventListener('pointercancel', () => out = null, true);
   addEventListener('click', e => { // the cancelling tap presses nothing else
-    if (outside(e.target) && (performance.now() - swallow < 500 || (replacing() && !pinned()))) { e.stopPropagation(); e.preventDefault(); }
+    if (outside(e.target) && (performance.now() - swallow < 500 || (plugged() && !pinned()))) { e.stopPropagation(); e.preventDefault(); }
   }, true);
   // Apply waits for the preview that is still being worked out.
   const apply = () => {
@@ -276,7 +276,10 @@ export function createEffects({ editor, say, into, view: canvas }) {
     const tool = GRAPHS[chosen];
     graph = tool && view === 'graph' ? tool(soon, job.source.data) : null;
     box.classList.toggle('tool', !!graph);
+    box.querySelector('.rcswaps')?.remove();
     head = PANELS[chosen]?.(job, soon, () => inputs().values) || null;
+    if (head?.foot) box.querySelector('.fxfoot').prepend(head.foot);
+    if (head?.grow) { head.grow.innerHTML = grow.innerHTML; head.grow.onclick = grow.onclick; }
     const parts = graph ? [graph.el] : [...(head ? [head.el] : []), ...(find()?.[0] || []).map(row)];
     seg.replaceChildren(); seg.hidden = !tool;
     if (tool) {
@@ -300,8 +303,9 @@ export function createEffects({ editor, say, into, view: canvas }) {
     yes.disabled = !find();
     yes.textContent = PLUGINS[name] ? 'OK' : 'Apply';
     box.classList.toggle('rcmode', name === 'Replace Colors');
+    box.classList.toggle('plugin', !!PLUGINS[name]);
     box.classList.toggle('wide', name === 'Replace Colors' && localStorage.getItem('paint-rc-wide') === 'yes');
-    if (box.open) { if (!pinned() && box.matches(':modal') === box.classList.contains('rcmode')) present(); beside(); }
+    if (box.open) { if (!pinned() && box.matches(':modal') === box.classList.contains('plugin')) present(); beside(); }
     soon();
   }
   for (const [id, group, short, icon] of BUTTONS) {
