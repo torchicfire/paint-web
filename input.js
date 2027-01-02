@@ -28,6 +28,7 @@ export function attachInput(el, { fingerDraws, penSeen, busy, point, end, cancel
 
   el.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (document.querySelector('#fx.rcmode[open]')) return; // Replace Colors: look, don't draw
     if (e.pointerType === 'pen') { dropTouch(); penSeen(); }
     else if (e.pointerType === 'touch') {
       if (active?.type === 'touch') return drop(); // second finger: a gesture

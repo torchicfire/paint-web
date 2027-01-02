@@ -226,6 +226,8 @@ function syncAA() {
   $('antialias').setAttribute('aria-pressed', aa[tool]); editor.smoothFill = aa.fill; editor.hard = !aa[tool];
 }
 const toolButtons = document.querySelectorAll('[data-tool]');
+const sizeRow = Object.assign(document.createElement('div'), { id: 'sizeRow' });
+$('size').parentElement.before(sizeRow); sizeRow.append($('size').parentElement, $('align'));
 function pickTool(next) {
   if (next !== tool && tool !== 'picker') previous = tool;
   if (next !== 'text') extras.finish(true);
@@ -238,7 +240,8 @@ function pickTool(next) {
   $('tolWrap').hidden = !['fill', 'select', 'picker', 'recolor'].includes(tool);
   $('tolWrap').style.visibility = tool === 'fill' || tool === 'recolor' || (tool === 'select' && $('shape').value === 'wand') ? '' : 'hidden';
   toolButtons.forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool));
-  size.parentElement.style.opacity = ['brush', 'eraser', 'line', 'shapes', 'clone', 'recolor'].includes(tool) ? 1 : 0.35; // the pencil is always 1 pixel
+  size.parentElement.hidden = tool === 'text';
+  size.parentElement.style.visibility = ['brush', 'eraser', 'line', 'shapes', 'clone', 'recolor'].includes(tool) ? '' : 'hidden'; // the pencil is always 1 pixel
 }
 // Tapping the tool you are already on cycles through its options.
 const CYCLE = { select: 'shape', picker: 'after', shapes: 'form', gradient: 'grad', line: 'lineStyle' };
@@ -342,7 +345,7 @@ $('dark').onchange = () => { applyDark(); face(); };
 night.onclick = () => { $('dark').checked = !$('dark').checked; $('dark').onchange(); };
 face();
 new ResizeObserver(() => document.querySelector('header').style.minHeight = icons.offsetHeight + 'px').observe(icons);
-createEffects({ editor, say, into: icons });
+createEffects({ editor, say, into: icons, view });
 // Antialias (smooth edges). Fill starts from the Settings choice; brush, line and shapes start on.
 $('smoothDefault').checked = localStorage.getItem('paint-smooth') === 'yes';
 var aa = { fill: $('smoothDefault').checked, brush: true, line: true, shapes: true, text: true };

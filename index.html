@@ -481,9 +481,48 @@ html:not(.dark) .rcright{background:#fff}
 #fx.wide .rcview{height:55vh}
 .rcright .rcline{gap:4px 10px;font-size:13px}
 .rcright .rcgrow{display:block;margin:0 auto 4px;min-height:32px}
-@media (orientation:landscape){#fx.wide .rc{display:grid;grid-template-columns:minmax(0,1fr) 330px;align-items:start}#fx.wide .rcview{height:calc(100vh - 260px)}#fx.wide:not(:modal) .rcview{height:calc(75vh - 190px)}}
 #options .split[data-for=text]{flex:none}
 #options .split[data-for=text] button{min-width:170px}
+header{row-gap:4px;padding-bottom:0}
+#sizeRow{flex-basis:100%;display:flex;align-items:center;gap:6px;height:36px;border-top:1px solid #8884}
+#sizeRow label{min-height:0;height:34px}
+#sizeRow label[hidden]{display:none}
+#align{gap:6px}
+#align:not([hidden]){display:flex}
+#align button{min-height:32px;height:32px}
+#options{height:48px}
+#fx .fxgrow{display:none;width:50px;margin-right:auto;justify-content:center;border:1px solid #8ab4e5;background:#ecf4fd;color:#4a8fd6}
+#fx.rcmode .fxgrow{display:flex;align-items:center}
+#fx.rcmode .fxpin{margin-right:0}
+#fx.wide .fxgrow{border-color:#e58a8a;background:#fdecec;color:#e06666}
+#fx.wide .fxgrow svg{transform:rotate(180deg)}
+#fx.rcmode:not(:modal){max-height:calc(100% - 8px);top:0;z-index:8}
+.rcpics{display:grid;gap:6px}
+.rcpane small{display:none}
+.rcpane:first-child{display:none}
+.rcview{height:28vh}
+#fx.wide .rcpics{grid-template-columns:1fr 1fr}
+#fx.wide .rcpane:first-child,#fx.wide .rcpane small{display:block}
+#fx.wide .rc{display:block}
+#fx.wide .rcright{position:static}
+#fx.wide .rcview{height:max(180px,calc(100vh - 500px))}
+#fx.wide .rcctl{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-areas:"top mid end" "q mid end";gap:0 12px;align-items:start}
+.rctop{grid-area:top}.rcmid{grid-area:mid}.rcq{grid-area:q}.rcend{grid-area:end}
+#fx.wide .rcmid h4{margin:0}
+#fx.wide .rcrow{margin:1px 0}
+.rcend .rcrow{flex-wrap:wrap}
+.rcend .rcrow span{flex-basis:100%}
+#fx.wide .rc.flat .rcpics{grid-template-columns:1fr}
+@media (orientation:portrait){#fx.wide .rcctl{grid-template-columns:1fr 1fr;grid-template-areas:"top mid" "q mid" "end end"}#fx.wide .rcview{height:32vh}#fx.wide .rc.flat .rcview{height:18vh}}
+@media (orientation:landscape){#fx.wide .rc.flat{display:grid;grid-template-columns:40% 1fr;gap:12px;align-items:start}#fx.wide .rc.flat .rcview{height:calc(50vh - 120px)}#fx.wide .rc.flat .rcctl{grid-template-columns:1fr 1fr;grid-template-areas:"top mid" "q mid" "end end"}}
+#fx.wide .fxcard{padding:8px 12px}
+#fx.wide .rcright>small{display:inline}
+#fx.wide .rcright{text-align:center}
+#fx.wide .rc .rcreset,#fx.wide .rc input.rcnum{min-height:32px;height:32px}
+#fx.rcmode .rcquick button{min-height:0;height:32px}
+#fx.wide .rcview{height:max(150px,calc(100vh - 510px))}
+@media (orientation:portrait){#fx.wide .rcview{height:32vh}#fx.wide .rc.flat .rcview{height:18vh}}
+@media (orientation:landscape){#fx.wide .rc.flat .rcview{height:calc(50vh - 120px)}}
 </style></head><body>
 <header>
 <div class="group"><button id="new">New</button><button id="open">Open</button><button id="save">Save</button>
@@ -525,7 +564,7 @@ Off: the whole picture is fitted again.</p><div class="set"><label>Grid size <se
 Off: use the Cancel button.</p><h4>Toolbar</h4><div class="set"><span>Button style</span><span class="split" data-title=""><button></button><span class="arrow">▾<select id="style"><option value="icons">Icons only</option><option value="both">Icons and labels</option><option value="text">Text only</option></select></span></span></div><button id="restore">Restore defaults</button></div>
 <button id="press" hidden aria-label="Push to draw"></button>
 <div id="quick"><div><button id="quickUndo" aria-label="Undo"></button><button id="quickRedo" aria-label="Redo"></button></div></div>
-<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="foot"><span id="status">Ready</span> · paint-web v59 · <span id="offline">Preparing offline copy…</span></span></footer>
+<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="foot"><span id="status">Ready</span> · paint-web v60 · <span id="offline">Preparing offline copy…</span></span></footer>
 <script type="module" src="app.js"></script>
 <script type="module" src="sharp.js"></script>
 <script type="module" src="sliders.js"></script><script type="module" src="overlay.js"></script></body></html>

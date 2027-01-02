@@ -1,11 +1,12 @@
 // Zoom and pan only. Never changes the picture.
 export function createView(main, stage, base, { onStart, penDown, keepZoom, label }) {
+  let inset = 0, before = null; // room taken on the right by a window
   let s = 1, x = 0, y = 0, space = false, drag = null, used = false, lastScale = 1;
   const touches = new Map(), down = new Set();
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const rel = e => { const r = main.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   const centre = () => ({ x: main.clientWidth / 2, y: main.clientHeight / 2 });
-  const fitScale = () => Math.min((main.clientWidth - 16) / base.width, (main.clientHeight - 16) / base.height);
+  const fitScale = () => Math.min((main.clientWidth - inset - 16) / base.width, (main.clientHeight - 16) / base.height);
   function draw() {
     x = clamp(x, 40 - base.width * s, main.clientWidth - 40);
     y = clamp(y, 40 - base.height * s, main.clientHeight - 40);
@@ -17,7 +18,7 @@ export function createView(main, stage, base, { onStart, penDown, keepZoom, labe
   }
   function fit() {
     s = fitScale();
-    x = (main.clientWidth - base.width * s) / 2; y = (main.clientHeight - base.height * s) / 2;
+    x = (main.clientWidth - inset - base.width * s) / 2; y = (main.clientHeight - base.height * s) / 2;
     draw();
   }
   // Zoom level and the picture point in the middle of the screen.
@@ -28,7 +29,7 @@ export function createView(main, stage, base, { onStart, penDown, keepZoom, labe
     kept = { s, u: (main.clientWidth / 2 - x) / s, v: (main.clientHeight / 2 - y) / s }; store();
   }
   function apply() {
-    if (!kept || !keepZoom()) return fit();
+    if (inset || !kept || !keepZoom()) return fit();
     s = kept.s; x = main.clientWidth / 2 - kept.u * s; y = main.clientHeight / 2 - kept.v * s; draw();
   }
   function reset() { kept = null; store(); fit(); }
@@ -103,5 +104,10 @@ export function createView(main, stage, base, { onStart, penDown, keepZoom, labe
     if (!document.hidden) settle();
   });
 
-  return { pan, reset, settle, zoom, busy: () => used || space, release: () => { touches.clear(); used = false; } };
+  function beside(room) {
+    if (room) { before ||= { s, x, y, kept }; inset = room; return fit(); }
+    if (!before) return;
+    ({ s, x, y, kept } = before); before = null; inset = 0; store(); draw();
+  }
+  return { beside, pan, reset, settle, zoom, busy: () => used || space, release: () => { touches.clear(); used = false; } };
 }

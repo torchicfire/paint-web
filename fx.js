@@ -154,7 +154,7 @@ const BUTTONS = [
   ['adjustButton', 'Adjustments', 'Adjust', ring(12, 12, 9, '#fff') + path('M12 3a9 9 0 0 1 0 18z', '#555')],
   ['effectsButton', 'Effects', 'Effects', path('M9 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z', '#f5b921') + path('M18 13l1 3 3 1-3 1-1 3-1-3-3-1 3-1z', '#8e4fc4')]
 ];
-export function createEffects({ editor, say, into }) {
+export function createEffects({ editor, say, into, view: canvas }) {
   const box = document.createElement('dialog');
   box.id = 'fx'; box.tabIndex = -1;
   box.innerHTML = '<div class="fxcard"><h3></h3><small>Orange dot = new icon, waiting for your OK</small><div class="fxgrid"></div><div class="fxfoot"><p class="note" hidden></p><p><button class="about" aria-label="What does this do?" aria-pressed="false">?</button><button>Cancel</button><button>Apply</button></p></div></div><div class="fxcard fxset" hidden><div class="fxhead"><h3></h3><span class="fxseg"></span></div><div class="fxbody"></div></div>';
@@ -196,11 +196,21 @@ export function createEffects({ editor, say, into }) {
   pin.className = 'fxpin'; pin.setAttribute('aria-label', 'Keep this window open');
   pin.innerHTML = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 2h6l-1 5 3 3H4l3-3zM9 10v6"/></svg>';
   why.after(pin);
+  // Replace Colors can be expanded, with a double arrow like the Colors window's More button.
+  const grow = document.createElement('button');
+  grow.className = 'fxgrow'; grow.setAttribute('aria-label', 'Expand or shrink');
+  grow.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l-7 7 7 7M20 5l-7 7 7 7"/></svg>';
+  pin.after(grow);
+  const replacing = () => box.open && box.classList.contains('rcmode');
+  // Keep the main picture in view beside the small Replace Colors window.
+  const beside = () => canvas.beside(replacing() && !box.classList.contains('wide') ? Math.max(0, document.querySelector('main').getBoundingClientRect().right - box.getBoundingClientRect().left + 8) : 0);
+  grow.onclick = () => { localStorage.setItem('paint-rc-wide', box.classList.toggle('wide') ? 'yes' : 'no'); beside(); };
   const pinned = () => pin.getAttribute('aria-pressed') === 'true';
   const present = () => {
     if (box.open) box.close();
     box.style.top = pinned() ? opener.parentElement.getBoundingClientRect().bottom + 4 + 'px' : '';
-    pinned() ? box.show() : box.showModal();
+    box.style.maxHeight = box.style.top && `calc(100% - ${box.style.top} - 8px)`;
+    pinned() || box.classList.contains('rcmode') ? box.show() : box.showModal();
     box.focus();
   };
   pin.onclick = () => { pin.setAttribute('aria-pressed', !pinned()); localStorage.setItem('paint-fx-pin-' + openGroup, pinned() ? 'yes' : 'no'); present(); };
@@ -210,16 +220,30 @@ export function createEffects({ editor, say, into }) {
     if (job) editor.adjustEnd(job, false);
     job = null; chosen = ''; yes.disabled = true; box.classList.remove('wide', 'rcmode', 'tool'); panel.hidden = true; head = graph = null;
     for (const b of grid.children) b.dataset.fx && b.setAttribute('aria-pressed', false);
+    beside();
   };
   const close = keep => {
     clearTimeout(waiting); waiting = 0; stop();
     if (job) editor.adjustEnd(job, keep && chosen);
     job = null;
-    if (keep && pinned()) rest(); else box.close();
+    if (keep && pinned()) { rest(); present(); } else { box.close(); beside(); }
   };
-  // Touching anything outside a pinned box drops the preview first, so drawing stays safe.
+  // Outside the box. Pinned: touching a control drops the preview. Replace Colors: the
+  // picture can be zoomed and moved, and unpinned only one quick tap cancels.
+  let out = null, swallow = 0;
+  const outside = t => !box.contains(t) && !t.closest('footer');
   addEventListener('pointerdown', e => {
-    if (box.open && pinned() && job && !box.contains(e.target) && !e.target.closest('#pluginsButton,#adjustButton,#effectsButton')) rest();
+    if (!box.open || !outside(e.target)) return;
+    if (replacing() && !pinned()) out = e.isPrimary ? { x: e.clientX, y: e.clientY, time: e.timeStamp } : null;
+    else if (pinned() && job && !(replacing() && e.target.closest('main')) && !e.target.closest('#pluginsButton,#adjustButton,#effectsButton')) { rest(); present(); }
+  }, true);
+  addEventListener('pointerup', e => {
+    const t = out; out = null;
+    if (t && replacing() && e.isPrimary && document.getElementById('tapCancel').checked && e.timeStamp - t.time < 450 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 15) { swallow = performance.now(); close(false); }
+  }, true);
+  addEventListener('pointercancel', () => out = null, true);
+  addEventListener('click', e => { // the cancelling tap presses nothing else
+    if (outside(e.target) && (performance.now() - swallow < 500 || (replacing() && !pinned()))) { e.stopPropagation(); e.preventDefault(); }
   }, true);
   // Apply waits for the preview that is still being worked out.
   const apply = () => {
@@ -277,6 +301,7 @@ export function createEffects({ editor, say, into }) {
     yes.textContent = PLUGINS[name] ? 'OK' : 'Apply';
     box.classList.toggle('rcmode', name === 'Replace Colors');
     box.classList.toggle('wide', name === 'Replace Colors' && localStorage.getItem('paint-rc-wide') === 'yes');
+    if (box.open) { if (!pinned() && box.matches(':modal') === box.classList.contains('rcmode')) present(); beside(); }
     soon();
   }
   for (const [id, group, short, icon] of BUTTONS) {
