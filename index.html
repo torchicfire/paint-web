@@ -454,14 +454,15 @@ html:not(.dark) #fontList{background:#fff}
 #fx .about{margin-right:0}
 #fx .fxpin[aria-pressed=true]{color:#e0382f}
 #fx:not(:modal){position:fixed;left:auto;right:0;bottom:auto;margin:0 2px 0 0;z-index:8;max-height:75vh}
-#fx.wide{width:min(720px,98vw)}
-#fx.wide .fxcard:first-child{order:2}
-#fx.wide .fxcard:first-child>:not(.fxfoot){display:none}
-#fx.wide .fxfoot{margin:0;border:0}
-.rc{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#fx.rcmode .fxcard:first-child{order:2}
+#fx.rcmode .fxcard:first-child>:not(.fxfoot){display:none}
+#fx.rcmode .fxfoot{margin:0;border:0}
+#fx.rcmode .fxfoot p{margin:0}
+#fx.wide{width:calc(100% - 16px);max-width:none;margin:8px;max-height:calc(100% - 16px)}
+#fx.wide:not(:modal){max-height:75vh}
 .rc fieldset{margin:0 0 6px;padding:6px;border:2px solid #8886;border-radius:8px;min-width:0}
-.rc fieldset.sel{border-color:#2f7ed8;background:#2f7ed822}
-.rc .rcline{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.rc fieldset.picked{border-color:#2f7ed8;background:#2f7ed822}
+.rc .rcline{justify-content:center;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .rc .rcrow{display:flex;align-items:center;gap:4px;margin:3px 0}
 .rc fieldset .rcrow span{flex:none}
 .rc .rcrow span{min-width:12px;font-size:12px}
@@ -473,10 +474,16 @@ html:not(.dark) #fontList{background:#fff}
 #fx .rc .rcswatch{width:44px;min-width:44px;height:44px;border:1px solid #888}
 .rcquick{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:4px 0 8px}
 #fx .rcquick button{min-width:0;height:34px;padding:0;border:1px solid #888}
-.rcright{position:sticky;top:0;align-self:start}
-.rcview{overflow:hidden;touch-action:none;margin-top:6px;background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/12px 12px}
-.rcview canvas{display:block;width:100%;transform-origin:0 0;image-rendering:pixelated}
-@media (max-width:600px){.rc{grid-template-columns:1fr}.rcright{position:static;order:-1}}
+.rcright{position:sticky;top:-12px;z-index:1;padding-bottom:6px;background:#333}
+html:not(.dark) .rcright{background:#fff}
+.rcview{height:28vh;overflow:hidden;touch-action:none;margin-top:4px;border:1px solid #888;background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/12px 12px}
+.rcview canvas{position:static;display:block;width:100%;height:100%}
+#fx.wide .rcview{height:55vh}
+.rcright .rcline{gap:4px 10px;font-size:13px}
+.rcright .rcgrow{display:block;margin:0 auto 4px;min-height:32px}
+@media (orientation:landscape){#fx.wide .rc{display:grid;grid-template-columns:minmax(0,1fr) 330px;align-items:start}#fx.wide .rcview{height:calc(100vh - 260px)}#fx.wide:not(:modal) .rcview{height:calc(75vh - 190px)}}
+#options .split[data-for=text]{flex:none}
+#options .split[data-for=text] button{min-width:170px}
 </style></head><body>
 <header>
 <div class="group"><button id="new">New</button><button id="open">Open</button><button id="save">Save</button>
@@ -513,12 +520,12 @@ Off: only the Pencil or trackpad draws. Use this if your hand leaves marks.</p><
 Off: it glides smoothly.</p><div class="set"><label><input id="straight" type="checkbox"> Help me draw straight lines</label><button class="help" aria-label="More information">?</button></div><p hidden>Keeps your line flat, upright or diagonal.
 Turn sharply and it lets you go the new way.</p><div class="set"><label><input id="straightOnly" type="checkbox"> Only draw straight lines</label><button class="help" aria-label="More information">?</button></div><p hidden>Every time you hold Push, the line stays in the first direction you move.</p><h4>Selecting</h4><div class="set"><label><input id="movable" type="checkbox"> Show handles right after selecting</label><button class="help" aria-label="More information">?</button></div><p hidden>On: as soon as you finish a selection, handles appear so you can move, resize or rotate it.
 Off: keep making new selections until it is right, then use the Move tool.</p><div class="set"><label><input id="anywhere" type="checkbox"> Tap the canvas to deselect</label><button class="help" aria-label="More information">?</button></div><p hidden>On: tapping outside your selection removes it, even on the canvas.
-Off: only tapping the gray area around the canvas removes it.</p><div class="set"><label><input id="snapMove" type="checkbox" checked> Keep moved selections sharp</label><button class="help" aria-label="More information">?</button></div><p hidden>On: moved selections line up with the pixels, so they do not blur.</p><h4>View</h4><div class="set"><label><input id="keepZoom" type="checkbox"> Remember my zoom</label><button class="help" aria-label="More information">?</button></div><p hidden>On: your zoom stays after rotating or reopening.
+Off: tapping anywhere outside the canvas removes it.</p><div class="set"><label><input id="snapMove" type="checkbox" checked> Keep moved selections sharp</label><button class="help" aria-label="More information">?</button></div><p hidden>On: moved selections line up with the pixels, so they do not blur.</p><h4>View</h4><div class="set"><label><input id="keepZoom" type="checkbox"> Remember my zoom</label><button class="help" aria-label="More information">?</button></div><p hidden>On: your zoom stays after rotating or reopening.
 Off: the whole picture is fitted again.</p><div class="set"><label>Grid size <select id="gridSetting"><option value="1">1 × 1</option><option value="5">5 × 5</option><option value="10">10 × 10</option><option value="20">20 × 20</option><option value="50">50 × 50</option></select></label></div><div class="set"><label><input id="dark" type="checkbox"> Dark mode</label><button class="help" aria-label="More information">?</button></div><p hidden>Dark colors instead of light ones.</p><h4>Adjustments and effects</h4><div class="set"><label><input id="tapCancel" type="checkbox" checked> Tap outside to cancel</label><button class="help" aria-label="More information">?</button></div><p hidden>On: one quick tap outside the box cancels.
 Off: use the Cancel button.</p><h4>Toolbar</h4><div class="set"><span>Button style</span><span class="split" data-title=""><button></button><span class="arrow">▾<select id="style"><option value="icons">Icons only</option><option value="both">Icons and labels</option><option value="text">Text only</option></select></span></span></div><button id="restore">Restore defaults</button></div>
 <button id="press" hidden aria-label="Push to draw"></button>
 <div id="quick"><div><button id="quickUndo" aria-label="Undo"></button><button id="quickRedo" aria-label="Redo"></button></div></div>
-<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="foot"><span id="status">Ready</span> · paint-web v58 · <span id="offline">Preparing offline copy…</span></span></footer>
+<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="foot"><span id="status">Ready</span> · paint-web v59 · <span id="offline">Preparing offline copy…</span></span></footer>
 <script type="module" src="app.js"></script>
 <script type="module" src="sharp.js"></script>
 <script type="module" src="sliders.js"></script><script type="module" src="overlay.js"></script></body></html>

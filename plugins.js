@@ -6,15 +6,21 @@ function hsv(r, g, b) {
   const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return [Math.round(h * 60), Math.round(max ? d * 100 / max : 0), Math.round(max * 100 / 255)];
 }
+// How far a pixel is from a swap's affected color, or -1 if it is not affected.
+function distance(s, i, from, [tol, , hue, sat, val, oldClear], base) {
+  const d = (Math.abs(s[i] - from[0]) + Math.abs(s[i + 1] - from[1]) + Math.abs(s[i + 2] - from[2]) + Math.abs(s[i + 3] - (255 - oldClear))) / 4;
+  if (d > tol) return -1;
+  const own = hsv(s[i], s[i + 1], s[i + 2]);
+  return Math.abs(own[0] - base[0]) > hue || Math.abs(own[1] - base[1]) > sat || Math.abs(own[2] - base[2]) > val ? -1 : d;
+}
 // values: tolerance, hardness, hue, saturation, value, old transparency, new transparency. Later swaps win.
 function replace(s, w, h, values, colors, { swaps: list }) {
-  const swaps = [...list].reverse().map(x => ({ from: rgb(x.from), to: rgb(x.to), v: x.v, hsv: hsv(...rgb(x.from)) }));
+  const swaps = list.filter(x => x.on).reverse().map(x => ({ from: rgb(x.from), to: rgb(x.to), v: x.v, hsv: hsv(...rgb(x.from)) }));
   const o = new Uint8ClampedArray(s);
   for (let i = 0; i < o.length; i += 4) {
-    const own = hsv(s[i], s[i + 1], s[i + 2]);
-    for (const { from: f, to: t, v: [tol, hard, hue, sat, val, oldClear, newClear], hsv: base } of swaps) {
-      const d = (Math.abs(s[i] - f[0]) + Math.abs(s[i + 1] - f[1]) + Math.abs(s[i + 2] - f[2]) + Math.abs(s[i + 3] - (255 - oldClear))) / 4;
-      if (d > tol || Math.abs(own[0] - base[0]) > hue || Math.abs(own[1] - base[1]) > sat || Math.abs(own[2] - base[2]) > val) continue;
+    for (const { from: f, to: t, v, hsv: base } of swaps) {
+      const [tol, hard, , , , , newClear] = v, d = distance(s, i, f, v, base);
+      if (d < 0) continue;
       const soft = Math.max(hard, tol), k = d === 0 || soft === 255 ? 1 : 1 - d / soft;
       [...t, 255 - newClear].forEach((goal, c) => o[i + c] = Math.trunc(s[i + c] + (goal - s[i + c]) * k));
       break;
@@ -64,7 +70,7 @@ function replacePanel({ source }, changed) {
   let n = 0, pick = 'from', hsvNow = [0, 0, 100], open = false;
   const cur = () => swaps[n];
   const done = () => { render(); changed(); };
-  const put = (key, value) => { cur()[key] = value; done(); };
+  const put = (key, value) => { cur()[key] = value; if (key === 'to') cur().on = true; done(); };
   const hexBox = key => { const t = make('input', { type: 'text', className: 'rchex', maxLength: 7, ariaLabel: 'Hex' }); t.onchange = () => { const v = t.value.trim().replace(/^#?/, '#').toLowerCase(); /^#[0-9a-f]{6}$/.test(v) ? put(key, v) : render(); }; return t; };
   const swatch = key => make('button', { className: 'rcswatch', ariaLabel: key === 'from' ? 'Affected color' : 'New color', onclick: () => { pick = key; render(); } });
   const sw = { from: swatch('from'), to: swatch('to') }, hx = { from: hexBox('from'), to: hexBox('to') };
@@ -84,14 +90,57 @@ function replacePanel({ source }, changed) {
   const remove = make('button', { textContent: 'Remove', onclick: () => { swaps.splice(n, 1); n = Math.min(n, swaps.length - 1); done(); } });
   const radios = ['from', 'to'].map(key => { const r = make('input', { type: 'radio', name: 'rcpick', onchange: () => { pick = key; render(); } }); return [r, make('label', {}, r, key === 'from' ? ' Affected color' : ' New color')]; });
   // Picture: tap picks, long press or right click picks the new color, pinch or wheel zooms.
-  const view = make('canvas', { width, height }), frame = make('div', { className: 'rcview' }, view);
-  const ctx = view.getContext('2d'); ctx.putImageData(source, 0, 0);
-  let z = 1, x = 0, y = 0, tap = null, timer = 0; const fingers = new Map();
-  const place = () => { z = Math.max(1, Math.min(40, z)); x = Math.min(0, Math.max(frame.clientWidth * (1 - z), x)); y = Math.min(0, Math.max(frame.clientHeight * (1 - z), y)); view.style.transform = `translate(${x}px,${y}px) scale(${z})`; };
-  const zoom = (by, cx, cy) => { const r = frame.getBoundingClientRect(), old = z; z = Math.max(1, Math.min(40, z * by)); x = cx - r.left - (cx - r.left - x) * z / old; y = cy - r.top - (cy - r.top - y) * z / old; place(); };
+  const view = make('canvas'), frame = make('div', { className: 'rcview' }, view), ctx = view.getContext('2d');
+  const art = make('canvas', { width, height }), artx = art.getContext('2d'); artx.putImageData(source, 0, 0);
+  let z = 1, ox = 0, oy = 0, scale = 1, mark = null, edges = null, edgeKey = '', dash = 0, tap = null, timer = 0; const fingers = new Map();
+  const draw = () => {
+    const W = frame.clientWidth, H = frame.clientHeight, d = devicePixelRatio || 1;
+    if (!W || !H) return;
+    if (view.width !== Math.round(W * d) || view.height !== Math.round(H * d)) { view.width = Math.round(W * d); view.height = Math.round(H * d); }
+    scale = Math.min(W / width, H / height) * z;
+    const fit = (o, size, room) => size <= room ? (room - size) / 2 : Math.min(0, Math.max(room - size, o));
+    ox = fit(ox, width * scale, W); oy = fit(oy, height * scale, H);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, view.width, view.height);
+    ctx.setTransform(d * scale, 0, 0, d * scale, d * ox, d * oy); ctx.imageSmoothingEnabled = false; ctx.drawImage(art, 0, 0);
+    // Moving black and white border around the affected color.
+    if (edges) {
+      ctx.lineWidth = 2 / scale; ctx.setLineDash([]); ctx.strokeStyle = '#000'; ctx.stroke(edges);
+      ctx.setLineDash([5 / scale, 5 / scale]); ctx.lineDashOffset = -dash / scale; ctx.strokeStyle = '#fff'; ctx.stroke(edges);
+    }
+    if (!mark) return;
+    ctx.setTransform(d, 0, 0, d, 0, 0); ctx.setLineDash([]);
+    const cx = ox + (mark[0] + 0.5) * scale, cy = oy + (mark[1] + 0.5) * scale, cross = new Path2D();
+    cross.arc(cx, cy, 8, 0, 7);
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { cross.moveTo(cx + a * 8, cy + b * 8); cross.lineTo(cx + a * 18, cy + b * 18); }
+    for (const [color, w] of [['#000', 4], ['#fff', 1.5]]) { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.stroke(cross); }
+  };
+  const outline = () => {
+    const { from, v } = cur(), now = from + v;
+    if (now === edgeKey) return;
+    edgeKey = now; edges = new Path2D();
+    const f = rgb(from), base = hsv(...f), hit = new Uint8Array(width * height);
+    for (let i = 0; i < hit.length; i++) hit[i] = distance(source.data, i * 4, f, v, base) >= 0;
+    const line = (a, b, c, e) => { edges.moveTo(a, b); edges.lineTo(c, e); };
+    for (let y = 0, i = 0; y < height; y++) for (let x = 0; x < width; x++, i++) {
+      if (!hit[i]) continue;
+      if (!x || !hit[i - 1]) line(x, y, x, y + 1);
+      if (x === width - 1 || !hit[i + 1]) line(x + 1, y, x + 1, y + 1);
+      if (!y || !hit[i - width]) line(x, y, x + 1, y);
+      if (y === height - 1 || !hit[i + width]) line(x, y + 1, x + 1, y + 1);
+    }
+  };
+  const anim = setInterval(() => { if (!frame.closest('dialog')?.open) return clearInterval(anim); dash = (dash + 2) % 10; draw(); }, 120);
+  const zoom = (by, cx, cy) => {
+    const r = frame.getBoundingClientRect(), old = z; z = Math.max(1, Math.min(60, z * by));
+    ox = cx - r.left - (cx - r.left - ox) * z / old; oy = cy - r.top - (cy - r.top - oy) * z / old; draw();
+  };
+  const pixel = e => {
+    const r = frame.getBoundingClientRect(), px = Math.floor((e.clientX - r.left - ox) / scale), py = Math.floor((e.clientY - r.top - oy) / scale);
+    return px >= 0 && py >= 0 && px < width && py < height ? [px, py] : null;
+  };
   const sample = (e, key) => {
-    const r = view.getBoundingClientRect(), px = Math.floor((e.clientX - r.left) * width / r.width), py = Math.floor((e.clientY - r.top) * height / r.height);
-    if (px >= 0 && py >= 0 && px < width && py < height) put(key, hex([...source.data.slice((py * width + px) * 4, (py * width + px) * 4 + 3)]));
+    const p = pixel(e); if (!p) return;
+    mark = p; const i = (p[1] * width + p[0]) * 4; put(key, hex([...source.data.slice(i, i + 3)]));
   };
   frame.onpointerdown = e => {
     frame.setPointerCapture(e.pointerId); fingers.set(e.pointerId, e); clearTimeout(timer);
@@ -99,21 +148,27 @@ function replacePanel({ source }, changed) {
     if (tap) timer = setTimeout(() => { if (tap) sample(tap, 'to'); tap = null; }, 500);
   };
   frame.onpointermove = e => {
-    const old = fingers.get(e.pointerId); if (!old) return;
+    const old = fingers.get(e.pointerId);
+    if (!old) { mark = pixel(e) || mark; return draw(); }
     if (tap && Math.hypot(e.clientX - tap.clientX, e.clientY - tap.clientY) > 8) { tap = null; clearTimeout(timer); }
     const other = [...fingers.values()].find(f => f.pointerId !== e.pointerId);
     if (other) zoom(Math.hypot(e.clientX - other.clientX, e.clientY - other.clientY) / (Math.hypot(old.clientX - other.clientX, old.clientY - other.clientY) || 1), (e.clientX + other.clientX) / 2, (e.clientY + other.clientY) / 2);
-    else if (!tap) { x += e.clientX - old.clientX; y += e.clientY - old.clientY; place(); }
+    else if (!tap) { ox += e.clientX - old.clientX; oy += e.clientY - old.clientY; draw(); }
     fingers.set(e.pointerId, e);
   };
   frame.onpointerup = frame.onpointercancel = e => { clearTimeout(timer); fingers.delete(e.pointerId); if (tap && e.type === 'pointerup') sample(e, e.button === 2 ? 'to' : pick); tap = null; };
   frame.onwheel = e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX, e.clientY); };
   frame.oncontextmenu = e => e.preventDefault();
+  const grow = make('button', { textContent: '⤢ Expand / shrink', className: 'rcgrow', onclick: () => {
+    const wide = frame.closest('dialog').classList.toggle('wide'); localStorage.setItem('paint-rc-wide', wide ? 'yes' : 'no'); draw();
+  } });
+  const waiting = make('small', { textContent: 'Pick a New color to see the change.' });
   const shade = (range, colors) => { range.className = 'shade'; range.style.setProperty('--g', `linear-gradient(90deg,${colors.map(hex)})`); };
   function render() {
     const { from, to, v } = cur(), a = rgb(from), b = rgb(to);
+    outline(); draw(); waiting.hidden = !!cur().on;
     if (hex(toRgb(hsvNow)) !== to) hsvNow = hsv(...b);
-    for (const key of ['from', 'to']) { sw[key].style.background = cur()[key]; if (document.activeElement !== hx[key]) hx[key].value = cur()[key].toUpperCase(); groups[key].classList.toggle('sel', pick === key); }
+    for (const key of ['from', 'to']) { sw[key].style.background = cur()[key]; if (document.activeElement !== hx[key]) hx[key].value = cur()[key].toUpperCase(); groups[key].classList.toggle('picked', pick === key); }
     radios.forEach(([r], i) => r.checked = pick === ['from', 'to'][i]);
     affected.forEach((c, i) => c.show(a[i]));
     news.forEach((c, i) => { c.show(b[i]); shade(c.range, [0, 255].map(end => b.map((old, j) => i === j ? end : old))); });
@@ -127,14 +182,20 @@ function replacePanel({ source }, changed) {
   render();
   const left = make('div', {}, groups.from, groups.to, make('h4', { textContent: 'RGB' }), ...news.map(c => c.el), make('h4', { textContent: 'HSV' }), ...hsvs.map(c => c.el),
     make('div', { textContent: 'Quick colors for New color' }), make('div', { className: 'rcquick' }, ...chips), toggle, extra, make('div', { className: 'rcline' }, prev, count, next, remove));
-  const right = make('div', { className: 'rcright' }, make('div', { className: 'rcline' }, 'Tap picks for:', radios[0][1], radios[1][1]), make('small', { textContent: 'Long press always picks the new color. Pinch zooms.' }), frame);
+  const right = make('div', { className: 'rcright' }, grow, make('div', { className: 'rcline' }, 'Tap picks for:', radios[0][1], radios[1][1]),
+    make('small', { textContent: 'Long press always picks the new color. Pinch zooms. ' }), waiting, frame);
   return {
-    el: make('div', { className: 'rc' }, left, right),
+    el: make('div', { className: 'rc' }, right, left),
     data: () => ({ swaps }),
-    shown: out => ctx.putImageData(new ImageData(out.slice(), width, height), 0, 0)
+    shown: out => { artx.putImageData(new ImageData(out.slice(), width, height), 0, 0); draw(); }
   };
 }
 const arrow = (turn, shape) => `<svg width="24" height="24" viewBox="0 0 24 24"><g transform="rotate(${turn} 12 12)">${shape === 'mid' ? '<path d="M2 5l9 7-9 7zM22 5l-9 7 9 7z" fill="#2f7ed8"/>' : shape === 'ring' ? '<circle cx="12" cy="12" r="7" fill="none" stroke="#2f7ed8" stroke-width="4"/>' : '<path d="M12 21V6M5 12l7-7 7 7" fill="none" stroke="#2f7ed8" stroke-width="4"/>'}</g></svg>`;
+function picture({ data, width, height }) {
+  const canvas = make('canvas', { width, height, className: 'fxcanvas plug' });
+  canvas.getContext('2d').putImageData(new ImageData(data.slice(), width, height), 0, 0);
+  return canvas;
+}
 export const PANELS = {
   'Replace Colors': replacePanel,
   'Align Object'({ source, mask }, changed) {

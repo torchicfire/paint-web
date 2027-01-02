@@ -353,7 +353,9 @@ syncAA();
 // Font list of our own, so missing fonts can be shown light gray.
 const fontList = document.createElement('div'), fontArrow = $('font').parentElement;
 fontList.id = 'fontList'; fontList.hidden = true; document.body.append(fontList); $('font').tabIndex = -1;
-fontArrow.onclick = () => {
+const fontSplit = fontArrow.parentElement; // the name and the arrow both open the list
+fontSplit.addEventListener('click', e => {
+  e.stopPropagation();
   if (!fontList.hidden) return fontList.hidden = true;
   fontList.replaceChildren(...[...$('font').options].map(o => {
     const b = document.createElement('button');
@@ -365,11 +367,11 @@ fontArrow.onclick = () => {
     return b;
   }));
   fontList.hidden = false;
-  const at = fontArrow.getBoundingClientRect();
-  fontList.style.left = Math.max(8, Math.min(at.left - 120, innerWidth - 256)) + 'px';
+  const at = fontSplit.getBoundingClientRect();
+  fontList.style.left = Math.max(8, Math.min(at.left, innerWidth - 256)) + 'px';
   fontList.style.top = at.bottom + 4 + 'px';
-};
-addEventListener('pointerdown', e => { if (!fontList.contains(e.target) && !fontArrow.contains(e.target)) fontList.hidden = true; });
+}, true);
+addEventListener('pointerdown', e => { if (!fontList.contains(e.target) && !fontSplit.contains(e.target)) fontList.hidden = true; });
 // Tool icons beside the settings that belong to one tool.
 // Every setting shows the icon of what it belongs to, in one column so the rows line up.
 const line = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${d}</svg>`;

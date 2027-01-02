@@ -208,7 +208,7 @@ export function createEffects({ editor, say, into }) {
   const rest = () => {
     clearTimeout(waiting); waiting = 0; stop();
     if (job) editor.adjustEnd(job, false);
-    job = null; chosen = ''; yes.disabled = true; box.classList.remove('wide', 'tool'); panel.hidden = true; head = graph = null;
+    job = null; chosen = ''; yes.disabled = true; box.classList.remove('wide', 'rcmode', 'tool'); panel.hidden = true; head = graph = null;
     for (const b of grid.children) b.dataset.fx && b.setAttribute('aria-pressed', false);
   };
   const close = keep => {
@@ -275,7 +275,8 @@ export function createEffects({ editor, say, into }) {
     explain(); build();
     yes.disabled = !find();
     yes.textContent = PLUGINS[name] ? 'OK' : 'Apply';
-    box.classList.toggle('wide', name === 'Replace Colors');
+    box.classList.toggle('rcmode', name === 'Replace Colors');
+    box.classList.toggle('wide', name === 'Replace Colors' && localStorage.getItem('paint-rc-wide') === 'yes');
     soon();
   }
   for (const [id, group, short, icon] of BUTTONS) {
