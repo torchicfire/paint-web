@@ -43,7 +43,7 @@ function frame() {
     const parts = layer.children;
     if (parts.length === 1) { blend(parts[0], layer); continue; }
     const group = ready(temp); // a layer with a stroke still being drawn
-    for (const part of parts) { group.globalAlpha = alpha(part); paint(group, part); }
+    for (const part of parts) { group.globalAlpha = alpha(part); group.globalCompositeOperation = part.style.mixBlendMode || 'source-over'; paint(group, part); }
     blend(temp, layer);
   }
   screen.fillStyle = screen.createPattern(checks, 'repeat'); screen.fillRect(left, top, w, h);

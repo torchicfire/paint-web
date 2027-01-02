@@ -27,6 +27,11 @@ function frame(time) {
   if (shown) {
     const border = new Path2D(), own = path.getAttribute('transform');
     border.addPath(new Path2D(path.getAttribute('d')), new DOMMatrix().translate(x, y).scale(s).multiply(own ? new DOMMatrix(own) : new DOMMatrix()));
+    if (ants.dataset.tint) {
+      const live = $('live');
+      c.save(); c.beginPath(); c.rect(x, y, live.width * s, live.height * s); c.clip();
+      c.fillStyle = '#1e90ff40'; c.fill(border); c.restore();
+    }
     dashed(border);
   }
   if (box.hidden) return;

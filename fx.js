@@ -214,15 +214,13 @@ export function createEffects({ editor, say, into, view: canvas }) {
     const long = box.classList.contains('rcmode') || (!panel.hidden && panel.scrollHeight - panel.clientHeight > 60);
     if (!long || box.classList.contains('wide')) return;
     const few = grid.querySelectorAll('button').length < 3; // 3 or more icons: a sideways row on top
-    box.style.top = box.style.marginTop = box.style.maxHeight = '';
     box.classList.add(few ? 'side' : 'strip'); arrange();
-    if (few) box.style.height = 'calc(100% - 8px)';
+    if (few) box.style.height = `calc(100% - ${box.style.top} - 8px)`;
   };
   const present = () => {
     if (box.open) box.close();
     const wide = box.classList.contains('wide');
-    const rc = box.classList.contains('rcmode'); // the one window that does not open below its icon
-    box.style.top = wide || rc ? '' : opener.parentElement.getBoundingClientRect().bottom + 4 + 'px';
+        box.style.top = wide ? '' : opener.parentElement.getBoundingClientRect().bottom + 4 + 'px';
     box.style.marginTop = wide ? '' : '0';
     box.style.maxHeight = box.style.top && `calc(100% - ${box.style.top} - 8px)`;
     box.style.height = '';
@@ -254,7 +252,7 @@ export function createEffects({ editor, say, into, view: canvas }) {
   // Outside the box. Pinned: touching a control drops the preview. Replace Colors: the
   // picture can be zoomed and moved, and unpinned only one quick tap cancels.
   let out = null, swallow = 0;
-  const outside = t => !box.contains(t) && !t.closest('footer,#darkButton') && !(pinned() && t.closest('#pluginsButton,#adjustButton,#effectsButton'));
+  const outside = t => !box.contains(t) && !t.closest('footer,#darkButton,#pluginsButton,#adjustButton,#effectsButton');
   addEventListener('pointerdown', e => {
     if (!box.open || !outside(e.target)) return;
     out = e.isPrimary ? { x: e.clientX, y: e.clientY, time: e.timeStamp, main: !!e.target.closest('main') } : null;

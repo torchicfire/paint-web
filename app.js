@@ -134,7 +134,7 @@ input = attachInput(hit, {
     lines.end();
     if (!tap) return editor.end();
     const { x, y, kind } = tap; tap = null;
-    if (kind === 'fill') editor.fill(x, y, $('color').value, colors.alpha(), +$('tolerance').value);
+    if (kind === 'fill') editor.fill(x, y, $('color').value, colors.alpha(), +$('tolerance').value, extras.hatch());
     else if (kind === 'wand') editor.wand(x, y, +$('tolerance').value);
     else if (kind === 'text') extras.textAt(x, y);
     else if (kind === 'clone') extras.setSource(x, y);
@@ -341,7 +341,7 @@ const probe = document.createElement('canvas').getContext('2d');
 const wide = family => { probe.font = `72px ${family}`; return probe.measureText('mmmwwwlli1230').width; };
 let explained = false;
 for (const o of $('font').options) if (!['monospace', 'serif'].some(base => wide(`'${o.text}', ${base}`) !== wide(base))) { o.disabled = true; if (!explained) o.text += ' (not on this device)'; explained = true; }
-for (const id of ['form', 'paintStyle', 'grad', 'font', 'lineType', 'lineStyle']) { const list = $(id); list.onchange = () => { labels(); list.dispatchEvent(new Event('input')); }; }
+for (const id of ['strokeBlend', 'hatch', 'form', 'paintStyle', 'grad', 'font', 'lineType', 'lineStyle']) { const list = $(id); list.onchange = () => { labels(); list.dispatchEvent(new Event('input')); }; }
 // Window buttons sit together at the top right, with Settings always last.
 const icons = document.createElement('div'); icons.id = 'winIcons';
 icons.append($('colorMore'), $('histButton'), $('editButton'), $('setButton'));
@@ -437,6 +437,19 @@ $('snapMove').onchange = () => localStorage.setItem('paint-snapmove', $('snapMov
 $('tapCancel').checked = localStorage.getItem('paint-tapcancel') !== 'no';
 $('tapCancel').onchange = () => localStorage.setItem('paint-tapcancel', $('tapCancel').checked ? 'yes' : 'no');
 applyIcons(); labels();
+// Footer: picture size and the last cursor spot on the picture.
+const where = Object.assign(document.createElement('span'), { id: 'where' });
+$('status').before(where);
+let spot = '';
+const showWhere = () => where.textContent = `${hit.width} × ${hit.height}${spot} · `;
+for (const type of ['pointerdown', 'pointermove']) addEventListener(type, e => {
+  if (!e.isPrimary || !e.target.closest('main')) return;
+  const r = stage.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) * hit.width / r.width), y = Math.floor((e.clientY - r.top) * hit.height / r.height);
+  if (x >= 0 && y >= 0 && x < hit.width && y < hit.height) { spot = ` · ${x}, ${y}`; showWhere(); }
+}, true);
+setInterval(showWhere, 300);
+let used = false;
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { used = true; if ($('offline').textContent === 'Offline copy ready') $('offline').textContent = 'OCR'; }, { capture: true, once: true });
 start(800, 600, null, 'drawing.png'); view.settle();
 // Bring back the picture from last time (also reads the older one-layer copy).
 try {
@@ -451,5 +464,5 @@ try {
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js');
-  navigator.serviceWorker.ready.then(() => $('offline').textContent = 'Offline copy ready');
+  navigator.serviceWorker.ready.then(() => $('offline').textContent = used ? 'OCR' : 'Offline copy ready');
 } else $('offline').textContent = 'Offline not available';

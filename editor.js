@@ -31,6 +31,7 @@ function bicubic(image, w, h) {
 export function createEditor(holder, hit, changed) {
   const LIMIT = 200e6; // bytes of undo memory
   const stroke = document.createElement('canvas'), pen = stroke.getContext('2d');
+  let blend = 'normal';
   let layers = [], active = 0, last = null, box = null, past = [], future = [], before = null;
   let width = 0, height = 0, tool = 'brush', strength = 1;
   // Copy of the layer taken when an eraser stroke starts, for undo and cancel.
@@ -38,7 +39,7 @@ export function createEditor(holder, hit, changed) {
   // Selection: a path, shown by a tinted overlay. Tools only change what is inside it.
   let sel = null, origin, points, shape, lifted, dx = 0, dy = 0;
   const mark = document.createElement('canvas'), mk = mark.getContext('2d');
-  mark.style.pointerEvents = 'none'; holder.after(mark);
+  mark.style.display = 'none'; holder.after(mark);
   const ants = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   ants.setAttribute('class', 'sel'); ants.innerHTML = '<path/><path class="ants"/>'; mark.after(ants);
   let clear = true, anywhere = false;
@@ -49,7 +50,7 @@ export function createEditor(holder, hit, changed) {
       p.setAttribute('d', path?.d || '');
       p.setAttribute('transform', path?.m ? path.m.toString() : '');
     }
-    if (path && (drawing || !clear)) { mk.fillStyle = '#1e90ff'; mk.globalAlpha = 0.25; mk.fill(path); mk.globalAlpha = 1; }
+    ants.dataset.tint = path && (drawing || !clear) ? '1' : '';
   }
   const moved = (base, m) => { const p = new Path2D(); p.addPath(base, m); p.d = base.d; p.m = m.multiply(base.m || new DOMMatrix()); return p; };
   const rectangle = (x, y, w, h) => { const p = new Path2D(); p.rect(x, y, w, h); p.d = `M${x} ${y}h${w}v${h}h${-w}z`; return p; };
@@ -339,6 +340,9 @@ export function createEditor(holder, hit, changed) {
         strength = alpha; stroke.style.opacity = tool === 'move' ? 1 : alpha;
         if (tool === 'eraser') keepCopy();
         paint = null; box = null;
+        blend = (tool === 'brush' || tool === 'pencil') && opt.blend || 'normal';
+        stroke.style.mixBlendMode = blend === 'normal' ? '' : blend;
+        if (tool === 'brush' && opt.hatch) paint = pen.createPattern(opt.hatch, 'repeat');
         if (tool === 'clone' || tool === 'recolor') {
           keepCopy(); // clone paints from a copy of the layer
           if (tool === 'recolor') {
@@ -425,7 +429,7 @@ export function createEditor(holder, hit, changed) {
         const x = Math.max(0, Math.floor(box[0])), y = Math.max(0, Math.floor(box[1]));
         const w = Math.min(width, Math.ceil(box[2])) - x, h = Math.min(height, Math.ceil(box[3])) - y;
         if (w > 0 && h > 0) {
-          if (tool !== 'eraser') pixels(layer, x, y, w, h, ctx => { ctx.globalAlpha = strength; ctx.drawImage(stroke, 0, 0); ctx.globalAlpha = 1; });
+          if (tool !== 'eraser') pixels(layer, x, y, w, h, ctx => { ctx.globalAlpha = strength; ctx.globalCompositeOperation = blend === 'normal' ? 'source-over' : blend === 'plus-lighter' ? 'lighter' : blend; ctx.drawImage(stroke, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; stroke.style.mixBlendMode = ''; });
           else {
             const a = saved.getImageData(x, y, w, h), b = layer.ctx.getImageData(x, y, w, h);
             push({ bytes: a.data.length * 2, undo: () => layer.ctx.putImageData(a, x, y), redo: () => layer.ctx.putImageData(b, x, y) });
@@ -560,7 +564,7 @@ export function createEditor(holder, hit, changed) {
       update();
     },
     // Paint bucket: fills the connected area of similar color.
-    fill(x, y, color, alpha, tolerance) {
+    fill(x, y, color, alpha, tolerance, hatch) {
       const f = !last && layers[active].visible && flood(x, y, tolerance);
       if (!f) return;
       const out = pen.createImageData(width, height), o = out.data;
@@ -571,7 +575,8 @@ export function createEditor(holder, hit, changed) {
         const x = i % width, near = (x > 0 && f.hit[i - 1]) + (x < width - 1 && f.hit[i + 1]) + (f.hit[i - width] || 0) + (f.hit[i + width] || 0);
         if (near) { o.set(rgb, i * 4); o[i * 4 + 3] = Math.min(3, near) * 64; }
       }
-      pen.putImageData(out, 0, 0); stroke.style.opacity = 1;
+      pen.putImageData(out, 0, 0); stroke.style.opacity = 1; stroke.style.mixBlendMode = '';
+      if (hatch) { pen.globalCompositeOperation = 'source-in'; pen.fillStyle = pen.createPattern(hatch, 'repeat'); pen.fillRect(0, 0, width, height); pen.globalCompositeOperation = 'source-over'; }
       const left = Math.max(0, f.x0 - 1), top = Math.max(0, f.y0 - 1);
       pixels(layers[active], left, top, Math.min(width, f.x1 + 2) - left, Math.min(height, f.y1 + 2) - top, c => clipped(c, ctx => { ctx.globalAlpha = alpha; ctx.drawImage(stroke, 0, 0); }));
       stop();

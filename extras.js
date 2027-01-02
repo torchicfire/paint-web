@@ -1,6 +1,23 @@
 // Options for the newer tools: clone source and the text box.
+// Fill patterns, 8 x 8 pixels: primary color on the secondary color.
+const HATCH = {
+  Solid: null, Horizontal: (x, y) => !y, Vertical: x => !x, 'Forward diagonal': (x, y) => x + y === 7,
+  'Backward diagonal': (x, y) => x === y, Cross: (x, y) => !x || !y, 'Diagonal cross': (x, y) => x === y || x + y === 7,
+  Checkerboard: (x, y) => (x < 4) !== (y < 4), '50 percent': (x, y) => (x + y) % 2, '25 percent': (x, y) => !(x % 2 || y % 2),
+  'Dotted grid': (x, y) => !(x && y) && !((x + y) % 2), Brick: (x, y) => y % 4 === 3 || x === (y < 4 ? 0 : 4), Zigzag: (x, y) => y === (x < 4 ? x : 7 - x) + 2
+};
+function hatchTile(name, on, off) {
+  if (!HATCH[name]) return null;
+  const tile = Object.assign(document.createElement('canvas'), { width: 8, height: 8 }), c = tile.getContext('2d');
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { c.fillStyle = HATCH[name](x, y) ? on : off; c.fillRect(x, y, 1, 1); }
+  return tile;
+}
 export function createExtras(editor, colors, say) {
   const $ = id => document.getElementById(id), box = $('textBox'), field = box.querySelector('textarea');
+  $('hatch').innerHTML = Object.keys(HATCH).map(n => `<option>${n}</option>`).join('');
+  $('strokeBlend').innerHTML = document.querySelector('option[value="multiply"]').parentElement.innerHTML;
+  $('strokeBlend').selectedIndex = 0;
+  const hatch = () => hatchTile($('hatch').value, $('color').value, $('color2').value);
   let source = null, offset = null, setting = false, at = null;
   const fontPx = () => Math.max(6, Math.min(500, parseInt($('fontSize').value, 10) || 48));
   const font = px => `${$('italic').checked ? 'italic ' : ''}${$('bold').checked ? 'bold ' : ''}${px}px ${$('font').value}`;
@@ -34,9 +51,10 @@ export function createExtras(editor, colors, say) {
   }
   edit.addEventListener('pointerdown', e => {
     e.stopPropagation();
-    const grip = e.target.closest('b,i');
+    const grip = e.target === field ? field : e.target.closest('b,i');
     if (!grip || !e.isPrimary) return;
-    e.preventDefault(); grip.setPointerCapture(e.pointerId);
+    if (grip !== field) e.preventDefault();
+    grip.setPointerCapture(e.pointerId);
     const where = u => { const r = stage.getBoundingClientRect(), z = r.width / stage.offsetWidth; return { x: (u.clientX - r.left) / z, y: (u.clientY - r.top) / z }; };
     const from = where(e), was = { ...at }, old = { ...shape }, size = fontPx(), c = Math.cos(was.a), s = Math.sin(was.a);
     const place = (x, y) => ({ x: was.x + x * c - y * s, y: was.y + x * s + y * c });
@@ -45,8 +63,9 @@ export function createExtras(editor, colors, say) {
     // How far the anchor moves so the side opposite the dragged node stays put.
     const shift = (hand, a, b, p) => hand > 0 ? p * (b - a) : hand < 0 ? (1 - p) * (a - b) : (p - 0.5) * (b - a);
     grip.onpointermove = u => {
+      if (grip === field && Math.hypot(u.clientX - e.clientX, u.clientY - e.clientY) < 5) return;
       const p = where(u), dx = p.x - from.x, dy = p.y - from.y;
-      if (grip.classList.contains('mover')) { at.x = Math.round(was.x + dx); at.y = Math.round(was.y + dy); }
+      if (grip === field || grip.classList.contains('mover')) { at.x = Math.round(was.x + dx); at.y = Math.round(was.y + dy); }
       else if (grip.classList.contains('knob')) {
         const a = was.a + angle(p) - angle(from), step = Math.PI / 12, near = Math.round(a / step) * step;
         at.a = Math.abs(a - near) < 0.05 ? near : a;
@@ -110,13 +129,14 @@ export function createExtras(editor, colors, say) {
   addEventListener('click', e => { if (e.target.closest('#save,#new,#open,#copy,#undo,#redo,#layerList,.tools,#adjustButton,#effectsButton,#pluginsButton')) finish(true); }, true);
   $('setSource').onclick = () => { setting = true; say('Tap the spot to copy from'); };
   return {
+    hatch,
     needsSource: () => setting || !source,
     setSource(x, y) { source = { x, y }; offset = null; setting = false; say('Source set. Now paint somewhere else.'); },
     textAt(x, y) { if (at) return finish(true); at = { x, y: Math.round(y - fontPx() * 0.6), a: 0, sx: 1, sy: 1 }; box.hidden = edit.hidden = false; preview(); field.focus({ preventScroll: true }); },
     finish,
     options(p, tool) {
       if (tool === 'clone' && !offset) offset = { x: Math.round(p.x - source.x), y: Math.round(p.y - source.y) };
-      return { offset, second: $('color2').value, form: $('form').value, style: $('paintStyle').value, grad: $('grad').value, tolerance: +$('tolerance').value };
+      return { offset, blend: $('strokeBlend').value, hatch: hatch(), second: $('color2').value, form: $('form').value, style: $('paintStyle').value, grad: $('grad').value, tolerance: +$('tolerance').value };
     }
   };
 }
