@@ -207,7 +207,7 @@ export function createEditor(holder, hit, changed) {
       const lines = t.value.split('\n'); let wide = 0;
       const part = { left: 0, center: 0.5, right: 1 }[t.align] || 0;
       clipped(pen, ctx => {
-        ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.a || 0); ctx.translate(-t.x, -t.y);
+        ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.a || 0); ctx.scale(t.sx || 1, t.sy || 1); ctx.translate(-t.x, -t.y);
         ctx.font = t.font; ctx.textBaseline = 'top'; ctx.textAlign = 'left'; ctx.fillStyle = t.color;
         wide = Math.max(...lines.map(line => ctx.measureText(line).width));
         const thick = Math.max(1, Math.round(t.size / 14));
@@ -223,7 +223,7 @@ export function createEditor(holder, hit, changed) {
       // The upright box around the turned text, for hard edges and undo.
       const cos = Math.cos(t.a || 0), sin = Math.sin(t.a || 0), pad = t.size / 2;
       const ends = [[left - pad, t.y - pad], [left + wide + pad, t.y - pad], [left - pad, t.y + high + pad], [left + wide + pad, t.y + high + pad]]
-        .map(([x, y]) => [t.x + (x - t.x) * cos - (y - t.y) * sin, t.y + (x - t.x) * sin + (y - t.y) * cos]);
+        .map(([x, y]) => [(x - t.x) * (t.sx || 1), (y - t.y) * (t.sy || 1)]).map(([x, y]) => [t.x + x * cos - y * sin, t.y + x * sin + y * cos]);
       const xs = ends.map(p => p[0]), ys = ends.map(p => p[1]), x0 = Math.floor(Math.min(...xs)), y0 = Math.floor(Math.min(...ys));
       const across = Math.ceil(Math.max(...xs)) - x0, down = Math.ceil(Math.max(...ys)) - y0;
       if (api.hard) harden(x0, y0, across, down);

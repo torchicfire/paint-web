@@ -346,7 +346,7 @@ html:not(.dark) #fx .fxcard{background:#fff}
 .fxgrid{grid-template-columns:repeat(4,1fr);max-height:38vh;overflow-y:auto;margin-top:6px}
 .fxgrid h4{grid-column:1/-1;margin:4px 0 0}
 .fxgrid button.new{position:relative}
-.fxgrid button.new::before{content:'';position:absolute;top:3px;left:3px;width:8px;height:8px;border-radius:4px;background:#ff9d2e}
+.fxgrid button.new::before{content:'';position:absolute;top:3px;left:3px;width:5px;height:5px;border-radius:3px;background:#ff9d2e}
 #fx,#fx *{-webkit-user-select:none;-webkit-touch-callout:none}
 #fx input[type=text]{-webkit-user-select:text}
 #fx.tool .fxgrid{max-height:20vh}
@@ -412,6 +412,15 @@ html.dark #setButton,html.dark #darkButton{background:#332e52;border-color:#9d8f
 #pinSet{min-height:34px}
 .sharp #float>canvas,.sharp #layers+canvas{opacity:0}
 .sel,#float>svg,#float .dot,#float .knob,#float .mover{opacity:0}
+.sel .ants,#float>svg .ants{animation:none}
+#fx.side h3{font-size:12px}
+#fx.side>.fxcard:first-child{overflow-x:hidden}
+#fx.strip>.fxcard:first-child{padding:6px}
+#fx.strip>.fxcard:first-child :is(h3,h4,small){display:none}
+#fx.strip .fxgrid{display:flex;max-height:none;margin:0;padding:0 0 4px;overflow:auto hidden;touch-action:pan-x}
+#fx.strip .fxgrid button{flex:0 0 72px}
+#fx.strip .fxfoot{margin:0;border:0}
+#fx.strip .fxfoot p{margin:0}
 #handles{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 #selNote{position:absolute;top:28px;left:50%;transform:translateX(-50%);z-index:3;pointer-events:none;background:#222d;color:#fff;border-radius:14px;padding:5px 12px;font-size:13px;white-space:nowrap}
 #options span:has(>#antialias){order:20}
@@ -491,7 +500,7 @@ header{row-gap:4px;padding-bottom:0}
 #options{height:48px}
 .rcswaps{display:flex;justify-content:center;align-items:center;gap:6px;margin-bottom:8px;white-space:nowrap;font-size:14px}
 #fx .rcdiscard{position:relative;min-width:44px;width:44px;padding:0;display:flex;align-items:center;justify-content:center}
-.rcdiscard.new::after{content:'';position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:#f80}
+.rcdiscard.new::after{content:'';position:absolute;top:3px;right:3px;width:5px;height:5px;border-radius:50%;background:#f80}
 #fx .fxhead .rcgrow{display:flex;justify-content:center;align-items:center;width:44px;min-height:30px;height:30px;padding:0;margin-left:auto;border:1px solid #8ab4e5;background:#ecf4fd;color:#4a8fd6}
 #fx.wide .fxhead .rcgrow{border-color:#e58a8a;background:#fdecec;color:#e06666}
 #fx.wide .rcgrow svg{transform:rotate(180deg)}
@@ -544,13 +553,10 @@ div:has(>#qualityHelp)>.split>button:first-child{padding:0 8px;font-size:13px}
 #dragCross{position:fixed;z-index:20;width:28px;height:28px;margin:-14px;pointer-events:none;background:linear-gradient(#2f7ed8,#2f7ed8) center/2px 100% no-repeat,linear-gradient(#2f7ed8,#2f7ed8) center/100% 2px no-repeat}
 #dragCross[hidden]{display:none}
 #clearSel{position:relative}
-#clearSel::after{content:"";position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:4px;background:#ff9d2e}
 #textEdit{position:absolute;z-index:6;width:0;height:0;transform-origin:0 0}
-#textEdit textarea{position:absolute;margin:0;padding:0;border:0;background:none;color:transparent;-webkit-text-fill-color:transparent;resize:none;overflow:hidden;white-space:pre;transform-origin:0 0;outline:2px dashed #2f7ed8;-webkit-user-select:text;user-select:text;touch-action:none}
-#textEdit b{position:absolute;touch-action:none;cursor:grab;box-sizing:border-box;background:#fff;border:calc(2px * var(--k)) solid #2f7ed8;border-radius:50%}
-#textEdit b[data-kind=move]{transform:translate(-50%,-130%)}
-#textEdit b[data-kind=turn]{transform:translate(-50%,30%)}
-#textEdit b[data-kind=size]{transform:translate(0,30%)}
+#textEdit textarea{position:absolute;margin:0;padding:0;border:0;background:none;color:transparent;-webkit-text-fill-color:transparent;resize:none;overflow:hidden;white-space:pre;transform-origin:0 0;outline:0;-webkit-user-select:text;user-select:text;touch-action:none}
+#textEdit>div{position:absolute;pointer-events:none;outline:calc(2px * var(--k)) dashed #2f7ed8}
+#textEdit>div>*{pointer-events:auto;touch-action:none}
 .combo{position:relative}
 .combo #sizeTap{position:absolute;left:0;top:0;bottom:0;width:56px;min-width:0;padding:0;opacity:0}
 #fx .rc .rcreset{font-weight:900;font-size:18px}
@@ -569,7 +575,7 @@ body:has(#fx[open]) #darkButton,body:has(#fx[open]) #darkButton *,body:has(#fx[o
 #fx.side .fxhead{flex-direction:column;gap:4px}
 #fx.side .fxfoot{margin:0;border:0}
 #fx.side .fxfoot p{margin:0}
-#fx.rcmode.wide:not(:modal){right:58px;width:calc(100% - 74px)}
+#fx.rcmode.wide:not(:modal){right:2px;width:calc(100% - 18px)}
 </style></head><body>
 <header>
 <div class="group"><button id="new">New</button><button id="open">Open</button><button id="save">Save</button>
@@ -611,7 +617,7 @@ Off: the whole picture is fitted again.</p><div class="set"><label>Grid size <se
 Off: use the Cancel button.</p><h4>Toolbar</h4><div class="set"><span>Button style</span><span class="split" data-title=""><button></button><span class="arrow">▾<select id="style"><option value="icons">Icons only</option><option value="both">Icons and labels</option><option value="text">Text only</option></select></span></span></div><button id="restore">Restore defaults</button></div>
 <button id="press" hidden aria-label="Push to draw"></button>
 <div id="quick"><div><button id="quickUndo" aria-label="Undo"></button><button id="quickRedo" aria-label="Redo"></button></div></div>
-<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="foot"><span id="status">Ready</span> · paint-web v64 · <span id="offline">Preparing offline copy…</span></span></footer>
+<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="foot"><span id="status">Ready</span> · paint-web v65 · <span id="offline">Preparing offline copy…</span></span></footer>
 <script type="module" src="app.js"></script>
 <script type="module" src="sharp.js"></script>
 <script type="module" src="sliders.js"></script><script type="module" src="overlay.js"></script></body></html>

@@ -209,11 +209,14 @@ export function createEffects({ editor, say, into, view: canvas }) {
   const pinned = () => pin.getAttribute('aria-pressed') === 'true';
   // Rule: a window that would need scrolling pushes the list to the side.
   const sideways = () => {
-    box.classList.remove('side'); box.style.height = ''; arrange();
-    const tall = box.classList.contains('rcmode') || (!panel.hidden && panel.scrollHeight > panel.clientHeight + 2);
-    if (!tall || box.classList.contains('wide')) return;
-    box.classList.add('side'); arrange();
-    if (box.style.top) box.style.height = `calc(100% - ${box.style.top} - 8px)`;
+    box.classList.remove('side', 'strip'); box.style.height = ''; arrange();
+    // Long windows take the top right corner (over dark mode); a short scroll stays below its icon.
+    const long = box.classList.contains('rcmode') || (!panel.hidden && panel.scrollHeight - panel.clientHeight > 60);
+    if (!long || box.classList.contains('wide')) return;
+    const few = grid.querySelectorAll('button').length < 3; // 3 or more icons: a sideways row on top
+    box.style.top = box.style.marginTop = box.style.maxHeight = '';
+    box.classList.add(few ? 'side' : 'strip'); arrange();
+    if (few) box.style.height = 'calc(100% - 8px)';
   };
   const present = () => {
     if (box.open) box.close();
@@ -223,8 +226,6 @@ export function createEffects({ editor, say, into, view: canvas }) {
     box.style.marginTop = wide ? '' : '0';
     box.style.maxHeight = box.style.top && `calc(100% - ${box.style.top} - 8px)`;
     box.style.height = '';
-    // It stops short of the cog column, so dark mode stays in reach.
-    box.style.right = rc && !wide ? innerWidth - document.getElementById('darkButton').getBoundingClientRect().left + 4 + 'px' : '';
     box.show();
     sideways();
     box.focus(); beside();
@@ -234,13 +235,13 @@ export function createEffects({ editor, say, into, view: canvas }) {
   const first = box.querySelector('.fxcard'), foot = first.querySelector('.fxfoot'), footCard = document.createElement('div');
   footCard.className = 'fxcard footcard';
   const arrange = () => {
-    if (box.classList.contains('rcmode') || box.classList.contains('side')) { footCard.append(foot); box.append(footCard); } else { first.append(foot); footCard.remove(); }
+    if (box.classList.contains('rcmode') || box.classList.contains('side') || box.classList.contains('strip')) { footCard.append(foot); box.append(footCard); } else { first.append(foot); footCard.remove(); }
   };
   // Drop the preview and clear the choice, keeping the box open.
   const rest = () => {
     clearTimeout(waiting); waiting = 0; stop();
     if (job) editor.adjustEnd(job, false);
-    job = null; chosen = ''; yes.disabled = true; box.classList.remove('wide', 'rcmode', 'tool', 'side'); box.querySelector('.rcswaps')?.remove(); box.querySelector('.fxhead .rcgrow')?.remove(); arrange(); panel.hidden = true; head = graph = null;
+    job = null; chosen = ''; yes.disabled = true; box.classList.remove('wide', 'rcmode', 'tool', 'side', 'strip'); box.querySelector('.rcswaps')?.remove(); box.querySelector('.fxhead .rcgrow')?.remove(); arrange(); panel.hidden = true; head = graph = null;
     for (const b of grid.children) b.dataset.fx && b.setAttribute('aria-pressed', false);
     beside();
   };
@@ -329,7 +330,7 @@ export function createEffects({ editor, say, into, view: canvas }) {
     box.classList.toggle('rcmode', name === 'Replace Colors');
     box.classList.toggle('wide', name === 'Replace Colors' && localStorage.getItem('paint-rc-wide') === 'yes');
     arrange();
-    if (box.open) { const first = grid.parentElement, y = grid.scrollTop, y2 = first.scrollTop; present(); grid.scrollTop = y; first.scrollTop = y2; }
+    if (box.open) { const first = grid.parentElement, y = grid.scrollTop, x = grid.scrollLeft, y2 = first.scrollTop; present(); grid.scrollTop = y; grid.scrollLeft = x; first.scrollTop = y2; }
     soon();
   }
   for (const [id, group, short, icon] of BUTTONS) {

@@ -7,40 +7,72 @@ export function createExtras(editor, colors, say) {
   let align = 'left';
   // Typing happens on the picture: an unseen box (only its cursor shows) over the drawn text.
   const stage = $('stage'), edit = Object.assign(document.createElement('div'), { id: 'textEdit', hidden: true });
-  const handle = (kind, sign, label) => { const b = Object.assign(document.createElement('b'), { className: 'mover', textContent: sign }); b.dataset.kind = kind; b.setAttribute('aria-label', label); return b; };
-  const mover = handle('move', '✥', 'Move text'), turner = handle('turn', '↻', 'Rotate text'), sizer = handle('size', '⤡', 'Resize text');
+  // The same frame and handles as a selection: 8 nodes, rotate on top, move at bottom right.
+  const frame = document.createElement('div');
+  frame.innerHTML = '<b class="knob" aria-label="Rotate text">↻</b><b class="mover" aria-label="Move text">✥</b>';
+  for (const [x, y] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) {
+    const dot = Object.assign(document.createElement('i'), { className: 'dot' });
+    Object.assign(dot.dataset, { x, y }); Object.assign(dot.style, { left: (x + 1) * 50 + '%', top: (y + 1) * 50 + '%' }); frame.append(dot);
+  }
   field.placeholder = ''; field.wrap = 'off'; field.setAttribute('aria-label', 'Text');
-  edit.append(field, mover, turner, sizer); stage.append(edit);
+  edit.append(field, frame); stage.append(edit);
+  const PART = { left: 0, center: 0.5, right: 1 };
+  let shape = null; // the frame's size and alignment, for dragging
   function preview() {
     if (!at) return;
-    const size = fontPx();
+    const size = fontPx(), { sx, sy } = at;
     const m = editor.text({ ...at, value: field.value, size, color: $('color').value, alpha: colors.alpha(), align, underline: $('underline').checked, strike: $('strike').checked, font: font(size) });
     // At least 16px, then scaled, so the iPad never zooms the page to type.
-    const big = Math.max(16, size), k = size / big, part = { left: 0, center: 0.5, right: 1 }[align];
-    const w = Math.max(m.wide, size * 2) + size / 2, h = field.value.split('\n').length * size * 1.2;
+    const big = Math.max(16, size), k = size / big, part = PART[align];
+    const w0 = Math.max(m.wide, size * 2) + size / 2, h0 = field.value.split('\n').length * size * 1.2;
+    const w = w0 * sx, h = h0 * sy, left = -w * part, top = -size * 0.1 * sy;
+    shape = { w, h, left, top, part };
     Object.assign(edit.style, { left: at.x + 'px', top: at.y + 'px', transform: `rotate(${at.a}rad)` });
-    Object.assign(field.style, { font: font(big), lineHeight: '1.2', textAlign: align, caretColor: $('color').value, transform: `scale(${k})`,
-      width: w / k + 'px', height: h / k + 'px', left: -w * part + 'px', top: -size * 0.1 + 'px', outlineWidth: `calc(2px * var(--k) / ${k})` });
-    Object.assign(mover.style, { left: w * (0.5 - part) + 'px', top: -size * 0.1 + 'px' });
-    Object.assign(turner.style, { left: w * (0.5 - part) + 'px', top: h + 'px' });
-    Object.assign(sizer.style, { left: w * (1 - part) + 'px', top: h + 'px' });
+    Object.assign(field.style, { font: font(big), lineHeight: '1.2', textAlign: align, caretColor: $('color').value, transform: `scale(${k * sx}, ${k * sy})`,
+      width: w0 / k + 'px', height: h0 / k + 'px', left: left + 'px', top: top + 'px' });
+    Object.assign(frame.style, { left: left + 'px', top: top + 'px', width: w + 'px', height: h + 'px' });
   }
   edit.addEventListener('pointerdown', e => {
     e.stopPropagation();
-    const grip = e.target.closest('b');
-    if (!grip) return;
+    const grip = e.target.closest('b,i');
+    if (!grip || !e.isPrimary) return;
     e.preventDefault(); grip.setPointerCapture(e.pointerId);
     const where = u => { const r = stage.getBoundingClientRect(), z = r.width / stage.offsetWidth; return { x: (u.clientX - r.left) / z, y: (u.clientY - r.top) / z }; };
-    const from = where(e), was = { ...at }, size = fontPx(), away = p => Math.hypot(p.x - was.x, p.y - was.y) || 1, angle = p => Math.atan2(p.y - was.y, p.x - was.x);
+    const from = where(e), was = { ...at }, old = { ...shape }, size = fontPx(), c = Math.cos(was.a), s = Math.sin(was.a);
+    const place = (x, y) => ({ x: was.x + x * c - y * s, y: was.y + x * s + y * c });
+    const cx = old.left + old.w / 2, cy = old.top + old.h / 2, mid = place(cx, cy);
+    const angle = p => Math.atan2(p.y - mid.y, p.x - mid.x);
+    // How far the anchor moves so the side opposite the dragged node stays put.
+    const shift = (hand, a, b, p) => hand > 0 ? p * (b - a) : hand < 0 ? (1 - p) * (a - b) : (p - 0.5) * (b - a);
     grip.onpointermove = u => {
-      const p = where(u);
-      if (grip === mover) { at.x = Math.round(was.x + p.x - from.x); at.y = Math.round(was.y + p.y - from.y); }
-      else if (grip === turner) at.a = was.a + angle(p) - angle(from);
-      else $('fontSize').value = Math.round(Math.max(6, Math.min(500, size * away(p) / away(from))));
+      const p = where(u), dx = p.x - from.x, dy = p.y - from.y;
+      if (grip.classList.contains('mover')) { at.x = Math.round(was.x + dx); at.y = Math.round(was.y + dy); }
+      else if (grip.classList.contains('knob')) {
+        const a = was.a + angle(p) - angle(from), step = Math.PI / 12, near = Math.round(a / step) * step;
+        at.a = Math.abs(a - near) < 0.05 ? near : a;
+        at.x = mid.x - cx * Math.cos(at.a) + cy * Math.sin(at.a); at.y = mid.y - cx * Math.sin(at.a) - cy * Math.cos(at.a);
+      } else {
+        const hx = +grip.dataset.x, hy = +grip.dataset.y;
+        let w = Math.max(8, old.w + hx * (dx * c + dy * s)), h = Math.max(8, old.h + hy * (dy * c - dx * s));
+        if (hx && hy) { // corners keep the shape and change the text size
+          const next = Math.round(Math.max(6, Math.min(500, size * (w / old.w + h / old.h) / 2)));
+          $('fontSize').value = next; w = old.w * next / size; h = old.h * next / size;
+        } else if (hx) at.sx = was.sx * w / old.w; else at.sy = was.sy * h / old.h;
+        Object.assign(at, place(shift(hx, old.w, w, old.part), shift(hy, old.h, h, -old.top / old.h)));
+      }
       preview();
     };
     grip.onpointerup = grip.onpointercancel = () => grip.onpointermove = null;
   });
+  // A still tap on the gray space places the text (a tap on the picture does it in textAt).
+  let press = null;
+  addEventListener('pointerdown', e => {
+    press = at && e.isPrimary && e.target.closest('main,header,#options') && !e.target.closest('#stage,#textBox,.win,button,input,select,label,#panel') ? e : null;
+  }, true);
+  addEventListener('pointerup', e => {
+    if (press && e.pointerId === press.pointerId && Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) < 8) finish(true);
+    press = null;
+  }, true);
   for (const b of $('align').children) {
     b.onmousedown = e => e.preventDefault();
     b.onclick = () => { align = b.dataset.align; for (const x of $('align').children) x.setAttribute('aria-pressed', x === b); preview(); };
@@ -80,7 +112,7 @@ export function createExtras(editor, colors, say) {
   return {
     needsSource: () => setting || !source,
     setSource(x, y) { source = { x, y }; offset = null; setting = false; say('Source set. Now paint somewhere else.'); },
-    textAt(x, y) { finish(true); at = { x, y: Math.round(y - fontPx() * 0.6), a: 0 }; box.hidden = edit.hidden = false; preview(); field.focus({ preventScroll: true }); },
+    textAt(x, y) { if (at) return finish(true); at = { x, y: Math.round(y - fontPx() * 0.6), a: 0, sx: 1, sy: 1 }; box.hidden = edit.hidden = false; preview(); field.focus({ preventScroll: true }); },
     finish,
     options(p, tool) {
       if (tool === 'clone' && !offset) offset = { x: Math.round(p.x - source.x), y: Math.round(p.y - source.y) };
