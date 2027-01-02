@@ -200,7 +200,7 @@ export function createEffects({ editor, say, into, view: canvas }) {
   const grow = document.createElement('button');
   grow.className = 'fxgrow'; grow.setAttribute('aria-label', 'Expand or shrink');
   grow.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l-7 7 7 7M20 5l-7 7 7 7"/></svg>';
-  why.before(grow);
+  no.before(grow);
   // Every plugin window is non-modal, with the main picture beside it and zoom still working.
   const plugged = () => box.open && box.classList.contains('plugin');
   const beside = () => canvas.beside(plugged() && !box.classList.contains('wide') ? Math.max(0, document.querySelector('main').getBoundingClientRect().right - box.getBoundingClientRect().left + 8) : 0);
@@ -214,11 +214,17 @@ export function createEffects({ editor, say, into, view: canvas }) {
     box.focus();
   };
   pin.onclick = () => { pin.setAttribute('aria-pressed', !pinned()); localStorage.setItem('paint-fx-pin-' + openGroup, pinned() ? 'yes' : 'no'); present(); };
+  // Replace Colors gives the buttons their own card, so the icons can sit beside it.
+  const first = box.querySelector('.fxcard'), foot = first.querySelector('.fxfoot'), footCard = document.createElement('div');
+  footCard.className = 'fxcard footcard';
+  const arrange = () => {
+    if (box.classList.contains('rcmode')) { footCard.append(foot); box.append(footCard); } else { first.append(foot); footCard.remove(); }
+  };
   // Drop the preview and clear the choice, keeping the box open.
   const rest = () => {
     clearTimeout(waiting); waiting = 0; stop();
     if (job) editor.adjustEnd(job, false);
-    job = null; chosen = ''; yes.disabled = true; box.classList.remove('wide', 'rcmode', 'plugin', 'tool'); box.querySelector('.rcswaps')?.remove(); panel.hidden = true; head = graph = null;
+    job = null; chosen = ''; yes.disabled = true; box.classList.remove('wide', 'rcmode', 'plugin', 'tool'); box.querySelector('.rcswaps')?.remove(); box.querySelector('.fxhead .rcgrow')?.remove(); arrange(); panel.hidden = true; head = graph = null;
     for (const b of grid.children) b.dataset.fx && b.setAttribute('aria-pressed', false);
     beside();
   };
@@ -234,12 +240,12 @@ export function createEffects({ editor, say, into, view: canvas }) {
   const outside = t => !box.contains(t) && !t.closest('footer');
   addEventListener('pointerdown', e => {
     if (!box.open || !outside(e.target)) return;
-    if (plugged() && !pinned()) out = e.isPrimary ? { x: e.clientX, y: e.clientY, time: e.timeStamp } : null;
+    if (plugged() && !pinned()) out = e.isPrimary ? { x: e.clientX, y: e.clientY, time: e.timeStamp, main: !!e.target.closest('main') } : null;
     else if (pinned() && job && !(plugged() && e.target.closest('main')) && !e.target.closest('#pluginsButton,#adjustButton,#effectsButton')) { rest(); present(); }
   }, true);
   addEventListener('pointerup', e => {
     const t = out; out = null;
-    if (t && plugged() && e.isPrimary && document.getElementById('tapCancel').checked && e.timeStamp - t.time < 450 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 15) { swallow = performance.now(); close(false); }
+    if (t && !t.main && plugged() && e.isPrimary && document.getElementById('tapCancel').checked && e.timeStamp - t.time < 450 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 15) { swallow = performance.now(); close(false); }
   }, true);
   addEventListener('pointercancel', () => out = null, true);
   addEventListener('click', e => { // the cancelling tap presses nothing else
@@ -276,10 +282,10 @@ export function createEffects({ editor, say, into, view: canvas }) {
     const tool = GRAPHS[chosen];
     graph = tool && view === 'graph' ? tool(soon, job.source.data) : null;
     box.classList.toggle('tool', !!graph);
-    box.querySelector('.rcswaps')?.remove();
+    box.querySelector('.rcswaps')?.remove(); box.querySelector('.fxhead .rcgrow')?.remove();
     head = PANELS[chosen]?.(job, soon, () => inputs().values) || null;
     if (head?.foot) box.querySelector('.fxfoot').prepend(head.foot);
-    if (head?.grow) { head.grow.innerHTML = grow.innerHTML; head.grow.onclick = grow.onclick; }
+    if (head?.grow) { head.grow.innerHTML = grow.innerHTML; head.grow.onclick = grow.onclick; panel.querySelector('.fxhead').append(head.grow); }
     const parts = graph ? [graph.el] : [...(head ? [head.el] : []), ...(find()?.[0] || []).map(row)];
     seg.replaceChildren(); seg.hidden = !tool;
     if (tool) {
@@ -305,6 +311,7 @@ export function createEffects({ editor, say, into, view: canvas }) {
     box.classList.toggle('rcmode', name === 'Replace Colors');
     box.classList.toggle('plugin', !!PLUGINS[name]);
     box.classList.toggle('wide', name === 'Replace Colors' && localStorage.getItem('paint-rc-wide') === 'yes');
+    arrange();
     if (box.open) { if (!pinned() && box.matches(':modal') === box.classList.contains('plugin')) present(); beside(); }
     soon();
   }
@@ -333,7 +340,7 @@ export function createEffects({ editor, say, into, view: canvas }) {
   // Only a single short, still tap outside cancels: not a swipe, long press, palm or two fingers.
   let tap = null;
   box.addEventListener('pointerdown', e => {
-    tap = e.target === box && e.isPrimary && Math.max(e.width, e.height) < 150 ? { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp } : null;
+    tap = !plugged() && e.target === box && e.isPrimary && Math.max(e.width, e.height) < 150 ? { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp } : null;
   });
   box.addEventListener('pointerup', e => {
     const t = tap; tap = null;

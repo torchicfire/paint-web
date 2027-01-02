@@ -90,9 +90,9 @@ function replacePanel({ source }, changed) {
   const chips = QUICK.map(c => { const b = make('button', { ariaLabel: 'New color ' + c, onclick: () => put('to', c) }); b.style.background = c; return b; });
   const extra = make('div', {}, ...adjust.map(c => c.el));
   const toggle = make('button', { onclick: () => { open = !open; render(); } });
-  const prev = make('button', { textContent: '◂ Previous', onclick: () => { n--; done(); } }), count = make('span');
-  const next = make('button', { onclick: () => { if (n === swaps.length - 1) swaps.push(fresh()); n++; done(); } });
-  const remove = make('button', { innerHTML: svg('discard'), className: 'rcdiscard new', ariaLabel: 'Remove this swap', onclick: () => { swaps.splice(n, 1); n = Math.min(n, swaps.length - 1); done(); } });
+  const prev = make('button', { textContent: '◂ Previous', onclick: () => { n--; pick = 'from'; done(); } }), count = make('span');
+  const next = make('button', { onclick: () => { if (n === swaps.length - 1) swaps.push(fresh()); n++; pick = 'from'; done(); } });
+  const remove = make('button', { innerHTML: svg('discard'), className: 'rcdiscard', ariaLabel: 'Remove this swap', onclick: () => { swaps.splice(n, 1); n = Math.min(n, swaps.length - 1); pick = 'from'; done(); } });
   const radios = ['from', 'to'].map(key => { const r = make('input', { type: 'radio', name: 'rcpick', onchange: () => { pick = key; render(); } }); return [r, make('label', {}, r, key === 'from' ? ' Affected' : ' New')]; });
   // Two pictures that zoom together: the original and the result. Small window shows the result.
   const orig = make('canvas', { width, height }), art = make('canvas', { width, height }), artx = art.getContext('2d');
@@ -177,6 +177,7 @@ function replacePanel({ source }, changed) {
     chips.forEach((chip, i) => chip.setAttribute('aria-pressed', QUICK[i] === to));
     extra.hidden = !open; toggle.textContent = open ? 'Hide adjustment sliders ▾' : 'Show adjustment sliders ▸';
     prev.disabled = !n; remove.disabled = swaps.length === 1; count.textContent = `Swap ${n + 1} of ${swaps.length}`;
+    next.classList.toggle('rcadd', n === swaps.length - 1);
     next.textContent = n === swaps.length - 1 ? 'Add next +' : 'Next ▸';
   }
   render();
@@ -186,8 +187,7 @@ function replacePanel({ source }, changed) {
     part('rcq', make('div', { textContent: 'Quick colors for New color' }), make('div', { className: 'rcquick' }, ...chips)),
     part('rcend', toggle, extra));
   const bigger = make('button', { className: 'rcgrow', ariaLabel: 'Expand or shrink' });
-  const right = make('div', { className: 'rcright' }, bigger,
-    make('small', { textContent: 'Press the picture: affected color (or New, if selected). Long press: new color. Slide to move the cursor; two fingers zoom and move.' }),
+  const right = make('div', { className: 'rcright' }, make('small', { className: 'rchint', textContent: 'Press: affected color (New, if selected)\nLong press: new color\nSlide: move cursor · Two fingers: zoom, move' }),
     make('div', { className: 'rcline rcpick' }, radios[0][1], radios[1][1], reset), waiting, part('rcpics', ...panes.map(p => p.el)));
   return {
     el: make('div', { className: width / height > 1.5 ? 'rc flat' : 'rc' }, right, left),

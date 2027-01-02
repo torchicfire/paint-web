@@ -454,8 +454,6 @@ html:not(.dark) #fontList{background:#fff}
 #fx .about{margin-right:0}
 #fx .fxpin[aria-pressed=true]{color:#e0382f}
 #fx:not(:modal){position:fixed;left:auto;right:0;bottom:auto;margin:0 2px 0 0;z-index:8;max-height:75vh}
-#fx.rcmode .fxcard:first-child{order:2}
-#fx.rcmode .fxcard:first-child>:not(.fxfoot){display:none}
 #fx.rcmode .fxfoot{margin:0;border:0}
 #fx.rcmode .fxfoot p{margin:0}
 #fx.wide{width:calc(100% - 16px);max-width:none;margin:8px;max-height:calc(100% - 16px)}
@@ -494,15 +492,12 @@ header{row-gap:4px;padding-bottom:0}
 .rcswaps{display:flex;justify-content:center;align-items:center;gap:6px;margin-bottom:8px;white-space:nowrap;font-size:14px}
 #fx .rcdiscard{position:relative;min-width:44px;width:44px;padding:0;display:flex;align-items:center;justify-content:center}
 .rcdiscard.new::after{content:'';position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:#f80}
-#fx .rcright .rcgrow{display:flex;justify-content:center;align-items:center;width:50px;margin:0 auto 4px;border:1px solid #8ab4e5;background:#ecf4fd;color:#4a8fd6}
-#fx.wide .rcright .rcgrow{border-color:#e58a8a;background:#fdecec;color:#e06666}
+#fx .fxhead .rcgrow{display:flex;justify-content:center;align-items:center;width:44px;min-height:30px;height:30px;padding:0;margin-left:auto;border:1px solid #8ab4e5;background:#ecf4fd;color:#4a8fd6}
+#fx.wide .fxhead .rcgrow{border-color:#e58a8a;background:#fdecec;color:#e06666}
 #fx.wide .rcgrow svg{transform:rotate(180deg)}
 .rcright .rcpick{flex-wrap:nowrap;gap:8px;white-space:nowrap}
 .rc fieldset{cursor:pointer}
-#fx.wide.rcmode.plugin{margin-top:28px;max-height:calc(100% - 36px)}
-#fx.wide.rcmode.plugin[style*="top:"]{margin-top:0}
-@media (orientation:landscape){#fx.wide .fxfoot{position:relative}#fx.wide .rcswaps{position:absolute;left:0;right:0;bottom:0;margin:0;pointer-events:none}#fx.wide .rcswaps>*{pointer-events:auto}}
-#fx .fxgrow{display:none;width:50px;margin-right:auto;justify-content:center;border:1px solid #8ab4e5;background:#ecf4fd;color:#4a8fd6}
+#fx .fxgrow{display:none;width:50px;justify-content:center;border:1px solid #8ab4e5;background:#ecf4fd;color:#4a8fd6}
 #fx.rcmode .fxgrow{display:flex;align-items:center}
 #fx.rcmode .fxpin{margin-right:0}
 #fx.wide .fxgrow{border-color:#e58a8a;background:#fdecec;color:#e06666}
@@ -534,6 +529,21 @@ header{row-gap:4px;padding-bottom:0}
 #fx.wide .rcview{height:max(150px,calc(100vh - 510px))}
 @media (orientation:portrait){#fx.wide .rcview{height:32vh}#fx.wide .rc.flat .rcview{height:18vh}}
 @media (orientation:landscape){#fx.wide .rc.flat .rcview{height:calc(50vh - 120px)}}
+#fx.rcmode.wide .fxcard:first-child{display:none}
+.footcard{order:2}
+#fx.rcmode:not(.wide)[open]{display:grid;grid-template-columns:110px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;width:min(438px,calc(100% - 16px))}
+#fx.rcmode:not(.wide) .fxcard:first-child{grid-area:1/1;align-self:start;padding:8px;max-height:100%;overflow:auto}
+#fx.rcmode:not(.wide) .fxgrid{grid-template-columns:1fr;max-height:none;padding:2px}
+#fx.rcmode:not(.wide) .fxset{grid-area:1/2}
+#fx.rcmode:not(.wide) .footcard{grid-area:2/2}
+#fx.rcmode.plugin.rcmode{margin:28px 8px 8px;max-height:calc(100% - 36px)}
+#fx.rcmode.plugin.rcmode[style*="top:"]{margin-top:0}
+#fx.rcmode .fxset{padding:8px 12px}
+#fx.rcmode .footcard.fxcard{padding:8px 12px}
+#fx.rcmode .fxfoot p{border-top:1px solid #8886;padding-top:8px;gap:6px}
+.rchint{display:block;white-space:pre-line}
+#fx .rcdiscard{color:#d32f2f}
+#fx .rcswaps .rcadd{background:#e7f5e7;border:1px solid #4e9e52;color:#256b29}
 </style></head><body>
 <header>
 <div class="group"><button id="new">New</button><button id="open">Open</button><button id="save">Save</button>
@@ -575,7 +585,7 @@ Off: the whole picture is fitted again.</p><div class="set"><label>Grid size <se
 Off: use the Cancel button.</p><h4>Toolbar</h4><div class="set"><span>Button style</span><span class="split" data-title=""><button></button><span class="arrow">▾<select id="style"><option value="icons">Icons only</option><option value="both">Icons and labels</option><option value="text">Text only</option></select></span></span></div><button id="restore">Restore defaults</button></div>
 <button id="press" hidden aria-label="Push to draw"></button>
 <div id="quick"><div><button id="quickUndo" aria-label="Undo"></button><button id="quickRedo" aria-label="Redo"></button></div></div>
-<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="foot"><span id="status">Ready</span> · paint-web v60 · <span id="offline">Preparing offline copy…</span></span></footer>
+<footer><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button><output id="zoom"></output><span id="foot"><span id="status">Ready</span> · paint-web v62 · <span id="offline">Preparing offline copy…</span></span></footer>
 <script type="module" src="app.js"></script>
 <script type="module" src="sharp.js"></script>
 <script type="module" src="sliders.js"></script><script type="module" src="overlay.js"></script></body></html>

@@ -290,6 +290,12 @@ export function createEditor(holder, hit, changed) {
       held = { f, before: make('', layer.canvas).canvas };
       copyTo(layer.ctx, f.under); api.tint(false); return f;
     },
+    // Redo the last resize or rotation with the quality now chosen.
+    requality() {
+      const f = floatOf();
+      if (!f || (f.w === f.box.w && f.h === f.box.h && !f.a)) return false;
+      api.lift(); api.drop(f.x, f.y, f.w, f.h, f.a); return true;
+    },
     unlift() { if (held) { copyTo(held.f.layer.ctx, held.before); held = null; api.tint(true); } },
     drop(x, y, w, h, a) {
       const { f, before } = held, was = sel; held = null;
@@ -298,7 +304,12 @@ export function createEditor(holder, hit, changed) {
       const now = moved(f.shape, m); now.float = { ...f, x, y, w, h, a }; sel = now;
       pixels(f.layer, 0, 0, width, height, ctx => {
         copyTo(ctx, f.under); ctx.imageSmoothingEnabled = document.getElementById('quality').value !== 'nearest'; ctx.translate(x, y); ctx.rotate(a);
-        ctx.drawImage(f.image, -w / 2, -h / 2, w, h); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true;
+        let src = f.image;
+        if (document.getElementById('quality').value === 'bicubic' && (w !== f.box.w || h !== f.box.h)) {
+          src = document.createElement('canvas'); src.width = Math.max(1, Math.round(w)); src.height = Math.max(1, Math.round(h));
+          src.getContext('2d').putImageData(bicubic(f.image.getContext('2d').getImageData(0, 0, f.image.width, f.image.height), src.width, src.height), 0, 0);
+        }
+        ctx.drawImage(src, -w / 2, -h / 2, w, h); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true;
       });
       now.float.stamp = tie(was, now); api.tint(true); outline(sel);
     },

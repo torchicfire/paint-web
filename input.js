@@ -1,5 +1,5 @@
 // Turns finger, Pencil and mouse/trackpad events into strokes.
-export function attachInput(el, { fingerDraws, penSeen, busy, point, end, cancel }) {
+export function attachInput(el, { area, fromArea, fingerDraws, penSeen, busy, point, end, cancel }) {
   let penUp = -1000;
   let active = null; // the one pointer that is drawing
   const toPoint = e => {
@@ -26,7 +26,16 @@ export function attachInput(el, { fingerDraws, penSeen, busy, point, end, cancel
   for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => fingers.delete(e.pointerId), true);
   const dropTouch = () => { if (active?.type === 'touch') drop(); };
 
-  el.addEventListener('pointerdown', e => {
+  el.addEventListener('pointerdown', start);
+  // A selection may start in the gray space. It begins once the drag moves, so a tap still deselects.
+  let wait = null;
+  area.addEventListener('pointerdown', e => { wait = !wait && e.target === area && fromArea() ? e : null; });
+  area.addEventListener('pointermove', e => {
+    if (!wait || e.pointerId !== wait.pointerId || Math.hypot(e.clientX - wait.clientX, e.clientY - wait.clientY) < 8) return;
+    const first = wait; wait = null; start(first);
+  });
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => wait = null);
+  function start(e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (document.querySelector('#fx.plugin[open]')) return; // plugin windows: look, don't draw
     if (e.pointerType === 'pen') { dropTouch(); penSeen(); }
@@ -39,7 +48,7 @@ export function attachInput(el, { fingerDraws, penSeen, busy, point, end, cancel
     el.setPointerCapture(e.pointerId);
     if (e.pointerType !== 'touch') return point(toPoint(e));
     pending = { x: e.clientX, y: e.clientY, points: [toPoint(e)], timer: setTimeout(begin, 110) };
-  });
+  }
   el.addEventListener('pointermove', e => {
     if (!active || e.pointerId !== active.id) return;
     const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];

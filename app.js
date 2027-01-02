@@ -115,12 +115,16 @@ $('zoomOut').onclick = () => view.zoom(1 / 1.5);
 $('zoomFit').onclick = () => view.reset();
 
 input = attachInput(hit, {
+  area: document.querySelector('main'),
+  fromArea: () => tool === 'select' && $('shape').value !== 'wand',
   busy: () => view.busy() || !!aids?.art,
   fingerDraws: () => $('finger').checked,
   penSeen: () => view.release(),
   point: p => {
     const kind = tool === 'select' ? $('shape').value : tool === 'move' && $('outlineOnly').checked ? 'movesel' : tool;
     if (kind === 'pan') return;
+    // Selections stop at the picture's edge, even when dragged from the gray space.
+    if (['rect', 'ellipse', 'lasso'].includes(kind)) p = { ...p, x: Math.max(0, Math.min(hit.width, p.x)), y: Math.max(0, Math.min(hit.height, p.y)) };
     if (kind === 'line') return lines.point(p);
     if (['fill', 'picker', 'wand', 'text'].includes(kind) || (kind === 'clone' && extras.needsSource())) tap = tap || { ...p, kind }; // acts on lifting, so pinching never fills
     else if (!editor.add(p, $('color').value, +size.value, kind, colors.alpha(), extras.options(p, kind))) return say('This layer is hidden');
@@ -220,6 +224,15 @@ const optionBar = document.createElement('div');
 optionBar.id = 'options'; document.querySelector('header').after(optionBar);
 optionBar.append($('shape').closest('.split'), $('outlineOnly').parentElement, $('all'), $('none'), $('after').closest('.split'), $('tolWrap'));
 const extras = createExtras(editor, colors, say, floating);
+// Resize quality is also beside the selection options, and redoes the last resize.
+const quick = document.createElement('span');
+quick.className = 'split'; quick.dataset.for = 'select move'; quick.dataset.title = 'Resize: '; quick.hidden = true;
+quick.innerHTML = '<button></button><span class="arrow">▾<select aria-label="Resize quality"></select></span>';
+const quickList = quick.querySelector('select'), relabelEdit = $('quality').onchange;
+quickList.innerHTML = $('quality').innerHTML; quickList.value = $('quality').value;
+quickList.onchange = () => { $('quality').value = quickList.value; $('quality').onchange(); };
+$('quality').onchange = () => { relabelEdit?.(); quickList.value = $('quality').value; labels(); floating.requality(); };
+optionBar.insertBefore(quick, $('all'));
 optionBar.append($('extraOptions'));
 function syncAA() {
   if (!aa || !(tool in aa)) return;

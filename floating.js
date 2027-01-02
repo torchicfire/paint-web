@@ -52,9 +52,15 @@ export function createFloating(editor, stage, hit, enabled, anywhere) {
       sync();
     };
   };
+  function requality() {
+    const was = forced === editor.selection;
+    if (!editor.requality()) return;
+    if (was) forced = editor.selection;
+    sync();
+  }
   $('placeIt').onclick = deselect;
   // A tap on gray space deselects: around the canvas, or between the toolbar buttons.
-  const space = e => e.target.closest('main,header,#options') && !e.target.closest('button,input,select,label,.split,#textBox') && !box.contains(e.target);
+  const space = e => e.target.closest('main,header,#options') && !e.target.closest('button,input,select,label,.split,#textBox') && !box.contains(e.target) && !document.querySelector('#fx.plugin[open]');
   addEventListener('pointerdown', e => { if (space(e)) tap = tap ? null : e; }, true); // two fingers means zooming
   addEventListener('pointerup', e => {
     if (tap && e.pointerId === tap.pointerId && editor.selection && Math.hypot(e.clientX - tap.clientX, e.clientY - tap.clientY) < 8) {
@@ -65,5 +71,5 @@ export function createFloating(editor, stage, hit, enabled, anywhere) {
     tap = null;
   }, true);
   addEventListener('keydown', e => { if (editor.selection && (e.key === 'Escape' || e.key === 'Enter') && !e.target.matches('input')) deselect(); });
-  return { sync, force() { forced = editor.selection; sync(); }, get lifted() { return lifted; } };
+  return { sync, requality, force() { forced = editor.selection; sync(); }, get lifted() { return lifted; } };
 }
