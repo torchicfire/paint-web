@@ -27,6 +27,15 @@ export function attachInput(el, { area, fromArea, fingerDraws, penSeen, busy, po
   const dropTouch = () => { if (active?.type === 'touch') drop(); };
 
   el.addEventListener('pointerdown', start);
+  // A crosshair marks a selection drag that has left the canvas.
+  const cross = Object.assign(document.createElement('i'), { id: 'dragCross', hidden: true });
+  document.body.append(cross);
+  el.addEventListener('pointermove', e => {
+    const r = el.getBoundingClientRect();
+    cross.hidden = !(active?.id === e.pointerId && fromArea() && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom));
+    cross.style.left = e.clientX + 'px'; cross.style.top = e.clientY + 'px';
+  });
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => cross.hidden = true, true);
   // A selection may start in the gray space. It begins once the drag moves, so a tap still deselects.
   let wait = null;
   area.addEventListener('pointerdown', e => { wait = !wait && e.target === area && fromArea() ? e : null; });

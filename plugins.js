@@ -55,15 +55,19 @@ const toRgb = ([h, s, v]) => [5, 3, 1].map(n => { const k = (n + h / 60) % 6; re
 const QUICK = ['#ffffff', '#c0c0c0', '#808080', '#404040', '#000000', '#ff0000', '#ff6a00', '#ffff00', '#00ff00', '#00ffff', '#0000ff', '#ff00ff'];
 const ADJUST = [['Tolerance', 255, 10], ['Color mixing hardness', 255, 0], ['Max hue difference', 360, 360], ['Max saturation difference', 100, 100], ['Max lightness difference', 100, 100], ['Old color transparency', 255, 0], ['New color transparency', 255, 0]];
 // One labeled control: slider (optional), number box, up/down steps and reset (optional).
-function control(label, max, write, start, slide = true) {
+function control(label, max, write, start, slide = true, past) {
   const range = make('input', { type: 'range', min: 0, max }), text = make('input', { type: 'text', inputMode: 'numeric', className: 'rcnum' });
   const set = v => write(Math.max(0, Math.min(max, Math.round(+v) || 0)));
-  const up = make('button', { textContent: '▲', onclick: () => set(+text.value + 1) }), down = make('button', { textContent: '▼', onclick: () => set(+text.value - 1) });
+  const note = (v = range.value) => { if (past && past().at(-1) !== +v) past().push(+v); };
+  const up = make('button', { textContent: '▲', onclick: () => { note(); set(+text.value + 1); } }), down = make('button', { textContent: '▼', onclick: () => { note(); set(+text.value - 1); } });
   up.ariaLabel = 'Increase ' + label; down.ariaLabel = 'Decrease ' + label; range.ariaLabel = text.ariaLabel = label;
-  range.oninput = () => set(range.value); text.onchange = () => set(text.value);
+  range.oninput = () => set(range.value); text.onchange = () => { note(); set(text.value); };
+  range.onpointerdown = () => note();
   const el = make('div', { className: 'rcrow' }, make('span', { textContent: label }), ...(slide ? [range] : []), text, make('i', {}, up, down));
-  if (start !== undefined) el.append(make('button', { textContent: '↺', className: 'rcreset', ariaLabel: 'Reset ' + label, onclick: () => set(start) }));
-  return { el, range, show: v => { range.value = v; if (document.activeElement !== text) text.value = v; } };
+  let undo;
+  if (past) el.append(undo = make('button', { innerHTML: svg('undo'), className: 'rcreset', ariaLabel: 'Undo ' + label, onclick: () => { if (past().length) set(past().pop()); } }));
+  else if (start !== undefined) el.append(make('button', { textContent: '↺', className: 'rcreset', ariaLabel: 'Reset ' + label, onclick: () => set(start) }));
+  return { el, range, show: v => { if (undo) undo.disabled = !past().length; range.value = v; if (document.activeElement !== text) text.value = v; } };
 }
 function replacePanel({ source }, changed) {
   const { width, height } = source, fresh = () => ({ from: document.getElementById('color').value, to: document.getElementById('color2').value, v: ADJUST.map(a => a[2]) });
@@ -78,9 +82,10 @@ function replacePanel({ source }, changed) {
   const swatch = key => make('button', { className: 'rcswatch', ariaLabel: key === 'from' ? 'Affected color' : 'New color', onclick: () => { pick = key; render(); } });
   const sw = { from: swatch('from'), to: swatch('to') }, hx = { from: hexBox('from'), to: hexBox('to') };
   const channel = (key, i, v) => { const c = rgb(cur()[key]); c[i] = v; put(key, hex(c)); };
+  const past = label => () => (cur().past ||= {})[label] ||= [];
   const affected = ['R', 'G', 'B'].map((l, i) => control(l, 255, v => channel('from', i, v), undefined, false));
-  const news = ['R', 'G', 'B'].map((l, i) => control(l, 255, v => channel('to', i, v), 255));
-  const hsvs = ['H', 'S', 'V'].map((l, i) => control(l, i ? 100 : 360, v => { hsvNow[i] = v; put('to', hex(toRgb(hsvNow))); }, [0, 0, 100][i]));
+  const news = ['R', 'G', 'B'].map((l, i) => control(l, 255, v => channel('to', i, v), 255, true, past(l)));
+  const hsvs = ['H', 'S', 'V'].map((l, i) => control(l, i ? 100 : 360, v => { hsvNow[i] = v; put('to', hex(toRgb(hsvNow))); }, [0, 0, 100][i], true, past(l)));
   const adjust = ADJUST.map(([l, max, start], i) => control(l, max, v => { cur().v[i] = v; done(); }, start));
   const group = (title, ...kids) => make('fieldset', {}, make('legend', { textContent: title }), ...kids);
   const copy = make('button', { textContent: 'Copy affected color', onclick: () => put('to', cur().from) });
@@ -135,12 +140,12 @@ function replacePanel({ source }, changed) {
     put(key, hex([...from.getContext('2d').getImageData(p[0], p[1], 1, 1).data.slice(0, 3)]));
   };
   for (const [i, { frame }] of panes.entries()) {
-    const kept = e => ({ clientX: e.clientX, clientY: e.clientY, button: e.button, currentTarget: frame, frame });
-    const keyFor = button => button === 2 ? 'to' : pick;
+    const kept = e => ({ clientX: e.clientX, clientY: e.clientY, button: e.button, type: e.pointerType, currentTarget: frame, frame });
+    const keyFor = (button, type) => button === 2 ? pick = 'to' : type === 'mouse' ? pick = 'from' : pick;
     frame.onpointerdown = e => {
       frame.setPointerCapture(e.pointerId); fingers.set(e.pointerId, e); clearTimeout(timer);
       tap = fingers.size === 1 ? kept(e) : null;
-      if (tap) timer = setTimeout(() => { if (tap && !tap.slid) { sample(tap, 'to'); tap = null; } }, 500);
+      if (tap) timer = setTimeout(() => { if (tap && !tap.slid) { pick = 'to'; sample(tap, 'to'); tap = null; } }, 500);
     };
     // One finger slides the cursor; two fingers zoom and move the picture.
     frame.onpointermove = e => {
@@ -153,15 +158,15 @@ function replacePanel({ source }, changed) {
         ox += (e.clientX - old.clientX) / 2; oy += (e.clientY - old.clientY) / 2;
         zoom(Math.hypot(e.clientX - other.clientX, e.clientY - other.clientY) / (Math.hypot(old.clientX - other.clientX, old.clientY - other.clientY) || 1), (e.clientX + other.clientX) / 2, (e.clientY + other.clientY) / 2, frame);
       } else if (tap && (tap.slid || Math.hypot(e.clientX - tap.clientX, e.clientY - tap.clientY) > 8)) {
-        tap.slid = true; clearTimeout(timer); sample(kept(e), keyFor(tap.button));
+        tap.slid = true; clearTimeout(timer); sample(kept(e), keyFor(tap.button, tap.type));
       }
     };
-    frame.onpointerup = frame.onpointercancel = e => { clearTimeout(timer); fingers.delete(e.pointerId); if (tap && !tap.slid && e.type === 'pointerup') sample(tap, keyFor(e.button)); tap = null; };
+    frame.onpointerup = frame.onpointercancel = e => { clearTimeout(timer); fingers.delete(e.pointerId); if (tap && !tap.slid && e.type === 'pointerup') sample(tap, keyFor(e.button, e.pointerType)); tap = null; };
     frame.onwheel = e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX, e.clientY, frame); };
     frame.oncontextmenu = e => e.preventDefault();
     new ResizeObserver(draw).observe(frame);
   }
-  const reset = make('button', { textContent: '↺ Reset preview', onclick: () => { swaps.splice(0, swaps.length, fresh()); n = 0; mark = null; done(); } });
+  const reset = make('button', { textContent: '↺ Reset', onclick: () => { swaps.splice(0, swaps.length, fresh()); n = 0; mark = null; done(); } });
   const waiting = make('small', { textContent: 'Pick a New color to see the change.' });
   const shade = (range, colors) => { range.className = 'shade'; range.style.setProperty('--g', `linear-gradient(90deg,${colors.map(hex)})`); };
   function render() {

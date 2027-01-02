@@ -202,16 +202,19 @@ export function createEffects({ editor, say, into, view: canvas }) {
   grow.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l-7 7 7 7M20 5l-7 7 7 7"/></svg>';
   no.before(grow);
   // Every plugin window is non-modal, with the main picture beside it and zoom still working.
-  const plugged = () => box.open && box.classList.contains('plugin');
+  box.classList.add('plugin'); // every window that edits the picture behaves the same
+  const plugged = () => box.open;
   const beside = () => canvas.beside(plugged() && !box.classList.contains('wide') ? Math.max(0, document.querySelector('main').getBoundingClientRect().right - box.getBoundingClientRect().left + 8) : 0);
-  grow.onclick = () => { localStorage.setItem('paint-rc-wide', box.classList.toggle('wide') ? 'yes' : 'no'); beside(); };
+  grow.onclick = () => { localStorage.setItem('paint-rc-wide', box.classList.toggle('wide') ? 'yes' : 'no'); present(); };
   const pinned = () => pin.getAttribute('aria-pressed') === 'true';
   const present = () => {
     if (box.open) box.close();
-    box.style.top = pinned() ? opener.parentElement.getBoundingClientRect().bottom + 4 + 'px' : '';
+    const wide = box.classList.contains('wide');
+    box.style.top = wide ? '' : opener.parentElement.getBoundingClientRect().bottom + 4 + 'px';
+    box.style.marginTop = wide ? '' : '0';
     box.style.maxHeight = box.style.top && `calc(100% - ${box.style.top} - 8px)`;
-    pinned() || box.classList.contains('plugin') ? box.show() : box.showModal();
-    box.focus();
+    box.show();
+    box.focus(); beside();
   };
   pin.onclick = () => { pin.setAttribute('aria-pressed', !pinned()); localStorage.setItem('paint-fx-pin-' + openGroup, pinned() ? 'yes' : 'no'); present(); };
   // Replace Colors gives the buttons their own card, so the icons can sit beside it.
@@ -224,7 +227,7 @@ export function createEffects({ editor, say, into, view: canvas }) {
   const rest = () => {
     clearTimeout(waiting); waiting = 0; stop();
     if (job) editor.adjustEnd(job, false);
-    job = null; chosen = ''; yes.disabled = true; box.classList.remove('wide', 'rcmode', 'plugin', 'tool'); box.querySelector('.rcswaps')?.remove(); box.querySelector('.fxhead .rcgrow')?.remove(); arrange(); panel.hidden = true; head = graph = null;
+    job = null; chosen = ''; yes.disabled = true; box.classList.remove('wide', 'rcmode', 'tool'); box.querySelector('.rcswaps')?.remove(); box.querySelector('.fxhead .rcgrow')?.remove(); arrange(); panel.hidden = true; head = graph = null;
     for (const b of grid.children) b.dataset.fx && b.setAttribute('aria-pressed', false);
     beside();
   };
@@ -240,12 +243,15 @@ export function createEffects({ editor, say, into, view: canvas }) {
   const outside = t => !box.contains(t) && !t.closest('footer');
   addEventListener('pointerdown', e => {
     if (!box.open || !outside(e.target)) return;
-    if (plugged() && !pinned()) out = e.isPrimary ? { x: e.clientX, y: e.clientY, time: e.timeStamp, main: !!e.target.closest('main') } : null;
-    else if (pinned() && job && !(plugged() && e.target.closest('main')) && !e.target.closest('#pluginsButton,#adjustButton,#effectsButton')) { rest(); present(); }
+    out = e.isPrimary ? { x: e.clientX, y: e.clientY, time: e.timeStamp, main: !!e.target.closest('main') } : null;
+    if (pinned() && job && !e.target.closest('main,#pluginsButton,#adjustButton,#effectsButton')) { rest(); present(); }
   }, true);
   addEventListener('pointerup', e => {
     const t = out; out = null;
-    if (t && !t.main && plugged() && e.isPrimary && document.getElementById('tapCancel').checked && e.timeStamp - t.time < 450 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 15) { swallow = performance.now(); close(false); }
+    if (!t || !box.open || !e.isPrimary || e.timeStamp - t.time >= 450 || Math.hypot(e.clientX - t.x, e.clientY - t.y) >= 15) return;
+    if (t.main) { // shake: this window stays open
+      box.animate([0, -10, 10, -6, 0].map(x => ({ translate: x + 'px' })), 300); say('Use Cancel to close this window');
+    } else if (!pinned() && document.getElementById('tapCancel').checked) { swallow = performance.now(); close(false); }
   }, true);
   addEventListener('pointercancel', () => out = null, true);
   addEventListener('click', e => { // the cancelling tap presses nothing else
@@ -309,10 +315,9 @@ export function createEffects({ editor, say, into, view: canvas }) {
     yes.disabled = !find();
     yes.textContent = PLUGINS[name] ? 'OK' : 'Apply';
     box.classList.toggle('rcmode', name === 'Replace Colors');
-    box.classList.toggle('plugin', !!PLUGINS[name]);
     box.classList.toggle('wide', name === 'Replace Colors' && localStorage.getItem('paint-rc-wide') === 'yes');
     arrange();
-    if (box.open) { if (!pinned() && box.matches(':modal') === box.classList.contains('plugin')) present(); beside(); }
+    if (box.open) { if (name === 'Replace Colors') present(); else beside(); }
     soon();
   }
   for (const [id, group, short, icon] of BUTTONS) {

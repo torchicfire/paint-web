@@ -307,7 +307,7 @@ export function createEditor(holder, hit, changed) {
         let src = f.image;
         if (document.getElementById('quality').value === 'bicubic' && (w !== f.box.w || h !== f.box.h)) {
           src = document.createElement('canvas'); src.width = Math.max(1, Math.round(w)); src.height = Math.max(1, Math.round(h));
-          src.getContext('2d').putImageData(bicubic(f.image.getContext('2d').getImageData(0, 0, f.image.width, f.image.height), src.width, src.height), 0, 0);
+          src.getContext('2d').putImageData(bicubic(f.image, src.width, src.height), 0, 0);
         }
         ctx.drawImage(src, -w / 2, -h / 2, w, h); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true;
       });

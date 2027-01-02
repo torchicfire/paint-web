@@ -222,7 +222,7 @@ const edits = createEditPanel(editor, hit, say, floating);
 // Tool options get their own row of fixed height. Tolerance always sits first.
 const optionBar = document.createElement('div');
 optionBar.id = 'options'; document.querySelector('header').after(optionBar);
-optionBar.append($('shape').closest('.split'), $('outlineOnly').parentElement, $('all'), $('none'), $('after').closest('.split'), $('tolWrap'));
+optionBar.append($('shape').closest('.split'), $('outlineOnly').parentElement, $('all'), $('none'), $('clearSel'), $('after').closest('.split'), $('tolWrap'));
 const extras = createExtras(editor, colors, say, floating);
 // Resize quality is also beside the selection options, and redoes the last resize.
 const quick = document.createElement('span');
@@ -303,6 +303,7 @@ $('after').onchange = () => { localStorage.setItem('paint-after-click', $('after
 labels();
 $('all').onclick = () => { editor.selectAll(); floating.force(); };
 $('none').onclick = () => editor.deselect();
+$('clearSel').onclick = () => { if (editor.selected) editor.clear(); };
 const showSize = () => $('sizeOut').textContent = size.value;
 size.oninput = showSize;
 addEventListener('keydown', e => {

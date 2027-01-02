@@ -17,7 +17,15 @@ export function createFloating(editor, stage, hit, enabled, anywhere) {
   }
   const deselect = () => { forced = null; editor.deselect(); sync(); };
   box.onpointerdown = e => {
+    if (e.pointerType === 'touch' && !e.isPrimary) return; // second finger: zooming
     e.stopPropagation(); box.setPointerCapture(e.pointerId);
+    // A second finger cancels the drag, so zooming never moves the selection.
+    const quit = o => {
+      if (o.pointerType !== 'touch' || o.pointerId === e.pointerId) return;
+      box.onpointermove = box.onpointerup = box.onpointercancel = null; removeEventListener('pointerdown', quit, true);
+      if (lifted) { lifted = false; editor.unlift(); sync(); }
+    };
+    if (e.pointerType === 'touch') addEventListener('pointerdown', quit, true);
     const from = { ...item }, t = e.target, r = stage.getBoundingClientRect(), k = hit.width / r.width, was = forced === editor.selection;
     box.onpointermove = m => {
       if (m.pointerId !== e.pointerId || (!lifted && Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) < 3)) return;
@@ -44,7 +52,7 @@ export function createFloating(editor, stage, hit, enabled, anywhere) {
       draw();
     };
     box.onpointerup = box.onpointercancel = u => {
-      box.onpointermove = box.onpointerup = box.onpointercancel = null;
+      box.onpointermove = box.onpointerup = box.onpointercancel = null; removeEventListener('pointerdown', quit, true);
       if (!lifted) return;
       lifted = false;
       if (u.type === 'pointerup') { editor.drop(item.x, item.y, item.w, item.h, item.a); if (was) forced = editor.selection; }
